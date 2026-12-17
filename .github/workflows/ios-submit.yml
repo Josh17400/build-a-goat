@@ -1,0 +1,53 @@
+# Submit an already-uploaded Build a GOAT iOS build to App Store Review via the
+# App Store Connect API (reuses ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 secrets).
+
+name: iOS App Store Submit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marketing version (e.g. 1.0.2)"
+        type: string
+        required: true
+      build:
+        description: "Uploaded build number (e.g. 47)"
+        type: string
+        required: true
+      whats_new:
+        description: "What's New in This Version release notes"
+        type: string
+        required: true
+        default: "Redesigned character creator portraits, hairstyles, and mobile previews; upgraded Clutch Moments, DPOY/MVP balance, smarter league trades, full 25-skill Equipment coverage, and bug fixes."
+      release_type:
+        description: "Release timing after App Review approval"
+        type: choice
+        default: AFTER_APPROVAL
+        options:
+          - AFTER_APPROVAL
+          - MANUAL
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Submit build to App Store Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.buildagoat.game
+          APP_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+        run: node native/submit_appstore.cjs
