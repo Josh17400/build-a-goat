@@ -14,7 +14,7 @@ function leagueText(s){for(const[r,t]of LEAGUE_TEXT)s=s.replace(r,t);return ptsT
 let PTS_RE=null;
 function ptsText(s){if(s.indexOf('+')<0)return s;if(!PTS_RE){const L=[...new Set([...Object.values(SUBS).flat().map(x=>x[1]),'Basketball IQ','IQ','Rebounding','every Defense rating','Post'])].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),one=`(?:to )?(?:${L})`;
     PTS_RE=new RegExp(`\\+(\\d+) (${one}(?:(?:, | & | and )${one})*)(?![\\w-])`,'g');}
-  s=s.replace(PTS_RE,(m,n,l)=>`+${+n*(l.split(/, | & | and /).length)} pts`);
+  s=s.replace(PTS_RE,(m,n,l)=>{const cnt=l.split(/, | & | and /).reduce((a,x)=>a+(x==='Rebounding'?2:/every Defense rating/.test(x)?4:1),0);return`+${+n*cnt} pts`;});
   return s.replace(/\+(\d+) pts(?:, | and )\+(\d+) pts/g,(m,a,b)=>`+${+a+ +b} pts`).replace(/\+(\d+) pts(?:, | and )\+(\d+) pts/g,(m,a,b)=>`+${+a+ +b} pts`);}
 function leagueize(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(LEAGUE_RE.test(n.nodeValue)||n.nodeValue.indexOf('+')>=0)n.nodeValue=leagueText(n.nodeValue);
   for(const el of root.querySelectorAll('[aria-label],[title]'))for(const a of['aria-label','title']){const v=el.getAttribute(a);if(v&&LEAGUE_RE.test(v))el.setAttribute(a,leagueText(v));}}

@@ -4,8 +4,8 @@
 function archPick(){const wn=ARCHS[archetype().id].wn;return()=>{if(R()<.25)return pick(SUBKEYS);let r=R();for(const[k,w]of wn){r-=w;if(r<=0)return k;}return wn[0][0];};}
 function growTo(target){const pk=archPick();let g=0;
   while(ovr()<target&&g++<400){const sk=pk();if(S.attrs[sk]<99)S.attrs[sk]++;}}
-function declineTo(target){let g=0;const keys=['speed','speed','vert','vert','stam','perD','str','layup','dunk','oreb','stl','blk'];
-  while(ovr()>target&&g++<400){const k=pick(keys);if(S.attrs[k]>MIN_A)S.attrs[k]--;}}
+function declineTo(target){let g=0;const ath=['speed','speed','vert','vert','stam','lat','perD','str','layup','dunk','oreb','stl','blk'],pk=archPick();
+  while(ovr()>target&&g++<400){const k=R()<.72&&ath.some(x=>S.attrs[x]>MIN_A)?pick(ath):pk();if(S.attrs[k]>MIN_A)S.attrs[k]--;}}
 // growth is never applied for you: it turns into bonus points worth exactly what that growth would cost, and you place them
 // development pays DEVF of the points the growth would cost (tuned with the balance sims)
 const DEVF=.7,HS_FL=1.2,COL_FL=1.0,NBA_FL=1.0;

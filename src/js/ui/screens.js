@@ -47,9 +47,8 @@ const isField=e=>e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e
 document.addEventListener('focusin',e=>{if(isField(e))document.body.classList.add('kb');});
 document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.classList.remove('kb');setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);document.body.style.minHeight='100.1vh';requestAnimationFrame(()=>document.body.style.minHeight='');},60);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
-function autoBank(){if(false){const r=render;render=()=>{};try{smartSpend();}finally{render=r;}}}
 const BIG=['clutch','fa','retire','farewell','trade'];
-function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else{autoBank();simNBA();}}autoBank();render();scrollTo(0,0);}
+function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else simNBA();}render();scrollTo(0,0);}
 // the Whole Career button: every season plays with its story windows, it stops at every decision (you always make your own calls),
 // then carries on by itself to the career recap. (simEnd stays the silent version the test tools use)
 function wholeCareer(){const u=UI();u.goOn=u.auto&&['cut','points'].includes(u.autoWhy)?1:0;u.auto=1;autoStep();}
@@ -64,10 +63,10 @@ function autoCard(){const u=UI();if(!u.auto||!['cut','points'].includes(u.autoWh
   return`<div class="card flash"><div class="ev gold">⏸ Career sim paused: ${u.autoWhy==='cut'?`your roster spot is at risk at ${OV()} OVR. Spend your ${S.bank} points to raise it`:`you have ${S.bank} bonus points to spend`}. Then tap Whole Career ⏭ to keep going.</div>${u.autoWhy==='cut'?`<button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button>`:''}</div>`;}
 function simmedCard(){const q=UI().simmed;if(!q||S.stage!=='nba')return'';const rows=S.nba.slice(q[0],q[1]);if(!rows.length)return'';
   return`<div class="card"><div class="sh">⏩ <span class="grow">While you simmed</span><b class="muted">${rows.length} season${rows.length>1?'s':''}</b></div>${rows.map(s=>`<div class="ev"><span><b>Season ${s.yr}</b> · ${esc(tShort(s.team))} ${s.wins}-${82-s.wins} · ${f1(s.ppg)} / ${f1(s.rpg)} / ${f1(s.apg)} · ${s.po||'Missed playoffs'}${s.ovrIn!=null&&s.ovr?` · OVR ${s.ovrIn} to ${Math.round(dsp(s.ovr))}`:''}${s.aw.length?` · <span class="gold">${s.aw.join(', ')}</span>`:''}</span></div>`).join('')}<div class="note">Full season cards are in your profile timeline.</div></div>`;}
-function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){autoBank();simNBA();if(bigS(S.nba[S.nba.length-1]))break;}autoBank();
+function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA();if(bigS(S.nba[S.nba.length-1]))break;}
   // a title or MVP season, or the last season of a career, always gets its story
   if(S.nba.length>n0&&(bigS(S.nba[S.nba.length-1])||S.stage==='end')&&!(S.pend&&['clutch','mid'].includes(S.pend.kind)))startSeq();else if(S.nba.length>n0)UI().simmed=[n0,S.nba.length];render();scrollTo(0,0);}
-function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g=x=>k[x]||0,gp=c.gp||1;
+function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g=x=>k[x]||0;
   const p=S.pick,sg=grade(S.scoutAtDraft),tc=grade(Math.max(S.ceiling,c.peak));let story;
   const lowT=['Bust','Journeyman','Role Player'].includes(t);if(p<=10&&c.peak<72&&lowT)story='One of the biggest busts of your draft class.';else if(p<=10&&lowT)story='You never lived up to your lottery billing.';else if(p>=31&&c.peak>=84)story='The steal of the draft. 29+ teams passed on a superstar.';
   else if(p>=15&&c.peak>=86)story='Teams slept on you. They regret it.';else if(p<=3&&c.peak>=88)story='You lived up to every ounce of the hype.';else{const v=a=>a[(S.nba.length+S.pick+(S.name||'').length)%a.length],gs=g('Champion');

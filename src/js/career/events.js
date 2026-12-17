@@ -40,7 +40,7 @@ function injuryHS(){const r=R()*(1+(3-S.traits.dur)*.15);
   if(r>.92){S.injuryProne=true;S.ceiling-=3;S.attrs.speed=Math.max(MIN_A,S.attrs.speed-5);S.attrs.vert=Math.max(MIN_A,S.attrs.vert-5);S.hype-=8;S.hurt=1;addBank(-2);return[-1,`🚑 ${capF(pick(INJ.major))} — you miss most of the season. Your ceiling drops, -6 pts`];}
   S.hype-=3;addBank(-1);return[-1,`🤕 ${capF(pick(INJ.minor))} costs you a few weeks. -3 pts`];}
 function colEvents(y){const t=S.traits;return[
-  {w:['10s','20s'].includes(S.era)?7+t.star:0,f:()=>{S.hype+=6;addBank(1);return[1,'💰 You land a huge NIL deal — your face is on billboards. +6 pts']}},
+  {w:onlineEra()?7+t.star:0,f:()=>{S.hype+=6;addBank(1);return[1,'💰 You land a huge NIL deal — your face is on billboards. +6 pts']}},
   {tag:'perf',w:ovr()>=62?8:0,f:()=>{S.hype+=6;addBank(3);return[1,'📈 You put up a 40-point game on national TV. +18 pts']}},
   {w:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1.5;return[1,'💪 You rebuild your jumper over the summer. +12 pts, ceiling up']}},
   {w:4+t.coach,f:()=>{up('iq',4);addBank(1);return[1,'🧠 Coach turns you into a film junkie. +4 IQ, +6 pts']}},
@@ -81,5 +81,5 @@ const RECENT=()=>Store.list('bag_recent');
 // after a career: remember which events and moments it showed, so the next careers lead with fresh ones
 function rememberSeen(){try{const rec=[...Object.keys(S.seenE||{}),...(S.seenF||[]),...RECENT()];Store.setJson('bag_recent',[...new Set(rec)].slice(0,70));}catch{}}
 function roll(list,avoid){S.seenE=S.seenE||{};S.recent=S.recent||new Set(RECENT());const key=i=>list.length+':'+i,wt=(e,i)=>e.w<=0||S.lastEv===key(i)||(avoid&&e.tag===avoid)?0:Math.max(.5,e.w)/(S.seenE[key(i)]?60:1)/(S.recent.has(key(i))?2.5:1);
-  const tot=list.reduce((s,e,i)=>s+wt(e,i),0);let r=R()*tot;for(const[i,e]of list.entries()){const w=wt(e,i);if(!w)continue;r-=w;if(r<=0){S.lastEv=key(i);S.lastTag=e.tag;S.seenE[key(i)]=(S.seenE[key(i)]||0)+1;S.bankShort=0;const out=e.f();out[1]=shortNote(out[1]);return out;}}return list[0].f();}
+  const tot=list.reduce((s,e,i)=>s+wt(e,i),0);let r=R()*tot;for(const[i,e]of list.entries()){const w=wt(e,i);if(!w)continue;r-=w;if(r<=0){S.lastEv=key(i);S.lastTag=e.tag;S.seenE[key(i)]=(S.seenE[key(i)]||0)+1;S.bankShort=0;const out=e.f();out[1]=shortNote(out[1]);return out;}}const fb=list.find(e=>e.w>0)||list[0];S.bankShort=0;const out=fb.f();out[1]=shortNote(out[1]);return out;}
 

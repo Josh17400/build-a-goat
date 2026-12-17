@@ -2,7 +2,7 @@
 // sk: skills averaged into the badge rating (an inner list = the best of those), h: size range in inches, fx: boost per tier
 const BT=[74,82,89,95],BTN=['','Bronze','Silver','Gold','Platinum'];
 const BADGES=[
-  {id:'rain',n:'Rainmaker',f:'Shooting',sk:['three'],fx:{tp:.6,pts:.3}},
+  {id:'rain',n:'Rainmaker',f:'Shooting',sk:['three'],fx:{tp:.6,pts:.3,as:.2}},
   {id:'cash',n:'Catch & Cash',f:'Shooting',sk:['three','offb'],fx:{tp:.4,pts:.25}},
   {id:'elbow',n:'Elbow Operator',f:'Shooting',sk:['mid'],fx:{fg:.5,pts:.3}},
   {id:'silk',n:'Silk Fade',f:'Shooting',sk:['fade','mid'],fx:{pts:.4,fg:.3}},
@@ -14,15 +14,15 @@ const BADGES=[
   {id:'hook',n:'Hook, Line & Sinker',f:'Finishing',sk:['hook'],fx:{fg:.5,pts:.3}},
   {id:'surgeon',n:'Low-Post Surgeon',f:'Finishing',sk:['post',['hook','fade']],fx:{pts:.4,ast:.04}},
   {id:'second',n:'Second Helping',f:'Finishing',sk:['oreb',['dunk','close']],fx:{reb:.03,pts:.3}},
-  {id:'coast',n:'Coast to Coast',f:'Finishing',sk:['speed',['dunk','layup']],fx:{pts:.35}},
-  {id:'table',n:'Table Setter',f:'Playmaking',sk:['pass','iq'],fx:{ast:.05}},
-  {id:'yoyo',n:'Yo-Yo',f:'Playmaking',sk:['handle'],fx:{tov:.05,pts:.2}},
+  {id:'coast',n:'Coast to Coast',f:'Finishing',sk:['speed',['dunk','layup']],fx:{pts:.35,as:.2}},
+  {id:'table',n:'Table Setter',f:'Playmaking',sk:['pass','iq'],fx:{ast:.05,as:.15}},
+  {id:'yoyo',n:'Yo-Yo',f:'Playmaking',sk:['handle'],fx:{tov:.05,pts:.2,as:.2}},
   {id:'grab',n:'Grab-and-Go',f:'Playmaking',sk:['dreb','handle','pass'],fx:{ast:.04,reb:.02}},
   {id:'extra',n:'Extra Pass',f:'Playmaking',sk:['pass','offb'],fx:{ast:.03,team:.15}},
   {id:'velcro',n:'Velcro',f:'Defense',sk:['perD','lat'],fx:{dp:.5,stl:.03,team:.15}},
   {id:'pirate',n:'Lane Pirate',f:'Defense',sk:['stl','iq'],fx:{stl:.035}},
   {id:'swat',n:'Swat Team',f:'Defense',sk:['blk','vert'],fx:{blk:.035}},
-  {id:'nofly',n:'No Fly Zone',f:'Defense',sk:['blk','intD'],h:[81,99],fx:{blk:.03,dp:.6,team:.15}},
+  {id:'nofly',n:'No Fly Zone',f:'Defense',sk:['blk','intD'],h:[81,99],fx:{blk:.03,dp:.6,team:.15,as:.2}},
   {id:'bouncer',n:'Bouncer',f:'Defense',sk:['intD','str'],fx:{dp:.4,reb:.02,team:.1}},
   {id:'switch',n:'Switchblade',f:'Defense',sk:['perD','intD','lat'],h:[77,82],fx:{dp:.6,team:.2}},
   {id:'vacuum',n:'Vacuum',f:'Rebounding',sk:['dreb','str'],fx:{reb:.035}},
@@ -45,14 +45,17 @@ const bCap=()=>{const st=S.stage;return st==='nba'||st==='end'?4:st==='college'|
 // Gold needs a 70 OVR player and Platinum an 80, so badges never run far ahead of your rating
 const ovrCap=()=>{const o=OV();return o>=80?4:o>=70?3:2;};
 const badgeQual=()=>{const c=Math.min(bCap(),ovrCap()),q={};for(const b of BADGES)q[b.id]=Math.min(c,tierFor(badgeRating(b)));return q;};
-// the only place badges change: career start/spending ('up': upgrades only), season end ('season': upgrades, and a badge drops one tier
+function commitBadges(){S.bdg=S.bdg||{};S.bdgBest=S.bdgBest||{};
+  for(const id in S.bdg)S.bdgBest[id]=Math.max(S.bdgBest[id]||0,S.bdg[id]);
+  S.bdgMax=Math.max(S.bdgMax||0,Object.keys(S.bdg).length);if(Object.values(S.bdg).some(t=>t>=4))S.bdgPlat=1;bookSave();}
+// the only place badges change: career start/spending ('up': live badges only; committed when spend is finalized), season end ('season': upgrades, and a badge drops one tier
 // when its rating falls 3 below that tier's line), loading an old save ('load': silent). Pure: no dice, never called from drawing
 function updBadges(mode){const q=badgeQual(),ch=[];S.bdg=S.bdg||{};S.bdgBest=S.bdgBest||{};
   for(const b of BADGES){const id=b.id,h=S.bdg[id]||0,qt=q[id];
     if(qt>h){S.bdg[id]=qt;ch.push([id,h,qt]);}
     else if(mode==='season'&&h>0&&qt<h){const r=badgeRating(b);if(r==null||r<BT[h-1]-3){S.bdg[id]=h-1;ch.push([id,h,h-1]);}}}
-  for(const id in S.bdg)if(!S.bdg[id])delete S.bdg[id];for(const id in S.bdg)S.bdgBest[id]=Math.max(S.bdgBest[id]||0,S.bdg[id]);
-  S.bdgMax=Math.max(S.bdgMax||0,Object.keys(S.bdg).length);if(Object.values(S.bdg).some(t=>t>=4))S.bdgPlat=1;bookSave();
+  for(const id in S.bdg)if(!S.bdg[id])delete S.bdg[id];
+  if(mode!=='up')commitBadges();
   return mode==='load'?[]:ch;}
 // the total boost from every badge you hold, capped so a player with a dozen badges is better, not broken
 const BCAP={pts:2,fg:2,tp:2.5,ft:6,reb:.1,ast:.15,stl:.15,blk:.15,tov:.15,min:2,dp:4,as:2,team:1.5,var:.6};

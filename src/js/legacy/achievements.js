@@ -1,7 +1,7 @@
 // ---------- achievements ----------
 const big3=t=>['Hall of Famer','Top 10 All-Time','🐐 THE GOAT'].includes(t),ck=(c,k)=>c.cnt[k]||0;
 const ACH=[
-  ['goat','🐐 The GOAT','Reach GOAT status',(c,sc)=>sc>=350],
+  ['goat','🐐 The GOAT','Reach GOAT status',(c,sc,t)=>t.includes('GOAT')],
   ['hof','🏛️ Hall of Famer','Make the Hall of Fame',(c,sc,t)=>big3(t)],
   ['ring','💍 Ring Bearer','Win an NBA title',c=>ck(c,'Champion')>=1],
   ['dynasty','👑 Dynasty','Win 5+ NBA titles',c=>ck(c,'Champion')>=5],
@@ -32,7 +32,7 @@ const ACH=[
   ['rushmore','🏛️ Mount Rushmore','Finish top 4 in the all-time GOAT debate',()=>!!S.L&&goatRank()<=4],
   ['rafters','👕 Up in the Rafters','Get your jersey retired by 2 teams',()=>jerseys().length>=2],
   ['trip','🔺 Triple-Double Season','Average a triple-double for a season',()=>S.nba.some(s=>s.ppg>=10&&s.rpg>=10&&s.apg>=10&&s.gp>=40)],
-  ['old','🥊 Old School','Make the Hall of Fame in the 90s',(c,sc,t)=>S.era==='90s'&&big3(t)],
+  ['old','🥊 Old School','Make the Hall of Fame in the 90s',(c,sc,t)=>(S.era==='90s'||S.eraStart==='90s')&&big3(t)],
   ['bcol','🏅 Badge Collector','Hold 10 badges at once',()=>(S.bdgMax||0)>=10],
   ['bplat','💠 Platinum Club','Reach Platinum on any badge',()=>!!S.bdgPlat],
   ['bfull','📖 Full Badge Book','Discover every badge across your careers',()=>bookCount()>=BADGES.length]];

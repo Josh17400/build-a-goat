@@ -22,10 +22,11 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   if(beatRival>=0)notes.push(`⚔️ You knocked ${rival.name} out in the ${RN[beatRival]}. Changing of the guard`);
   const gwN=c.clutch.filter(x=>x.won&&x.shot).length,fN=c.clutch.filter(x=>x.won&&x.shot&&x.fin).length;if(gwN){S.gw=(S.gw||0)+gwN;S.fgw=(S.fgw||0)+fN;S.hype+=4*gwN;}
   // awards: voted against every real player in the league
-  const C=active(L).filter(p=>p.gp>0).map(p=>({p,name:p.name,team:p.team,ovr:p.ovr,gp:p.gp,ppg:p.ppg,rpg:p.rpg,apg:p.apg,spg:p.spg,bpg:p.bpg,tov:p.tov,fg:p.fg,wins:p.wins,star:p.star,d:p.d,dw:(p.aw&&p.aw.DPOY)||0,rook:p.yrs===0}));
-  const ME={me:1,name:S.name,team:S.team,ovr:o,gp,ppg,rpg,apg,spg,bpg,tov,fg,wins,star:(t.star-3)*1.5+badgeFx().as,d:clamp(o*.85+6+(['PF','C'].includes(S.pos)?4:0)+clamp((Math.max(eff('def'),(es('intD')+es('blk'))/2,(es('perD')+es('stl'))/2-2)-o)*1.1,0,18)+(t.lock-3)*2+badgeFx().dp,35,99),dw:S.nba.filter(x=>x.aw.includes('DPOY')).length,rook:n===0};C.push(ME);
-  for(const c of C){c.pr=prodScore(c);c.mv=c.ovr*.6+c.pr*.5+(c.wins-41)*.25+gauss()*1.2;c.as=c.ovr*.6+c.star+c.pr*.7+c.ppg*.25+(c.wins-41)*.05+gauss()*1.5;c.dp=c.d-Math.min(4,c.dw||0)*1.6+gauss()*2;c.ry=c.pr*.6+c.ppg*.4+gauss()*1.5;}
-  const top=(k,f,g)=>C.filter(g).sort((x,y)=>y[k]-x[k]).slice(0,f),aw=[],W={},give=(c,x)=>{if(c.me)aw.push(x);else c.p.aw[x]=(c.p.aw[x]||0)+1;(W[x]=W[x]||[]).push(c);};
+  const C=active(L).filter(p=>p.gp>0).map(p=>({p,name:p.name,team:p.team,ovr:p.ovr,gp:p.gp,mins:p.mins??28,ppg:p.ppg,rpg:p.rpg,apg:p.apg,spg:p.spg,bpg:p.bpg,tov:p.tov,fg:p.fg,wins:p.wins,star:p.star,d:p.d,dw:(p.aw&&p.aw.DPOY)||0,rook:p.yrs===0}));
+  const defPeak=Math.max(eff('def'),(es('intD')+es('blk'))/2,(es('perD')+es('lat')+es('stl'))/3);
+  const ME={me:1,name:S.name,team:S.team,ovr:o,gp,mins,ppg,rpg,apg,spg,bpg,tov,fg,tp,wins,star:(t.star-3)*1.5+badgeFx().as,d:clamp(o*.25+defPeak*.75+(['PF','C'].includes(S.pos)?2.5:0)+(t.lock-3)*2+badgeFx().dp,35,99),dw:S.nba.filter(x=>x.aw.includes('DPOY')).length,rook:n===0};C.push(ME);
+  for(const c of C){c.pr=prodScore(c);c.mv=c.ovr*.6+c.pr*.5+(c.wins-41)*.25+gauss()*1.2;c.as=c.ovr*.6+c.star+c.pr*.7+c.ppg*.25+(c.wins-41)*.05+gauss()*1.5;c.dp=c.d+(c.spg||0)*2.2+(c.bpg||0)*2+(c.wins-41)*.12-Math.min(4,c.dw||0)*1.6+gauss()*2;c.ry=c.pr*.6+c.ppg*.4+gauss()*1.5;}
+  const top=(k,f,g)=>C.filter(g).sort((x,y)=>y[k]-x[k]).slice(0,f),aw=[],give=(c,x)=>{if(c.me)aw.push(x);else c.p.aw[x]=(c.p.aw[x]||0)+1;};
   const an=top('mv',15,c=>c.gp>=65);an.forEach((c,i)=>give(c,i<5?'All-NBA 1st':i<10?'All-NBA 2nd':'All-NBA 3rd'));
   // voter fatigue: every MVP in a row makes the next one harder to win (for you and for the league's stars alike);
   // one season without the trophy wipes the slate clean. All-NBA teams are not affected.
@@ -35,11 +36,11 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
     if(run&&mvp&&an[0]!==mvp&&held(an[0])){const h=an[0];notes.push(h.me?`🗳️ Voter fatigue: after ${run.n===1?'last year’s MVP':run.n+' straight MVPs'}, the voters went with ${mvp.name}`:mvp.me?`🗳️ The voters were ready for a new face after ${h.name}’s ${run.n===1?'MVP':run.n+' straight MVPs'}`:`🗳️ Voter fatigue costs ${h.name} another MVP: ${mvp.name} wins it`);}
     else if(mvp&&mvp.me&&streak>=2)notes.push(`🗳️ ${streak} MVPs in a row. The voters are getting restless: the next one is harder to win`);
     L.mvpRun=mvp?{me:mvp.me?1:0,id:mvp.me?null:mvp.p.id,n:streak}:null;}
-  const dp=top('dp',1,c=>c.gp>=65)[0];const asg=new Set([...top('as',24,c=>c.gp>=35),...an,...top('pr',6,c=>c.gp>=50),...top('ppg',5,c=>c.gp>=50),...(dp&&dp.ppg>=10?[dp]:[])]);asg.forEach(c=>give(c,'All-Star'));const asRank=ME.gp>=35?1+C.filter(c=>c!==ME&&c.gp>=35&&c.as>ME.as).length:0,dpRank=ME.gp>=65?1+C.filter(c=>c!==ME&&c.gp>=65&&c.dp>ME.dp).length:0,dpWin=dp&&!dp.me?dp.name:'';
+  const dp=top('dp',1,c=>c.gp>=65&&c.mins>=24)[0];const asg=new Set([...top('as',24,c=>c.gp>=35),...an,...top('pr',6,c=>c.gp>=50),...top('ppg',5,c=>c.gp>=50),...(dp&&dp.ppg>=10?[dp]:[])]);asg.forEach(c=>give(c,'All-Star'));const asRank=ME.gp>=35?1+C.filter(c=>c!==ME&&c.gp>=35&&c.as>ME.as).length:0,dpRank=ME.gp>=65&&ME.mins>=24?1+C.filter(c=>c!==ME&&c.gp>=65&&c.mins>=24&&c.dp>ME.dp).length:0,dpWin=dp&&!dp.me?dp.name:'';
   if(dp)give(dp,'DPOY');const ry=top('ry',1,c=>c.gp>=65&&c.rook)[0];if(ry)give(ry,'ROY');
   const sc=top('ppg',1,c=>c.gp>=65)[0];if(sc)give(sc,'Scoring Title');
-  const fm=C.filter(c=>c.team===br.champ&&c.gp>=20).sort((x,y)=>(y.pr+y.ovr*.25)-(x.pr+x.ovr*.25))[0];
-  let mvpRank=null;if(gp>=58)mvpRank=1+C.filter(c=>!c.me&&c.gp>=58&&c.mvv>ME.mvv).length;
+  const fm=C.filter(c=>c.team===br.champ&&c.gp>=20&&!(c.me&&/🚑/.test(inj||''))).sort((x,y)=>(y.pr+y.ovr*.25)-(x.pr+x.ovr*.25))[0];
+  let mvpRank=null;if(gp>=65)mvpRank=1+C.filter(c=>!c.me&&c.gp>=65&&c.mvv>ME.mvv).length;
   const scRank=ppg>=12?1+C.filter(c=>!c.me&&c.gp>=65&&c.ppg>ppg).length:null;
   if(rival&&mvp&&mvp.p===rival)notes.push(`👑 ${rival.name} wins MVP`);
   L.hist.push({yr:n+1,champ:br.champ,mvp:mvp?.name,roy:ry?.name,dpoy:dp?.name,sc:sc?`${sc.name} (${f1(sc.ppg)})`:'',fmvp:fm?.name});
@@ -83,8 +84,10 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   const gl=S.goals&&S.goals.yr===n+1?S.goals.list:[],gst={ppg,rpg,apg,tp,gp,wins,rounds,champ,aw,mvpRank,rvppg:rival&&!sameTeam?rival.ppg:null,ptsAfter:c0.pts+ppg*gp};
   const gres=gl.map(g=>{const ok=goalOk(g,gst),r=goalReward(g);return{text:g.text,tier:g.tier,ok,pts:ok?r.pts:0,gtp:ok?r.gtp:0};});
   const gP=gres.reduce((x,g)=>x+g.pts,0),gG=gres.reduce((x,g)=>x+g.gtp,0);
-  if(gP)bp+=Math.round(gP*ageF);if(gG){gtp+=gG;S.gtpRun=(S.gtpRun||0)+gG;(S.gtpLog=S.gtpLog||[]).push([`Goals Year ${n+1}`,gG]);}
-  if(gres.length)notes.push(`🎯 Season goals: ${gres.filter(g=>g.ok).length} of ${gres.length}${gP?` (+${gP} pt${gP===1?"":"s"}${gG?`, +${gG} GTP`:''})`:''}`);
+  const gPa=gP?Math.round(gP*ageF):0;
+  if(gPa)bp+=gPa;if(gG){gtp+=gG;S.gtpRun=(S.gtpRun||0)+gG;(S.gtpLog=S.gtpLog||[]).push([`Goals Year ${n+1}`,gG]);}
+  const gTxt=[gPa?`+${gPa} pt${gPa===1?'':'s'}`:'',gG?`+${gG} GTP`:''].filter(Boolean).join(', ');
+  if(gres.length)notes.push(`🎯 Season goals: ${gres.filter(g=>g.ok).length} of ${gres.length}${gTxt?` (${gTxt})`:''}`);
   if(bp>0){S.bank+=bp;notes.push(`💰 +${bp} bonus pts to spend (${[...bpParts.map(q=>q[0]),...(gP?['goals']:[])].join(', ')}${ageF<1?`; age ${a}: ${Math.round(ageF*100)}% as you get older`:''})`);}
   S.nba.push({asRank,dpRank,dpWin,bdg:c.bdg||[],gtp,yr:n+1,age:a,team:S.team,bench:S.bench===1,ovrIn:Math.round(dsp(prevO)),gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,po,aw,inj,ovr:Math.round(o),mvpRank,scRank,path,notes,rv,best,goals:gres,h2h,news:c.news,clutch:c.clutch});
   // history: milestones, the all-time lists, the GOAT debate, your rival and your protégé
@@ -102,7 +105,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   if(S.rival&&S.rival.retired&&!S.rvDone){S.rvDone=1;const H=S.rvH2H||{w:0,l:0,pw:0,pl:0},old=S.rival;(S.oldRivals=S.oldRivals||[]).push({name:old.name,rings:old.rings||0,mvps:old.mvps||0,pts:old.car?old.car.pts:0});
     hist.push(pick([`🧓 ${old.name} hangs it up. Your rivalry ends ${H.w}-${H.l} in the regular season and ${H.pw}-${H.pl} in playoff series`,`🧓 ${old.name} retires. ${H.w>=H.l?'You got the better of him':'He got the better of you'} head to head (${H.w}-${H.l})`]));
     const nr=active(L).filter(p=>!p.retired&&p.team!==S.team&&p!==old&&p.name.split(' ').slice(-1)[0]!==(S.name||'').split(' ').slice(-1)[0]&&Math.abs((p.age||S.age)-S.age)<=3&&p.ovr>=ovr()-6).sort((x,y)=>y.ovr-x.ovr)[0];
-    if(nr&&S.age<=33){nr.rival=true;S.rival=nr;S.rvH2H=null;S.rvLead=null;S.rvDone=0;hist.push(pick([`⚔️ A new rival rises: ${nr.name} of the ${tShort(nr.team)} says the league belongs to him now`,`⚔️ ${nr.name} (${tShort(nr.team)}) calls you out on a podcast. You have a new rival`,`⚔️ Fans have a new debate: you or ${nr.name} of the ${tShort(nr.team)}?`]));}}
+    if(nr&&S.age<=33){nr.rival=true;S.rival=nr;S.rvH2H=null;S.rvLead=null;S.rvDone=0;S.rvTeam=nr.team;S.rvRet=0;hist.push(pick([`⚔️ A new rival rises: ${nr.name} of the ${tShort(nr.team)} says the league belongs to him now`,`⚔️ ${nr.name} (${tShort(nr.team)}) calls you out on a podcast. You have a new rival`,`⚔️ Fans have a new debate: you or ${nr.name} of the ${tShort(nr.team)}?`]));}}
   {const seen=S.clsSeen=S.clsSeen||[],was=S.clsAw=S.clsAw||{},mates=new Set((S.cls||[]).map(c=>c.name));let said=S.clsNewsAt!=null&&S.nba.length-S.clsNewsAt<2?1:0;for(const p of L.P){if(p.dyr!==L.myClassYr||!p.pick||p===S.rival||!mates.has(p.name)||(S.oldRivals||[]).some(r=>r.name===p.name))continue;
     for(const[k,v,txt]of[['MVP',p.aw['MVP']||0,x=>pick([`🎓 Your old classmate ${x} wins MVP. You remember guarding him at 15`,`🎓 ${x}, from your high school class, is the league MVP`])],['Champion',p.rings||0,x=>pick([`🎓 Classmate ${x} wins his first ring`,`🎓 ${x} from your class is a champion now`,(S.nba.some(s=>s.aw.includes('Champion'))?`🎓 ${x}, who you battled in high school, wins a ring too`:`🎓 ${x}, who you battled in high school, has a ring before you`),`🎓 Your old AAU teammate ${x} lifts the trophy`])],['All-Star',p.aw['All-Star']||0,x=>pick([`🎓 Classmate ${x} makes his first All-Star team`,`🎓 ${x}, who you grew up playing against, is an All-Star now`,`🎓 ${x} from your recruiting class gets the All-Star call`,`🎓 The kid you guarded at a summer camp, ${x}, is an All-Star`])]]){const key=p.id+k,pv=was[key]||0;was[key]=v;if(!said&&pv===0&&v>=1&&p.team!==S.team&&!seen.includes(key)){seen.push(key);hist.push(txt(p.name));said=1;S.clsNewsAt=S.nba.length;}}
     if(!said&&p.retired&&!seen.includes(p.id+'ret')&&(p.car&&p.car.pts>8000)){seen.push(p.id+'ret');hist.push(pick([`🎓 ${p.name}, from your high school class, retires after ${Math.round(p.car.pts).toLocaleString()} points`,`🎓 Your old classmate ${p.name} calls it a career`]));said=1;S.clsNewsAt=S.nba.length;}}}
@@ -111,8 +114,8 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   // what happens this offseason
   const sea=S.nba.length,oo=ovr();S.queue=[];
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}
-  if(!S.farewell&&(a===40||sea===20)){S.farewell=sea+1;(S.offLog=S.offLog||[]).push(a===40?'At 40, next season will be your last':'Twenty seasons in, next season will be your last');}
   if(a>=41||sea>=21||(sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<.3)){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=a>=41?`At ${a}, your body makes the call. Time to hang them up.`:sea>=21?`${sea} seasons. Nobody plays forever.`:oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:'You call it a career.';S.pend=null;finish();return;}
+  if(!S.farewell&&(a===40||sea===20)){S.farewell=sea+1;(S.offLog=S.offLog||[]).push(a===40?'At 40, next season will be your last':'Twenty seasons in, next season will be your last');}
   if(S.comeback&&S.comeback.yr===n+1)S.queue.push(rehabPend());
   if((a>=33&&oo<66&&R()<.5)||(a>=36&&R()<.3))S.queue.push({ret:1});
   else if(a>=34&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}

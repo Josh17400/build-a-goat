@@ -1,6 +1,5 @@
 // ---------- high school ----------
 const YR=['Freshman','Sophomore','Junior','Senior','Super Senior'];
-function autoSpend(){const pk=archPick();let n=0,g=0;while(S.bank>0&&g++<2000){const k=pk();const co=cost(S.attrs[k]);if(S.attrs[k]<99&&S.bank>=co){S.bank-=co;S.attrs[k]++;n+=co;}else if(S.bank<2)break;}if(S.bank===1){S.attrs.cons++;S.bank=0;n++;}return n;}
 function hsHype(){S.hype+=(S.traits.star-3)*1.5;}
 function simHS(){syncPos();if(S.summerPend)chooseSummer(safeIdx(S.summerPend));S.lastResult=null;S.clsStart=clsSnap();const r0=classRank()?.rank;hsHype();const i=S.hs.length;S.age=14+i;const o0=OV(),p0=i?S.hs[i-1].st.ppg:0;
   develop((.10+(FRAMES[S.frame].dev||0)*.4)*(1+(S.traits.work-3)*.15)*(1-(S.traits.late-3)*.18),HS_FL*(1+(S.traits.work-3)*.1));const bch=updBadges('season'),bfx=badgeFx();

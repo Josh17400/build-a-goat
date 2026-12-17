@@ -12,8 +12,8 @@ function goatsOf(){return Store.obj('bag_goats')[S.diff]||[];}
 function immortalize(c,sc){try{const all=Store.obj('bag_goats'),l=all[S.diff]=all[S.diff]||[],k=c.cnt;
   l.push({name:S.name,pos:S.pos,arch:archName(),score:sc,pts:Math.round(c.pts),reb:Math.round(c.reb),ast:Math.round(c.ast),rings:k['Champion']||0,mvps:k['MVP']||0,as:k['All-Star']||0});
   l.sort((a,b)=>b.score-a.score);all[S.diff]=l.slice(0,12);Store.setJson('bag_goats',all);}catch{}}
-// production score: points, boards, dimes, stocks, minus turnovers, plus or minus for shooting efficiency
-const prodScore=c=>c.ppg+1.1*c.rpg+1.4*c.apg+1.8*((c.spg||0)+(c.bpg||0))-1.5*(c.tov||0)+((c.fg||.47)-.47)*60;
+// production score: points, boards, dimes, stocks, minus turnovers, plus eFG-aware shooting efficiency
+const prodScore=c=>c.ppg+1.1*c.rpg+1.4*c.apg+1.8*((c.spg||0)+(c.bpg||0))-1.5*(c.tov||0)+((c.fg||.47)+Math.max(0,(c.tp||.35)-.35)*.35-.47)*60;
 function npcScore(p){const g=x=>p.aw[x]||0;return Math.round(p.rings*12+p.mvps*18+g('Finals MVP')*8+g('All-NBA 1st')*7+g('All-NBA 2nd')*4+g('All-NBA 3rd')*2+g('All-Star')*3+g('DPOY')*5+g('ROY')*2+g('Scoring Title')*3+p.car.pts/1000*2);}
 function allTime(kind){const L=S.L;if(!L)return[];const c=career(),me={name:S.name,me:1,pts:c.pts,reb:c.reb,ast:c.ast,score:goatScore(c)};
   const np=L.P.filter(p=>p.car&&p.car.gp>0).map(p=>({name:p.name,pts:p.car.pts,reb:p.car.reb,ast:p.car.ast,score:npcScore(p),rv:p===S.rival,now:!p.retired}));

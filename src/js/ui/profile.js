@@ -32,7 +32,7 @@ function highlights(byWeight){const out=[];let top=null;for(const s of S.nba){co
     for(const c of s.clutch||[])if(c.won&&!c.fin)out.push([3,`🎯 ${c.title}: you came through at ${yr}`]);
     for(const x of s.notes||[])if(/Midseason: You were traded/.test(x))out.push([2,`📞 ${x.replace(/^.*Midseason: /,'')} at ${yr}`]);
     for(const x of s.notes||[])if(/won the Dunk Contest|international gold/i.test(x))out.push([2,`${/Dunk/.test(x)?'🏀 Dunk Contest champion':'🥇 International gold'} at ${yr}`]);
-    for(const x of s.path||[])if(s.rv&&x.includes(': beat')&&S.rival&&x.includes(tShort(S.rival.team)))out.push([3,`⚔️ ${x} at ${yr}`]);
+    for(const x of s.path||[])if(s.rv&&x.includes(': beat')&&x.includes(tShort(s.rv.team)))out.push([3,`⚔️ ${x} at ${yr}`]);
     if(s.best&&(!top||s.best.pts>top.best.pts))top=s;
     for(const h of s.hist||[])if(/🐐|top 3 |top 5 |GOAT standard|50,000|40,000|30,000/.test(h)){const t=h.replace(EMO_RE,'').trim();if(/GOAT debate/.test(t)){for(let j=out.length-1;j>=0;j--)if(/GOAT debate/.test(out[j][1]))out.splice(j,1);}out.push([4,t]);}}
   {const ch=S.nba.filter(s=>s.aw.includes('Champion')),mv=S.nba.filter(s=>s.aw.includes('MVP')),fm=S.nba.filter(s=>s.aw.includes('Finals MVP')).length;

@@ -18,7 +18,7 @@ function teamRating(list){const s=list.slice().sort((a,b)=>b-a);let r=0;for(let 
 // you are not stored in the league: you are added to your team when ratings are computed
 function genLeague(){const L={yr:0,P:[],hist:[],used:[],id:1,lastWins:{},z:{}};
   for(const t of TEAMS)for(let i=0;i<13;i++){const age=ri(20,33);npc(L,age,clamp(52+(diff().lg||0)+gauss()*6+(i<2?8:i<5?4:0),45,88),0,t);}
-  for(let y=0;y<14;y++){lgPlay(L,null);lgOffseason(L,y<13);}
+  for(let y=0;y<14;y++){lgPlay(L,null);lgOffseason(L,y===13);}
   return L;}
 function lgZ(L,me){const r={};for(const t of TEAMS){const ov=roster(L,t).map(p=>p.ovr);let v=teamRating(ov);
     if(me&&me.team===t){const w=teamRating([...ov,me.ovr]);v=v+(w-v)*(me.gp/82);}r[t]=v;}
@@ -29,12 +29,13 @@ function lgPlay(L,me){const z=lgZ(L,me),W={};
   // great teams flatten out near the top instead of hitting a hard 70-win wall
   const soft=x=>x>60?60+(x-60)*.45:x<22?22-(22-x)*.45:x;
   for(const t of TEAMS)W[t]=Math.round(clamp(soft(41+z[t]*11.5+gauss()*3.2+(me&&me.team===t?me.extra:0))+gauss()*1.2,9,74));
+  const pf=1+(era().pace-1)*.55;
   for(const t of TEAMS){const ro=roster(L,t),ranks=ro.map(p=>p.ovr);if(me&&me.team===t)ranks.push(me.ovr);ranks.sort((a,b)=>b-a);
     for(const p of ro){let r=ranks.indexOf(p.ovr);const mf=r<5?1:r<8?.75:r<10?.45:.2,inj=R()<.13;
-      p.gp=inj?82-ri(20,65):82-ri(0,8);
+      p.mins=Math.round(36*mf);p.gp=inj?82-ri(20,65):82-ri(0,8);
       p.ppg=Math.max(.5,(2+(p.ovr-50)*.56+([4,2,1][r]||0))*mf*era().pace+gauss()*1.3);
-      p.rpg=Math.max(.3,(2+(p.ovr-50)*{C:.23,PF:.19,SF:.13,SG:.09,PG:.08}[p.pos])*mf+gauss()*.5);
-      p.apg=Math.max(.2,(1+(p.ovr-50)*{PG:.21,SG:.12,SF:.09,PF:.06,C:.05}[p.pos])*mf+gauss()*.4);
+      p.rpg=Math.max(.3,(2+(p.ovr-50)*{C:.23,PF:.19,SF:.13,SG:.09,PG:.08}[p.pos])*mf*pf+gauss()*.5);
+      p.apg=Math.max(.2,(1+(p.ovr-50)*{PG:.21,SG:.12,SF:.09,PF:.06,C:.05}[p.pos])*mf*pf+gauss()*.4);
       p.spg=Math.max(.1,(.35+(p.d-50)*{PG:.041,SG:.038,SF:.03,PF:.02,C:.015}[p.pos])*mf);p.tov=Math.max(.2,(.5+p.ppg*.075+p.apg*.22)*(1+gauss()*.12));p.fg=clamp(.445+(p.ovr-72)*.002+({C:.06,PF:.03,SF:0,SG:-.015,PG:-.02}[p.pos])+gauss()*.02,.38,.64);p.bpg=Math.max(0,(.1+(p.d-50)*{C:.063,PF:.042,SF:.016,SG:.009,PG:.009}[p.pos])*mf);
       p.wins=W[t];p.car.gp+=p.gp;p.car.pts+=p.ppg*p.gp;p.car.reb+=p.rpg*p.gp;p.car.ast+=p.apg*p.gp;p.pts=p.car.pts;}}
   L.z=z;L.lastWins=W;return{z,W};}
@@ -47,22 +48,22 @@ function lgBracket(L,mySeries){const W=L.lastWins,z=L.z,seeds={};
   const conf={};for(const c in seeds){let s=seeds[c];let r=[[s[0],s[7]],[s[3],s[4]],[s[1],s[6]],[s[2],s[5]]].map(([a,b])=>play(a,b,0));
     r=[play(r[0],r[1],1),play(r[2],r[3],1)];conf[c]=play(r[0],r[1],2);}
   return{seeds,champ:play(conf.East,conf.West,3)};}
-function lgOffseason(L,quick){L.yr++;
+function lgOffseason(L,skipDraft){L.yr++;
   for(const p of active(L)){p.age++;p.yrs++;
     if(p.age<=26)p.ovr+=(p.ceil-p.ovr)*.24+gauss()*.9;else if(p.age<=29)p.ovr+=gauss()*.9;else p.ovr-=Math.abs((p.age-29)*.55*(p.age>=34?1.8:1)+gauss()*.5);
     p.ovr=clamp(p.ovr,40,99);p.d=clamp(p.d+(p.age<=26?.8:p.age>=30?-.9:0)+gauss()*.6,35,99);
     if(p.age>=40||p.ovr<48||(p.age>=33&&R()<(p.age-32)*.12)||(p.ovr<54&&p.yrs>=3&&R()<.5))p.retired=true;}
-  // the draft: worst record picks first
-  const order=TEAMS.slice().sort((a,b)=>(L.lastWins[a]??41)-(L.lastWins[b]??41));
-  for(let k=1;k<=60;k++){const age=ri(19,22),o=rookieOvr(k),p=npc(L,age,o,rookieCeil(o,age),order[(k-1)%30]);p.pick=k;p.dyr=L.yr;}
+  // the draft: worst record picks first (skipped on the final pre-league year so leagueDraft slots your class cleanly)
+  if(!skipDraft){const order=TEAMS.slice().sort((a,b)=>(L.lastWins[a]??41)-(L.lastWins[b]??41));
+    for(let k=1;k<=60;k++){const age=ri(19,22),o=rookieOvr(k),p=npc(L,age,o,rookieCeil(o,age),order[(k-1)%30]);p.pick=k;p.dyr=L.yr;}}
   lgBalance(L);
-  // a little player movement every summer
-  const mv=active(L).filter(p=>p.age>=23&&p.age<=33&&p!==S.rival);for(const p of mv)if(R()<.1){const o=pick(mv);if(o.team!==p.team){const t=p.team;p.team=o.team;o.team=t;}}}
+  // a little player movement every summer (matched near OVR so stars aren't swapped for bench warmers)
+  const mv=active(L).filter(p=>p.age>=23&&p.age<=33&&p!==S.rival);for(const p of mv)if(R()<.1){const cands=mv.filter(o=>o.team!==p.team&&Math.abs(o.ovr-p.ovr)<=6);if(cands.length){const o=pick(cands),t=p.team;p.team=o.team;o.team=t;}}}
 function lgBalance(L){const pool=[];
-  for(const t of TEAMS){const ro=roster(L,t).sort((a,b)=>b.ovr-a.ovr);for(const p of ro.slice(13))pool.push(p);}
+  for(const t of TEAMS){const ro=roster(L,t).sort((a,b)=>(b.rival?1e4:b.ovr)-(a.rival?1e4:a.ovr));for(const p of ro.slice(13))pool.push(p);}
   pool.sort((a,b)=>b.ovr-a.ovr);
   for(const t of TEAMS){const n=roster(L,t).length;if(n>13)continue;for(let i=n;i<13;i++){const p=pool.shift();if(p&&p.ovr>=50)p.team=t;else npc(L,ri(24,31),rnd(50,57),0,t);}}
-  for(const p of pool)if(roster(L,p.team).length>13)p.retired=true;}
+  for(const p of pool)if(roster(L,p.team).length>13&&!p.rival)p.retired=true;}
 // set up the real league on draft night, with your draft class slotted around your pick
 function leagueDraft(){const L=genLeague(),order=TEAMS.slice().sort((a,b)=>(L.lastWins[a]??41)-(L.lastWins[b]??41));
   // teams draft roughly in the order of the senior-year class rankings you followed, with some draft-night chaos
@@ -71,11 +72,11 @@ function leagueDraft(){const L=genLeague(),order=TEAMS.slice().sort((a,b)=>(L.la
     // your classmates keep their names: a league veteran with the same name gets a new one
     if(L.used.includes(pr.name)){const ex=L.P.find(q=>q.name===pr.name);if(ex)ex.name=lgName(L);}else L.used.push(pr.name);
     const p=npc(L,age,o,rookieCeil(o,age),order[(k-1)%30]);p.name=pr.name;p.pos=pr.pos;p.sch=pr.sch;p.pick=k;p.dyr=L.yr;p.mine=1;pk.push(p);}
-  lgBalance(L);L.myClassYr=L.yr;L.P=L.P.filter(p=>!p.retired);for(const p of L.P){p.car={gp:0,pts:0,reb:0,ast:0};p.pts=0;p.rings=0;p.mvps=0;p.aw={};}
   S.team=me<=60?order[(me-1)%30]:pick(TEAMS);
-  // your rival: a lottery talent from your own class, on another team
+  // your rival: a lottery talent from your own class, on another team (picked before lgBalance so he is never cut)
   const rv=pk.filter(p=>p.pick<=10&&p.team!==S.team).sort((a,b)=>a.pick-b.pick)[0]||pk.find(p=>p.team!==S.team);
   rv.ceil=rnd(80,90);rv.ovr=Math.max(rv.ovr,rnd(68,74));rv.rival=true;rv.teamStr=50;rv.age=S.age+ri(-1,1);S.rival=rv;
+  lgBalance(L);L.myClassYr=L.yr;L.P=L.P.filter(p=>!p.retired);for(const p of L.P){p.car={gp:0,pts:0,reb:0,ast:0};p.pts=0;p.rings=0;p.mvps=0;p.aw={};}
   S.board=pk.filter(p=>p.pick<me&&p.pick>=me-7||(me>60&&p.pick>=55)).map(p=>({n:p.pick,name:p.name,pos:p.pos,school:p.sch||pick(SCHOOLS.power)}));
   L.leg=makeLegends(L);S.L=L;const z=lgZ(L,{team:S.team,ovr:ovr(),gp:82});S.teamStr=50+z[S.team]*14;}
 const teamStrOf=t=>50+((S.L&&S.L.z[t])||0)*14;

@@ -32,8 +32,9 @@ function archRaw(){const memo={},out={};for(const id of ARCH_IDS){const a=ARCHS[
   let v=0;for(const[k,w]of a.wn)v+=w*m[k];
   let c=0,r=0;for(const[k,w]of a.core)c+=w*Math.min(99,m[k]);for(const[k,w]of a.rest)r+=w*Math.min(99,m[k]);
   const dd=CORE_AT-(CORE_W*c+(1-CORE_W)*r),cv=CORE_TOP-(dd>0?CORE_SLOPE*dd:.4*dd)-ARCH_CAL[id]-ARCH_OFF;
-  // well off the role's size: a 6'1" can't be a rim protector, a 7'0" can't run point
-  out[id]=Math.max(v,cv)-Math.max(0,a.h-S.height-2)*.9-Math.max(0,S.height-a.h-3)*.6;}return out;}
+  // well off the role's size: a 6'1" can't be a rim protector, a 7'0" can't run point (Growth Genes giants keep big-man viability)
+  const hiTol=a.h>=81&&S.height>H_MAX?6:3;
+  out[id]=Math.max(v,cv)-Math.max(0,a.h-S.height-2)*.9-Math.max(0,S.height-a.h-hiTol)*.6;}return out;}
 function archFits(){const r=archRaw();return ARCH_IDS.map(id=>[id,r[id]+ARCH_CAL[id]+ARCH_OFF]).sort((x,y)=>y[1]-x[1]);}
 function ovr(){const r=archRaw();let b=-1e9;for(const id of ARCH_IDS){const v=r[id]+ARCH_CAL[id];if(v>b)b=v;}return b+ARCH_OFF;}
 // what you play like: the best role, plus a flavor word from a different family when that role is close behind

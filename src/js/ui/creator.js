@@ -8,27 +8,39 @@ function gtpCard(full){const bank=gtpBank(),cost=perkCost();
     ${n?`<button class="ghost sm" aria-label="Remove ${l}" onclick="buyPerk('${k}',-1)" ${k==='spin'&&S.spunEra?'disabled':''}>−</button>`:''}<button class="sm perkbuy" aria-label="Buy ${l} for ${c} GTP" onclick="buyPerk('${k}',1)" ${n>=mx||bank-cost<c?'disabled':''}>${n>=mx?'Added':c+' GTP'}</button></div>`;}).join('')}</details>`;}
 function diffCard(){const lock=S.stage!=='build';return`<div class="card"><div class="sh">🎚️ <span class="grow">Difficulty</span>${lock?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}" onclick="setDiff('${k}')" ${(S.daily&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div><div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
 const LOOK_GROUPS=[['face','Face',['skin','fs','no','face','fh','mk']],['eyes','Eyes',['ey','ec','br']],['hair','Hair',['hair','hc']],['gear','Gear',['head','arms','jew','guard']],['kit','Uniform',['jer','trim','js']]];
-// thumbnails of a face feature hide headwear and sunglasses, so the feature itself is what you compare
-const FEATURE_KEYS=['fs','ey','br','no','mk'];
 const SWATCH={skin:()=>SKINS.map(x=>x[1]),hc:()=>HAIRCOL.map(x=>x[1]),jer:()=>JERSEYS.map(x=>x[1]),trim:()=>TRIMS.map(x=>x[1]),ec:()=>EYECOL.map(x=>x[1])};
-const THUMB={js:'4 76 112 64',hair:'16 -2 88 88',fh:'28 36 64 64',head:'22 12 76 76',face:'26 32 68 68',arms:'0 103 120 37',jew:'20 40 80 80',guard:'40 60 40 40',fs:'24 30 72 72',mk:'32 40 56 56',ey:'38 40 44 44',br:'38 38 44 44',no:'42 48 36 36'};
+// Centre square crops on the feature. Keep the wide crops at their native ratio.
+const THUMB={
+  fs:[28,26,64,64],ey:[40,39,40,40],br:[40,37,40,40],no:[43,49,34,34],
+  face:[31,35,58,58],mk:[35,40,50,50],fh:[30,45,60,60],guard:[46,63,28,28],
+  hair:[15,0,90,90],head:[15,0,90,90],jew:[27,46,66,66],arms:[0,89,120,51],js:[0,88,120,52]
+};
 function setLook(k,v){S.look[k]=v;render();}
 function mainTeam(){const by={};for(const x of S.nba)by[x.team]=(by[x.team]||0)+1+(x.aw.includes('Champion')?1:0);return Object.entries(by).sort((a,b)=>b[1]-a[1])[0]?.[0]||S.team;}
 function teamLook(L,tm){const nm=tm||(['draft','nba','end'].includes(S.stage)?S.team:S.stage==='college'?S.school:null);if(!nm)return L;let h=0;for(const ch of nm)h=(h*31+ch.charCodeAt(0))>>>0;const tj=JERSEYS.map((_,i)=>i).filter(i=>JERSEYS[i][0]!=='White'),j=tj[h%tj.length];return{...L,jer:j,trim:JERSEYS[j][0]==='White'?1:JERSEYS[j][0]==='Black'||JERSEYS[j][0]==='Navy'?(h>>4)%2?2:0:(h>>4)%2?0:1};}
-function lookThumb(L,age,vb){return avatar(L,age,64,0).replace(/viewBox="0 0 120 140" width="\d+" height="\d+"/,`viewBox="${vb}" width="60" height="60"`);}
+function lookThumb(k,i,age){
+  // Isolate the choice in the tile. Keep the complete outfit in the live card.
+  const L={...S.look,head:0,fh:0,guard:0,jew:0,arms:0,mk:0,face:0,[k]:i};
+  if(k==='head'||k==='guard')L.face=S.look.face;
+  if(!['hair','head','face','fh'].includes(k))L.hair=1;
+  let box=THUMB[k];
+  if(k==='hair'||k==='head'){
+    const style=HAIRS[Math.max(0,L.hair|0)%HAIRS.length],top=Math.max(0,Math.floor(HAIR_TOP[style]??0)-4);
+    const long=['Box Braids','Locs','Long & Wavy','Mullet'].includes(style);
+    const side=Math.max(k==='head'?92:68,(long?108:90)-top);
+    box=[60-side/2,top,side,side];
+  }
+  return drawPortrait(L,age,60,false,box);
+}
 function lookEditor(){const u=UI(),g=u.lookG||'face',grp=LOOK_GROUPS.find(x=>x[0]===g)||LOOK_GROUPS[0],age=u.lookAge||18,cl=n=>n.replace(EMO_RE,'').trim();
   const row=([k,l,o])=>{const opts=o(),cur=(S.look[k]||0)%opts.length;let body;
     if(SWATCH[k]){const cs=SWATCH[k]();body=`<div class="swatches${cs.length===10?' c10':''}">${cs.map((c,i)=>`<button class="sw ${i===cur?'on':''}" style="background:${c}" aria-label="${l}: ${cl(opts[i])}" onclick="setLook('${k}',${i})"></button>`).join('')}</div>`;}
-    else if(THUMB[k])body=`<div class="thumbs${k==='arms'||k==='js'?' t3':''}">${opts.map((n,i)=>`<button class="th ${i===cur?'on':''}" aria-label="${l}: ${cl(n)}" onclick="setLook('${k}',${i})">${lookThumb(k==='hair'?{...S.look,hair:i,head:0,guard:0,face:S.look.face===3?0:S.look.face}:k==='guard'?{...S.look,guard:i,fh:0,face:S.look.face===3?0:S.look.face}:FEATURE_KEYS.includes(k)?{...S.look,[k]:i,head:0,face:S.look.face===3?0:S.look.face}:{...S.look,[k]:i},age,THUMB[k])}<small>${cl(n)}</small></button>`).join('')}</div>`;
-    else body=`<div class="lkchips">${opts.map((n,i)=>`<button class="lkc ${i===cur?'on':''}" onclick="setLook('${k}',${i})">${cl(n)}</button>`).join('')}</div>`;
+    else body=`<div class="thumbs${k==='arms'||k==='js'?' t3':''}">${opts.map((n,i)=>`<button class="th ${i===cur?'on':''}" aria-label="${l}: ${cl(n)}" onclick="setLook('${k}',${i})">${lookThumb(k,i,age)}<small>${cl(n)}</small></button>`).join('')}</div>`;
     return`<div class="lkrow"><div class="lkh"><span>${l}</span><b>${cl(opts[cur])}</b></div>${body}${k==='fh'&&cur>1?'<div class="note" style="margin-top:4px">Grows in at 17. Until then, a little stubble.</div>':''}</div>`;};
   return`<div class="card lookcard"><div class="stage">${avatar(S.look,age,132,1)}<div class="stagebar"><div class="pn" style="margin:0">${esc(S.name||'Your prospect')}</div><div class="sub" style="margin:0">#${S.look.num} · ${cl(SKINS[(S.look.skin||0)%SKINS.length][0])} · ${cl(HAIRS[(S.look.hair||0)%HAIRS.length])}</div><div class="seg sm">${[[18,'At 18'],[36,'At 36']].map(([a,n])=>`<button class="${age===a?'on':''}" onclick="UI().lookAge=${a};render()">${n}</button>`).join('')}</div><button class="sm ghost" onclick="S.look=randLook();render()">🎲 Random look</button></div></div>
   <div class="seg lktabs">${LOOK_GROUPS.map(([id,n])=>`<button class="${g===id?'on':''}" onclick="UI().lookG='${id}';render()">${n}</button>`).join('')}</div>
   ${grp[2].map(k=>row(LOOKS.find(x=>x[0]===k))).join('')}
   ${g==='kit'?`<div class="lkrow"><div class="lkh"><span>Number</span><b>#${S.look.num}</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="ghost sm" aria-label="Lower number" onclick="S.look.num=(S.look.num+99)%100;render()">◀</button><input type="number" min="0" max="99" inputmode="numeric" value="${S.look.num}" aria-label="Jersey number" style="text-align:center;font-weight:800;font-size:1.1rem" onchange="S.look.num=clamp(Math.round(+this.value||0),0,99);render()"><button class="ghost sm" aria-label="Higher number" onclick="S.look.num=(S.look.num+1)%100;render()">▶</button></div></div>`:''}</div>`;}
-function lookEditorOld(){return`<div class="card"><div class="avwrap">${avatar(S.look,18,150,1)}</div><div class="row" style="margin-bottom:8px"><span class="sh grow" style="margin:0">Customize</span><button class="sm ghost" onclick="S.look=randLook();render()">🎲 Random look</button></div>
-  <div class="looks">${LOOKS.map(([k,l,o])=>`<div><span>${l}</span><button class="ghost sm" aria-label="Previous ${l}" onclick="cyc('${k}',-1)">◀</button><b>${o()[(S.look[k]||0)%o().length].replace(EMO_RE,'').trim()}</b><button class="ghost sm" aria-label="Next ${l}" onclick="cyc('${k}',1)">▶</button></div>`).join('')}
-  <div><span>Number</span><button class="ghost sm" aria-label="Lower number" onclick="S.look.num=(S.look.num+99)%100;render()">◀</button><b>#${S.look.num}</b><button class="ghost sm" aria-label="Higher number" onclick="S.look.num=(S.look.num+1)%100;render()">▶</button></div></div></div>`;}
 const SKN=Object.fromEntries(Object.values(SUBS).flat());
 // live "You project as" card: best role, its OVR, the top three fits, and what to raise to lean into the next one (OVR math only)
 function projCard(){const a=archetype(),f=a.fits.slice(0,3),lk=S.idLock&&Object.keys(ARCHS).find(k=>ARCHS[k].n===S.idLock),nx=lk&&lk!==a.id?lk:(f.find(([id])=>id!==a.id)||f[1])[0],base=archRaw()[nx];
