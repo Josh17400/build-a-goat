@@ -62,7 +62,11 @@ const CONTRACT = {
   'iap.transactions': /\.iap\.transactions\(/,
   'iap.getProducts': /\.iap\.getProducts\(/,
   'store.put': /\.store\.put\(NKEY,/,
-  'store.hydrate': /\.store\.hydrate\(NKEY\)/
+  'store.hydrate': /\.store\.hydrate\(NKEY\)/,
+  'gc.available': /\.gc\.available\(/,
+  'gc.player': /\.gc\.player\(/,
+  'gc.submitScore': /\.gc\.submitScore\(/,
+  'gc.showLeaderboard': /\.gc\.showLeaderboard\(/
 };
 
 // window.Shell as the web build sees it (no Capacitor): the object shape is the same everywhere.

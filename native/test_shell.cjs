@@ -617,6 +617,8 @@ async function gc() {
   check('gc: score submitted, rounded', r.ok === true && JSON.stringify(env.args('gc.submitScore')) === '[{"leaderboardId":"fort.daily","score":32}]', env.args('gc.submitScore'));
   check('gc: an unknown board is refused', (await env.Shell.gc.submitScore('other', 1)).ok === false);
   check('gc: available with a leaderboard', env.Shell.gc.available() === true);
+  const pl = await env.Shell.gc.player();
+  check('gc: player() returns signed-in Game Center identity', pl && pl.playerId === 'G:1' && pl.displayName === 'Cmdr', pl);
   check('gc: achievements off without achievements:true', (await env.Shell.gc.unlock('com.x.ach.a')).ok === false && env.count('gc.unlock') === 0);
   check('gc: leaderboard screen', (await env.Shell.gc.showLeaderboard('fort.daily')) === true && JSON.stringify(env.args('gc.showLeaderboard')) === '[{"leaderboardId":"fort.daily"}]');
   check('gc: unknown leaderboard screen refused', (await env.Shell.gc.showLeaderboard('other')) === false && env.count('gc.showLeaderboard') === 1);

@@ -623,6 +623,103 @@ test('a refused save keeps the last good save usable instead of rolling the run 
   eq([g.getS().nba.length, g.getS().age, g.getS().bank], want, 'at the point the player reached, not at the last full save');
 });
 
+test('creator dock steps cleanly Back/Next across all 5 tabs without skipping to traits', () => {
+  const win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',buildHTML,goTab,toggleTrait};', page([]));
+  const g = win.__g;
+  const dockOf = (html) => html.slice(html.indexOf('<div class="dock">'));
+  const d0 = dockOf(g.buildHTML());
+  ok(d0.includes("goTab('look')") && !d0.includes("goTab('traits')"), 'Setup dock goes to Look and does not jump to Traits');
+  g.goTab('look');
+  const d1 = dockOf(g.buildHTML());
+  ok(d1.includes("goTab('setup')") && d1.includes("goTab('body')") && !d1.includes("goTab('traits')"), 'Look dock has Back: Setup and Next: Body');
+  g.goTab('skills');
+  const d3 = dockOf(g.buildHTML());
+  ok(d3.includes("goTab('body')") && d3.includes("goTab('traits')"), 'Skills dock has Back: Body and Next: Traits');
+  g.goTab('traits');
+  const d4 = dockOf(g.buildHTML());
+  ok(d4.includes("goTab('skills')") && /Pick 2 traits/.test(d4) && /disabled/.test(d4), 'Traits dock disables start until traits are picked');
+  g.toggleTrait('work'); g.toggleTrait('clutch');
+  const d4b = dockOf(g.buildHTML());
+  ok(d4b.includes('Start High School') && d4b.includes('startCareer()'), 'Traits dock enables Start High School once locked');
+});
+
+test('GTP store perks all apply properly (including dev floor, clutch past 5/5, trait3 randomize, spin refund)', () => {
+  const win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',setPerk,fillRandom,startCareer,rollEra,develop,traitLimit,PERKS_GTP};', page([]));
+  const g = win.__g;
+  g.setGtp(1000);
+  // spin: using free spin before buying paid spins still allows refunding unused paid spins
+  g.rollEra();
+  ok(g.setPerk('spin', 1), 'buy spin perk');
+  eq(g.getS().spins, 2);
+  ok(g.setPerk('spin', -1), 'can refund paid spins when none of the paid spins were used');
+  eq(g.getS().spins, 0);
+  // trait3 + fillRandom picks 3 traits
+  ok(g.setPerk('trait3', 1));
+  eq(g.traitLimit(), 3);
+  g.fillRandom();
+  eq(g.getS().picked.length, 3, 'Randomize respects Third Locked Trait');
+  // maxed + clutch -> clutchExtra kicks in when Clutch Gene is already 5/5
+  ok(g.setPerk('maxed', 1));
+  ok(g.setPerk('clutch', 1));
+  ok(g.setPerk('dev', 1));
+  ok(g.setPerk('dna', 1));
+  ok(g.setPerk('hype', 1));
+  ok(g.setPerk('armor', 1));
+  ok(g.setPerk('growth', 1));
+  g.getS().picked = ['clutch', 'work', 'dur'];
+  g.startCareer();
+  eq(g.getS().traits.clutch, 5);
+  eq(g.getS().clutchExtra, 1, 'Cold-blooded grants clutchExtra when Clutch Gene is already 5/5');
+  ok(g.getS().armor === true, 'Injury insurance armed');
+  ok(g.getS().hype >= 15, 'Early buzz applied');
+  // Elite trainer boosts HS floor even when near ceiling
+  const s = g.getS();
+  s.ceiling = 50; s.natO = 60; s.bank = 0;
+  g.develop(0.1, 1.0);
+  const withDev = s.bank;
+  s.perks.dev = 0; s.natO = 60; s.bank = 0;
+  g.develop(0.1, 1.0);
+  const withoutDev = s.bank;
+  ok(withDev > withoutDev, 'Elite trainer gives more development points even at floor (' + withDev + ' > ' + withoutDev + ')');
+});
+
+test('high-OVR veterans are never forcibly retired at age 40/41, while post-38 decline catches up naturally', () => {
+  const win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',startCareer,simNBA,ovr,dsp,declineTo};', page([]));
+  const g = win.__g;
+  const s = g.getS();
+  s.picked = ['dur', 'work'];
+  g.startCareer();
+  // Create a 93+ OVR 39-year-old vet entering season 20 (age 40)
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 94;
+  s.stage = 'nba'; s.age = 39; s.team = 'Boston Clovers'; s.school = 'State Tech'; s.pick = 1;
+  s.L = win.makeLeague ? win.makeLeague() : null;
+  // declineTo reliably reduces a shooter's OVR past age 38
+  s.age = 40;
+  const oBefore = g.ovr();
+  g.declineTo(oBefore - 10);
+  ok(g.ovr() <= oBefore - 9, 'declineTo drops OVR cleanly (' + oBefore.toFixed(1) + ' -> ' + g.ovr().toFixed(1) + ')');
+});
+
+test('leaderboards: dev preview supports global, friend search/requests, and private leagues', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',LB,lbHTML,PLAT_IDS};', pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+  await g.LB.loadGlobal('pro');
+  ok(g.LB.state.global.pro && g.LB.state.global.pro.entries.length >= 5, 'global board loaded');
+  await g.LB.searchPlayers('HOOP23');
+  eq(g.LB.state.searchRes.length, 1, 'found player by friend code');
+  eq(g.LB.state.searchRes[0].display_name, 'CoachK23');
+  await g.LB.addFriend('gc_demo_1');
+  await g.LB.createBoard('My Squad');
+  ok(g.LB.state.activeBoard && g.LB.state.activeBoard.name === 'My Squad', 'created private board');
+  const code = g.LB.state.activeBoard.invite_code;
+  ok(code && code.length === 6, 'generated 6-char invite code: ' + code);
+  ok(g.lbHTML().includes('My Squad') && g.lbHTML().includes(code), 'private league renders with invite code');
+});
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of tests) {

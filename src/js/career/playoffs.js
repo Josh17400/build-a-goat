@@ -7,7 +7,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
   let po='Missed playoffs',rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[],RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
-    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3)*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
     let w=0,l=0;const tags=[];
     while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
         if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
@@ -114,8 +114,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   // what happens this offseason
   const sea=S.nba.length,oo=ovr();S.queue=[];
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}
-  if(a>=41||sea>=21||(sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<.3)){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=a>=41?`At ${a}, your body makes the call. Time to hang them up.`:sea>=21?`${sea} seasons. Nobody plays forever.`:oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:'You call it a career.';S.pend=null;finish();return;}
-  if(!S.farewell&&(a===40||sea===20)){S.farewell=sea+1;(S.offLog=S.offLog||[]).push(a===40?'At 40, next season will be your last':'Twenty seasons in, next season will be your last');}
+  if((sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<(a>=38?.65:.3))||(a>=42&&oo<66&&R()<.5)||a>=48){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:`At ${a}, Father Time finally catches up. Time to hang them up.`;S.pend=null;finish();return;}
   if(S.comeback&&S.comeback.yr===n+1)S.queue.push(rehabPend());
   if((a>=33&&oo<66&&R()<.5)||(a>=36&&R()<.3))S.queue.push({ret:1});
   else if(a>=34&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}

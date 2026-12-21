@@ -10,7 +10,7 @@ function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);
   if(n)eraShift(n,news,notes);
   if(X.boost)growPts(ovr()+X.boost);
   if(a<=27+(t.late>=4?2:0)){const bad=(prev&&/🚑/.test(prev.inj||''))||(X.gp||0)>=25;develop(clamp((.22+(FRAMES[S.frame].dev||0)+(t.work-3)*.03)*(a<=23?1-(t.late-3)*.15:.8+(t.late-3)*.08),.05,.4)*(a<=29?1:Math.max(.15,1-(a-29)*.15)),bad||a>25?0:(a<=23?NBA_FL:NBA_FL*.7)*(1+(t.work-3)*.1));}
-  else if(a>=30){const d=(S.perks&&S.perks.iron?.8:1)*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*(1+(X.declAdj||0)+(FRAMES[S.frame].decl||0))+gauss()*.4;declineTo(ovr()-Math.max(0,d));}
+  else if(a>=30){const late=a>38?1+(a-38)*.55:1,adj=Math.max(a>38?.35:.15,1+(X.declAdj||0)+(FRAMES[S.frame].decl||0));const d=(S.perks&&S.perks.iron?(a>38?.88:.8):1)*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*late*adj+(a>38?(a-38)*1.5:0)+gauss()*.4;declineTo(ovr()-Math.max(0,d));}
   if(a<30)growPts(ovr()+clamp(gauss()*.8,-1,1.5));
   S.teamStr=clamp(S.teamStr+gauss()*4+(n<4&&S.pick<=10?2:0)+(50-S.teamStr)*.12+(X.team||0),20,85);
   // injury

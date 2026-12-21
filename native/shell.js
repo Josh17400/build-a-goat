@@ -914,6 +914,7 @@
     store: { put: storePut, hydrate: storeHydrate, flush: storeFlush },
     gc: {
       available: gcOn,
+      player: function () { return gcOn() ? gcSignIn() : Promise.resolve(null); },
       submitScore: gcSubmitScore,
       unlock: gcUnlock,
       showLeaderboard: gcShowLeaderboard,

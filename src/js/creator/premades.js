@@ -11,5 +11,5 @@ function fillPoints(pk){for(const k of SUBKEYS)S.attrs[k]=START_A;let g=0,miss=0
 function fillArch(i){const[l,pos,h,fr,w]=ARCH[i],keys=Object.keys(w),tot=keys.reduce((s,k)=>s+w[k],0);S.arch=l;
   fillPoints(()=>{if(R()<.22)return pick(SUBKEYS);let r=R()*tot;for(const k of keys){r-=w[k];if(r<=0)return k;}return keys[0];});}
 function fillRandom(){S.arch=null;fillPoints(()=>pick(SUBKEYS));
-  const T=TRAITS.map(t=>t[0]);S.picked=[T.splice(ri(0,T.length-1),1)[0],T.splice(ri(0,T.length-1),1)[0]];if(!S.name)S.name=pick(FIRST)+' '+pick(LAST);}
+  const T=TRAITS.map(t=>t[0]);S.picked=[];while(S.picked.length<traitLimit()&&T.length)S.picked.push(T.splice(ri(0,T.length-1),1)[0]);if(!S.name)S.name=pick(FIRST)+' '+pick(LAST);}
 

@@ -344,3 +344,19 @@ html.adb.adsim #adStrip{display:grid;place-items:center;color:#8a7d70;font-size:
 .curchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.curchips .gtpchip{margin:0}
 .curchips .gtpchip.gemchip{background:rgba(255,138,31,.12);border-color:rgba(255,138,31,.45);color:var(--acc)}.gemchip .ic{width:1.05em;height:1.05em}
 .platToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:90vw;padding:10px 16px;border-radius:12px;background:#1d1713;border:1px solid rgba(255,138,31,.45);color:#f3e9df;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+/* leaderboards */
+.lbcodebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,200,74,.07);border:1px solid rgba(255,200,74,.28)}
+.lbcode{font-family:var(--fd);font-size:1.55rem;letter-spacing:.14em;color:var(--gold);line-height:1}
+.lblist{margin-top:8px}
+.lbrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line);border-radius:10px}
+.lbrow:first-child{border-top:0}
+.lbrow.mine{background:rgba(255,138,31,.12);border:1px solid rgba(255,138,31,.35);padding:10px 8px;margin:4px 0}
+.lbrank{width:32px;flex:none;text-align:center;font-family:var(--fd);font-size:1.35rem;color:var(--tx3);line-height:1}
+.lbrank.r1{color:var(--gold)}.lbrank.r2{color:#d3dae6}.lbrank.r3{color:#d99058}
+.lbav{width:44px;height:44px;flex:none;border-radius:10px;overflow:hidden;background:#1a1c24;border:1px solid var(--line2)}
+.lbav svg{width:44px;height:44px;display:block}
+.lbtag{font-family:var(--fc);font-size:.72rem;letter-spacing:.08em;color:var(--tx3);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
+.lbscore{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lbscore b{font-family:var(--fd);font-size:1.65rem;line-height:1;color:var(--gold)}
+.lbscore small{font-size:.64rem;letter-spacing:.1em;color:var(--tx3);font-weight:800}
+.lbsep{text-align:center;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin:8px 0 4px}

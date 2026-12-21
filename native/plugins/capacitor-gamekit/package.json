@@ -1,0 +1,21 @@
+{
+  "name": "capacitor-gamekit",
+  "version": "0.2.0",
+  "description": "Project-owned Capacitor 8 bridge to iOS GameKit (Game Center profile, leaderboards, achievements), plus StoreKit review sheet and iCloud key-value store.",
+  "private": true,
+  "main": "dist/plugin.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/",
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^8.0.0"
+  }
+}

@@ -24,6 +24,10 @@ const PLAT_IDS={
   testRewarded:'ca-app-pub-3940256099942544/1712485313', // Google's public iOS test units: every non-release build
   testBanner:'ca-app-pub-3940256099942544/2435281174',
   rcKey:'appl_XEEhYKNICJGLfrqKZHlYEOtkBeL',              // RevenueCat project "Build a GOAT", public App Store SDK key
+  gcPro:'com.buildagoat.game.lb.goat_pro',               // Apple Game Center leaderboard: All-Time GOAT Score (Pro)
+  gcHof:'com.buildagoat.game.lb.goat_hof',               // Apple Game Center leaderboard: All-Time GOAT Score (Hall of Fame)
+  supabaseUrl:'https://fxqzfvolyitnhlbxnbdg.supabase.co',// Supabase project "build-a-goat" (Unleashed Gaming)
+  supabaseAnonKey:'sb_publishable_rhCpzg_0UlAUWacBfrTuGg_hvATUWyt', // Supabase publishable client key
 };
 // Gem packs: ids are by tier (an App Store product id can never be renamed), so amounts can be retuned without new products.
 // Each tier is ~10-14% more gems per dollar than the last; the top pack stays under the 1,700 gems that max every gear item.
@@ -82,10 +86,12 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
           for(const k in o)if(MIRROR(k))Store.set(k,o[k]);S=newPlayer();bootSave();render();})
         .catch(()=>{}).then(()=>{
           s.configure({rewarded:live()?PLAT_IDS.rewarded:PLAT_IDS.testRewarded,banner:live()?PLAT_IDS.banner:PLAT_IDS.testBanner,
-            rcKey:PLAT_IDS.rcKey,products:SHOP_SKUS(),nonConsumables:SHOP_OWNED});
+            rcKey:PLAT_IDS.rcKey,products:SHOP_SKUS(),nonConsumables:SHOP_OWNED,
+            leaderboards:[PLAT_IDS.gcPro,PLAT_IDS.gcHof]});
           s.ads.onBanner(setBanner);P.banner();
           if(s.iap.available()){syncPurchases();s.iap.owned().then(ids=>{grantOwned(ids);if(['gear','gems'].includes(UI().menu))render();}).catch(()=>{});
             P.loadProducts();}
+          if(typeof LB!=='undefined'&&LB.boot)LB.boot();
           mirror();}).finally(()=>s.ready());},
     async ad(){if(busy||!P.adsOn())return false;busy=true;try{const s=sh();if(!s)return await sim('Rewarded ad');
         hush(true);try{const r=await s.ads.showRewarded();if(r&&r.reason==='nofill')platToast('No ad available right now. Try again in a minute.');return!!(r&&r.rewarded);}finally{hush(false);}}
@@ -96,12 +102,16 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     // the store's list of one-time purchases ([{key,product}]), or null when it cannot be read right now
     lastTxs:()=>lastTxs,
     async txs(){const s=sh();if(!s||!s.iap.available()||typeof s.iap.transactions!=='function')return null;try{const l=await s.iap.transactions();return Array.isArray(l)?l:null;}catch(e){return null;}},
-    async restore(){const s=sh();if(s)return s.iap.available()?await s.iap.restore():[];return dev()&&await sim('Restore purchases')?[SHOP_NOADS.sku]:[];}};
+    async restore(){const s=sh();if(s)return s.iap.available()?await s.iap.restore():[];return dev()&&await sim('Restore purchases')?[SHOP_NOADS.sku]:[];},
+    gcOn:()=>{const s=sh();return!!(s&&s.gc&&s.gc.available());},
+    gcPlayer:()=>{const s=sh();if(s&&s.gc&&typeof s.gc.player==='function')return s.gc.player().catch(()=>null);return Promise.resolve(null);},
+    gcBoard:d=>d==='hof'?PLAT_IDS.gcHof:PLAT_IDS.gcPro,
+    gcSubmit:(d,sc)=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve({ok:false});return s.gc.submitScore(b,sc).catch(()=>({ok:false}));},
+    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);}};
   return P;})();
 // hoisted so menu code can ask before Plat's const is initialized (render() runs once before the PLATFORM section loads)
 function storeOn(){try{return Plat.iapOn();}catch(e){return false;}}
-// gems -> GTP: ~0.5-0.6 GTP per gem. A Pro career pays ~23 GTP (median 19) and ~6.6 gems (600 simulated careers), so the
-// $1.99 pack (40 gems) buys about one career's worth of GTP, and a full set of perks (~370 GTP) costs ~600+ gems.
+// gems -> GTP: ~0.5-0.6 GTP per gem. A Pro career pays ~25-40 GTP, and a full set of perks (~635 GTP) takes multiple strong careers.
 const GEM_TRADES=[[20,10],[50,28],[100,60]];
 function tradeGems(i){const t=GEM_TRADES[i];if(!t||gems()<t[0])return;addGems(-t[0]);setGtp(gtpBank()+t[1]);UI().tradeMsg=`+${t[1]} GTP for ${t[0]} gems`;render();}
 function gemTradeCard(){const n=gems(),u=UI();

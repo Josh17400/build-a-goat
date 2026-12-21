@@ -17,22 +17,22 @@ const EARN=.75;
 function earnGtp(base,why){const g=Math.round(base*diff().mult*.5*EARN);if(g>0){S.gtpRun=(S.gtpRun||0)+g;(S.gtpLog=S.gtpLog||[]).push([why,g]);}return g;}
 // the shop: perks bought for the NEXT player you build (applied when the career starts)
 const PERKS_GTP=[
-  ['pts','➕ +25 skill points','Stack up to 3 times',20,3],
-  ['trait3','🧬 Third locked trait','Lock in 3 traits instead of 2',45,1],
-  ['maxed','⭐ Maxed locked traits','Your locked traits start at 5/5',25,1],
-  ['dna','💎 Generational DNA','Higher and far more reliable hidden potential (revealed on your career recap)',25,1],
-  ['dev','🏋️ Elite trainer','40% more development points in high school and college',30,1],
-  ['clutch','🧊 Cold-blooded','+1 Clutch Gene, on top of whatever you roll',20,1],
-  ['agent','💼 Super agent','Teams offer you bigger roles in free agency',30,1],
-  ['iron','💪 Iron body','You age slower once you hit your 30s',50,1],
-  ['hype','📣 Early buzz','Start high school with +15 hype',10,1],
-  ['armor','🛡️ Injury insurance','Your first major NBA injury gets downgraded',30,1],
-  ['growth','📏 Growth genes','Height slider goes 3 inches taller',18,1],
-  ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',5,1]];
+  ['pts','➕ +25 skill points','Stack up to 3 times',45,3],
+  ['trait3','🧬 Third locked trait','Lock in 3 traits instead of 2',65,1],
+  ['maxed','⭐ Maxed locked traits','Your locked traits start at 5/5',55,1],
+  ['dna','💎 Generational DNA','Higher and far more reliable hidden potential (revealed on your career recap)',80,1],
+  ['dev','🏋️ Elite trainer','40% more development points in high school and college',50,1],
+  ['clutch','🧊 Cold-blooded','+1 Clutch Gene (even past 5/5 in big moments)',35,1],
+  ['agent','💼 Super agent','Stronger team interest and bigger roles in free agency',40,1],
+  ['iron','💪 Iron body','You age slower once you hit your 30s',70,1],
+  ['hype','📣 Early buzz','Start high school with +15 hype',20,1],
+  ['armor','🛡️ Injury insurance','Your first major NBA injury gets downgraded',45,1],
+  ['growth','📏 Growth genes','Height slider goes 3 inches taller',30,1],
+  ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',10,1]];
 const cartCost=()=>S.stage==='build'?perkCost():0;
 const perkCost=()=>PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
 function setPerk(k,d){if(S.daily)return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
-  if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spunEra)return;S.perks[k]=n;
+  if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spins<2)return;S.perks[k]=n;
   if(k==='spin')S.spins=Math.max(0,S.spins+2*d);
   if(k==='trait3'&&n===0&&S.picked.length>2)S.picked.length=2;
   if(k==='growth'&&n===0)S.height=Math.min(S.height,H_MAX);

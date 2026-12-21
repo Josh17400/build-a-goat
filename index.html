@@ -361,6 +361,22 @@ html.adb.adsim #adStrip{display:grid;place-items:center;color:#8a7d70;font-size:
 .curchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.curchips .gtpchip{margin:0}
 .curchips .gtpchip.gemchip{background:rgba(255,138,31,.12);border-color:rgba(255,138,31,.45);color:var(--acc)}.gemchip .ic{width:1.05em;height:1.05em}
 .platToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:90vw;padding:10px 16px;border-radius:12px;background:#1d1713;border:1px solid rgba(255,138,31,.45);color:#f3e9df;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+/* leaderboards */
+.lbcodebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,200,74,.07);border:1px solid rgba(255,200,74,.28)}
+.lbcode{font-family:var(--fd);font-size:1.55rem;letter-spacing:.14em;color:var(--gold);line-height:1}
+.lblist{margin-top:8px}
+.lbrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line);border-radius:10px}
+.lbrow:first-child{border-top:0}
+.lbrow.mine{background:rgba(255,138,31,.12);border:1px solid rgba(255,138,31,.35);padding:10px 8px;margin:4px 0}
+.lbrank{width:32px;flex:none;text-align:center;font-family:var(--fd);font-size:1.35rem;color:var(--tx3);line-height:1}
+.lbrank.r1{color:var(--gold)}.lbrank.r2{color:#d3dae6}.lbrank.r3{color:#d99058}
+.lbav{width:44px;height:44px;flex:none;border-radius:10px;overflow:hidden;background:#1a1c24;border:1px solid var(--line2)}
+.lbav svg{width:44px;height:44px;display:block}
+.lbtag{font-family:var(--fc);font-size:.72rem;letter-spacing:.08em;color:var(--tx3);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
+.lbscore{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lbscore b{font-family:var(--fd);font-size:1.65rem;line-height:1;color:var(--gold)}
+.lbscore small{font-size:.64rem;letter-spacing:.1em;color:var(--tx3);font-weight:800}
+.lbsep{text-align:center;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -438,22 +454,22 @@ const EARN=.75;
 function earnGtp(base,why){const g=Math.round(base*diff().mult*.5*EARN);if(g>0){S.gtpRun=(S.gtpRun||0)+g;(S.gtpLog=S.gtpLog||[]).push([why,g]);}return g;}
 // the shop: perks bought for the NEXT player you build (applied when the career starts)
 const PERKS_GTP=[
-  ['pts','➕ +25 skill points','Stack up to 3 times',20,3],
-  ['trait3','🧬 Third locked trait','Lock in 3 traits instead of 2',45,1],
-  ['maxed','⭐ Maxed locked traits','Your locked traits start at 5/5',25,1],
-  ['dna','💎 Generational DNA','Higher and far more reliable hidden potential (revealed on your career recap)',25,1],
-  ['dev','🏋️ Elite trainer','40% more development points in high school and college',30,1],
-  ['clutch','🧊 Cold-blooded','+1 Clutch Gene, on top of whatever you roll',20,1],
-  ['agent','💼 Super agent','Teams offer you bigger roles in free agency',30,1],
-  ['iron','💪 Iron body','You age slower once you hit your 30s',50,1],
-  ['hype','📣 Early buzz','Start high school with +15 hype',10,1],
-  ['armor','🛡️ Injury insurance','Your first major NBA injury gets downgraded',30,1],
-  ['growth','📏 Growth genes','Height slider goes 3 inches taller',18,1],
-  ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',5,1]];
+  ['pts','➕ +25 skill points','Stack up to 3 times',45,3],
+  ['trait3','🧬 Third locked trait','Lock in 3 traits instead of 2',65,1],
+  ['maxed','⭐ Maxed locked traits','Your locked traits start at 5/5',55,1],
+  ['dna','💎 Generational DNA','Higher and far more reliable hidden potential (revealed on your career recap)',80,1],
+  ['dev','🏋️ Elite trainer','40% more development points in high school and college',50,1],
+  ['clutch','🧊 Cold-blooded','+1 Clutch Gene (even past 5/5 in big moments)',35,1],
+  ['agent','💼 Super agent','Stronger team interest and bigger roles in free agency',40,1],
+  ['iron','💪 Iron body','You age slower once you hit your 30s',70,1],
+  ['hype','📣 Early buzz','Start high school with +15 hype',20,1],
+  ['armor','🛡️ Injury insurance','Your first major NBA injury gets downgraded',45,1],
+  ['growth','📏 Growth genes','Height slider goes 3 inches taller',30,1],
+  ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',10,1]];
 const cartCost=()=>S.stage==='build'?perkCost():0;
 const perkCost=()=>PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
 function setPerk(k,d){if(S.daily)return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
-  if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spunEra)return;S.perks[k]=n;
+  if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spins<2)return;S.perks[k]=n;
   if(k==='spin')S.spins=Math.max(0,S.spins+2*d);
   if(k==='trait3'&&n===0&&S.picked.length>2)S.picked.length=2;
   if(k==='growth'&&n===0)S.height=Math.min(S.height,H_MAX);
@@ -645,8 +661,8 @@ function grade(n){return n>=92?'A+':n>=87?'A':n>=83?'A-':n>=79?'B+':n>=75?'B':n>
 function archPick(){const wn=ARCHS[archetype().id].wn;return()=>{if(R()<.25)return pick(SUBKEYS);let r=R();for(const[k,w]of wn){r-=w;if(r<=0)return k;}return wn[0][0];};}
 function growTo(target){const pk=archPick();let g=0;
   while(ovr()<target&&g++<400){const sk=pk();if(S.attrs[sk]<99)S.attrs[sk]++;}}
-function declineTo(target){let g=0;const ath=['speed','speed','vert','vert','stam','lat','perD','str','layup','dunk','oreb','stl','blk'],pk=archPick();
-  while(ovr()>target&&g++<400){const k=R()<.72&&ath.some(x=>S.attrs[x]>MIN_A)?pick(ath):pk();if(S.attrs[k]>MIN_A)S.attrs[k]--;}}
+function declineTo(target){let g=0,miss=0;const ath=['speed','speed','vert','vert','stam','lat','perD','str','layup','dunk','oreb','stl','blk'],pk=archPick(),athP=S.age>=38?.45:.72;
+  let o;while((o=ovr())>target&&g++<1200&&miss<40){const avail=g<220?ath.filter(x=>S.attrs[x]>MIN_A):[];const k=avail.length&&R()<athP?pick(avail):pk();if(S.attrs[k]>MIN_A){const step=o-target>4?Math.min(2,S.attrs[k]-MIN_A):1;S.attrs[k]-=step;miss=0;}else miss++;}}
 // growth is never applied for you: it turns into bonus points worth exactly what that growth would cost, and you place them
 // development pays DEVF of the points the growth would cost (tuned with the balance sims)
 const DEVF=.7,HS_FL=1.2,COL_FL=1.0,NBA_FL=1.0;
@@ -654,7 +670,7 @@ function growPts(target){const a0={...S.attrs};growTo(target);let p=0;for(const 
 // S.natO: where natural growth alone has taken you. Development pays the points for that growth, measured from your current
 // skills, so a player who spent ahead of it keeps developing until natural growth reaches the hidden ceiling
 // fl: the growth a young player gets just from getting older and playing (HS, college, pro up to 25), even past the ceiling
-function develop(rate,fl){if(S.natO==null)S.natO=ovr();const o=S.natO;if(S.perks&&S.perks.dev&&S.stage!=='nba')rate*=1.4;const g=Math.min(S.stage==='nba'?(S.age>29?2:3.5):99,Math.max(o<S.ceiling?(S.ceiling-o)*rate:0,fl||0));if(g>0){growPts(ovr()+g);S.natO=o+g;}}
+function develop(rate,fl){if(S.natO==null)S.natO=ovr();const o=S.natO;if(S.perks&&S.perks.dev&&S.stage!=='nba'){rate*=1.4;if(fl)fl*=1.4;}const g=Math.min(S.stage==='nba'?(S.age>29?2:3.5):99,Math.max(o<S.ceiling?(S.ceiling-o)*rate:0,fl||0));if(g>0){growPts(ovr()+g);S.natO=o+g;}}
 // why the OVR moved this season, from VISIBLE causes only (age, traits, college program, injuries) plus a deliberately noisy scout
 // read of the remaining room. Never names frame effects or hidden numbers; the true ceiling stays an end-screen reveal.
 function scoutNoise(){return(((S.seed||7)*2654435761>>>0)%11)-5;}
@@ -669,7 +685,7 @@ function growWhy(o0,st,x){const o1=OV(),d=o1-o0,t=S.traits,age=S.age,r=[],dp=S.d
   if(st!=='nba'){const room=S.ceiling-(S.natO??ovr())+scoutNoise();r.push(room>8?'scouts see lots of room to grow':room>3?'scouts see some room left':st==='hs'||age<=20?'scouts say the rest is up to your work':'scouts think you are close to your peak');}
   const a=archetype();let evo='';if(S.archId&&a.id!==S.archId){const pair=S.archId+'>'+a.id,lockId=S.idLock&&Object.keys(ARCHS).find(k=>ARCHS[k].n===S.idLock);if(lockId===a.id)S.idLock=null;if(st==='nba'&&lockId!==a.id&&!S.farewell&&S.age<33&&!(S.evoDone||[]).includes(pair)&&S.nba.length-(S.evoAt??-9)>=4){(S.evoDone=S.evoDone||[]).push(pair);S.evoAt=S.nba.length;S.evoPend={from:lockId||S.archId,to:a.id};evo=` · 🔄 Your game is changing: you now play like a${/^[AEIOU]/.test(a.n)?'n':''} ${a.n}. Your call this summer`;}else evo=` · 🔄 Your game has evolved: you now play like a${/^[AEIOU]/.test(a.n)?'n':''} ${a.n}`;}S.archId=a.id;
   return[dp>0?1:d<0?-1:0,`${dp>0?`📈 Development: +${dp} pt${dp===1?'':'s'} to spend`:d<0?`📉 OVR ${o0} to ${o1} (${d})`:'➖ No growth this year'}${dp>0&&d<0?` · OVR ${o0} to ${o1} (${d})`:''}: ${r.join(' · ')}${evo}`];}
-const nablAgeF=a=>a<=27?1:a===28?.9:a===29?.8:Math.max(.25,.8-(a-29)*.15);
+const nablAgeF=a=>a<=27?1:a===28?.9:a===29?.8:a<=38?Math.max(.25,.8-(a-29)*.15):Math.max(0,.25-(a-38)*.08);
 function addBank(n){n*=3;if(n>=0)S.bank+=n*2;else{const t=S.bank+n;if(t<0){S.bank=0;S.bankShort=-t;declineTo(ovr()+t*0.15);}else S.bank=t;}}
 // ---------- recruiting stars ----------
 const rankStars=r=>r<=10?5:r<=35?4:r<=75?3:2;
@@ -967,7 +983,7 @@ function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);
   if(n)eraShift(n,news,notes);
   if(X.boost)growPts(ovr()+X.boost);
   if(a<=27+(t.late>=4?2:0)){const bad=(prev&&/🚑/.test(prev.inj||''))||(X.gp||0)>=25;develop(clamp((.22+(FRAMES[S.frame].dev||0)+(t.work-3)*.03)*(a<=23?1-(t.late-3)*.15:.8+(t.late-3)*.08),.05,.4)*(a<=29?1:Math.max(.15,1-(a-29)*.15)),bad||a>25?0:(a<=23?NBA_FL:NBA_FL*.7)*(1+(t.work-3)*.1));}
-  else if(a>=30){const d=(S.perks&&S.perks.iron?.8:1)*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*(1+(X.declAdj||0)+(FRAMES[S.frame].decl||0))+gauss()*.4;declineTo(ovr()-Math.max(0,d));}
+  else if(a>=30){const late=a>38?1+(a-38)*.55:1,adj=Math.max(a>38?.35:.15,1+(X.declAdj||0)+(FRAMES[S.frame].decl||0));const d=(S.perks&&S.perks.iron?(a>38?.88:.8):1)*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*late*adj+(a>38?(a-38)*1.5:0)+gauss()*.4;declineTo(ovr()-Math.max(0,d));}
   if(a<30)growPts(ovr()+clamp(gauss()*.8,-1,1.5));
   S.teamStr=clamp(S.teamStr+gauss()*4+(n<4&&S.pick<=10?2:0)+(50-S.teamStr)*.12+(X.team||0),20,85);
   // injury
@@ -1011,7 +1027,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
   let po='Missed playoffs',rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[],RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
-    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3)*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
     let w=0,l=0;const tags=[];
     while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
         if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
@@ -1118,8 +1134,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   // what happens this offseason
   const sea=S.nba.length,oo=ovr();S.queue=[];
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}
-  if(a>=41||sea>=21||(sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<.3)){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=a>=41?`At ${a}, your body makes the call. Time to hang them up.`:sea>=21?`${sea} seasons. Nobody plays forever.`:oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:'You call it a career.';S.pend=null;finish();return;}
-  if(!S.farewell&&(a===40||sea===20)){S.farewell=sea+1;(S.offLog=S.offLog||[]).push(a===40?'At 40, next season will be your last':'Twenty seasons in, next season will be your last');}
+  if((sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<(a>=38?.65:.3))||(a>=42&&oo<66&&R()<.5)||a>=48){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:`At ${a}, Father Time finally catches up. Time to hang them up.`;S.pend=null;finish();return;}
   if(S.comeback&&S.comeback.yr===n+1)S.queue.push(rehabPend());
   if((a>=33&&oo<66&&R()<.5)||(a>=36&&R()<.3))S.queue.push({ret:1});
   else if(a>=34&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}
@@ -1152,14 +1167,15 @@ function tradePend(){const f=faPend(),left=Math.max(1,(S.faAt||0)-S.nba.length);
 function faPend(){const last=S.nba[S.nba.length-1],rv=S.rival&&!S.rival.retired&&S.rival.team!==S.team?S.rival:null,o=ovr(),want=eraWants();
   const base=o+(last.ppg-14)*.3+clamp(eraValue()*1.5,-4,4)-(S.injuryProne?3:0)-Math.max(0,S.age-30)*1.5;
   const offer=(team,str,stay)=>{const lw=stay?last.wins:null;const need=R()<.45?want:pick(ATTRS)[0],fz=(gStr(need)-o)/8,fit=fz>=.6?'Great':fz>=-.4?'Good':'Poor';
-    const sc=base+fz*2+gauss()*2.5-(str>=62?4:0)+(stay?3:0),lvl=sc>=76?'High':sc>=66?'Medium':'Low';
+    const ag=S.perks&&S.perks.agent?3:0,sc=base+ag+fz*2+gauss()*2.5-(str>=62?4:0)+(stay?3:0),lvl=sc>=76?'High':sc>=66?'Medium':'Low';
     const kind=lw!=null?(lw>=54?'Contender':lw>=40?(last.path&&last.path.length?'Playoff team':'Bubble team'):'Rebuilding'):str>=62?'Contender':str>=50?'Playoff team':'Rebuilding';
     // your role depends on where you would rank on that roster (your production counts, not just OVR)
-    const pv=o+(S.perks&&S.perks.agent?3:0)+clamp((last.ppg-14)*.45+Math.max(0,last.rpg-8)*.35+Math.max(0,last.apg-6)*.35,-3,7),rk=S.L?roster(S.L,team).filter(p=>p.ovr>pv).length:(kind==='Contender'?2:0);
+    const pv=o+ag+clamp((last.ppg-14)*.45+Math.max(0,last.rpg-8)*.35+Math.max(0,last.apg-6)*.35,-3,7),rk=S.L?roster(S.L,team).filter(p=>p.ovr>pv).length:(kind==='Contender'?2:0);
     let u=rk===0?(kind==='Rebuilding'?5:3):rk===1?1:rk<=4?(kind==='Contender'?-2:-1):-1.5,m=rk===0?(kind==='Rebuilding'?4:2):rk===1?0:rk<=4?-1:-2;
     u+=fit==='Great'?1.5:fit==='Poor'?-1.5:0;m+=(fit==='Poor'?-2:0)+(lvl==='High'?1:lvl==='Low'?-3:0);
     const em=clamp(minBase(o,14.5+(o-55)*1.2)+m,4,38),role=em<17?(lvl==='Low'?'Bench role, minimum deal':'Bench role'):rk===0?(lvl==='High'?'Max money, featured role':'Featured role'):rk===1?'Co-star role':rk<=4||(stay&&last&&last.mins>=28&&rk<=7)?'Starter role':rk<=7?'Rotation role':'Bench role';
     const pro=[],con=[],ev=eraValue();
+    if(ag)pro.push('Your super agent pushed for stronger interest and a bigger role');
     if(o>=80)pro.push(`You are a star (${OV()} OVR)`);else if(o>=72)pro.push(`You are a proven starter (${OV()} OVR)`);else if(o<64)con.push(`Your ${OV()} OVR is below what they want`);
     if(last.ppg>=20)pro.push(`You scored ${f1(last.ppg)} a game last year`);else if(last.ppg<8)con.push(`Only ${f1(last.ppg)} points a game last year`);
     if(ev>=.4&&gStr(want)>=o+2&&eff(want)>=o-3)pro.push(`This era pays for ${catName(want)}, and that is your game`);else if(ev<=-.4&&gStr(want)<=o-4)con.push(`Teams right now want ${catName(want)}, not your strength`);
@@ -1951,7 +1967,7 @@ function fillPoints(pk){for(const k of SUBKEYS)S.attrs[k]=START_A;let g=0,miss=0
 function fillArch(i){const[l,pos,h,fr,w]=ARCH[i],keys=Object.keys(w),tot=keys.reduce((s,k)=>s+w[k],0);S.arch=l;
   fillPoints(()=>{if(R()<.22)return pick(SUBKEYS);let r=R()*tot;for(const k of keys){r-=w[k];if(r<=0)return k;}return keys[0];});}
 function fillRandom(){S.arch=null;fillPoints(()=>pick(SUBKEYS));
-  const T=TRAITS.map(t=>t[0]);S.picked=[T.splice(ri(0,T.length-1),1)[0],T.splice(ri(0,T.length-1),1)[0]];if(!S.name)S.name=pick(FIRST)+' '+pick(LAST);}
+  const T=TRAITS.map(t=>t[0]);S.picked=[];while(S.picked.length<traitLimit()&&T.length)S.picked.push(T.splice(ri(0,T.length-1),1)[0]);if(!S.name)S.name=pick(FIRST)+' '+pick(LAST);}
 
 // ---------- what an OVR means ----------
 const ovrLabel=o=>o<50?'Not NBA level':o<60?'G League':o<70?'End of the bench':o<77?'Rotation player':o<85?'Starter':o<90?'All-Star':o<95?'All-NBA':o<99?'Hall of Fame':'GOAT';
@@ -2128,7 +2144,7 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
   const d=x.q+(r2()-.5)*.34,sit=d>=.7?'up1':d>=.52?'tie':d>=.4?'down1':d>=.3?'down2':'down3',secs=(3+r2()*11).toFixed(1),u=r2();
   const gap={up1:1,tie:0,down1:-1,down2:-2,down3:-3}[sit],me=Math.round(92+r2()*24),them=me-gap,def=sit==='up1';
   const sk=keys=>{const ks=keys.split(',');return ks.reduce((a2,k)=>a2+es(k),0)/ks.length;};
-  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3)*.04+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
+  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3+(S.clutchExtra||0))*.04+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
   const pool=(def?CL_DEF:sit==='down3'?CL_THREE:CL_OFF.filter(o2=>!(/Lob|putback/.test(o2[0])&&!['PF','C'].includes(S.pos))&&!(['PF','C'].includes(S.pos)&&/three|mid/.test(o2[1])&&es('three')<70&&es('mid')<70)&&!(o2[1]==='ft'&&sit==='down2')&&!(o2[1].startsWith('post')&&es('post')<50&&!['PF','C'].includes(S.pos))&&!(o2[1].startsWith('fade')&&es('fade')<68)&&!(o2[1].startsWith('hook')&&es('hook')<68))).slice();
   // your best look plus two others, shuffled
   const top=pool.slice().sort((p1,p2)=>score(p2)-score(p1))[0],rest=pool.filter(o2=>o2!==top),pk=[top];while(pk.length<3&&rest.length)pk.push(rest.splice(Math.floor(r2()*rest.length),1)[0]);
@@ -2292,7 +2308,7 @@ function badgeHint(k){let best=null;const c=S.stage==='build'?2:bCap(),B=S.bdg||
   return best?`<small class="bh">${bMed(best[2])}<span><b>${BTN[best[2]]} ${best[0].n}</b> at ${BT[best[2]-1]}${best[0].sk.length>1?' avg':''} · ${Math.max(1,Math.ceil(best[1]))} to go${(()=>{const w=badgeWeak(best[0]);return w&&w!==k?(atCap(w)?` · ${SKN[w]} is maxed`:` · raise ${SKN[w]}`):'';})()}${best[2]>=3&&best[2]>ovrCap()?` · needs ${best[2]>=4?80:70} OVR`:''}</span></small>`:'';}
 // ---------- the side menu and its pages ----------
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S.ui)return;const u=S.ui;if(u.menu==='open')closeMenu();else if(u.menu)openMenu(null);else if(u.intro!=null)endIntro();else if(u.prof)closeProfile();});
-const MENU=[['settings','sliders','Settings','Difficulty, sound and reset'],['gtp','gtp','GTP Store','Perks for your next player'],['gear','shirt','Equipment','Permanent gear for every player'],['hof','🏛️','Hall of Builds','Your best careers'],['ach','trophy','Achievements','What you have unlocked'],['bbook','medal','Badge Book','Every badge you have earned']];
+const MENU=[['settings','sliders','Settings','Difficulty, sound and reset'],['gtp','gtp','GTP Store','Perks for your next player'],['gear','shirt','Equipment','Permanent gear for every player'],['hof','🏛️','Hall of Builds','Your best careers'],['lb','globe','Leaderboards','Global, friends & private leagues'],['ach','trophy','Achievements','What you have unlocked'],['bbook','medal','Badge Book','Every badge you have earned']];
 // the Gem Shop item exists only while the store is on (iOS app with RevenueCat, or ?dev=1); see PLATFORM (Plat)
 const MENU_GEMS=['gems','gem','Gem Shop','Buy gems and Remove Ads'];
 const menuAll=()=>{const m=[...MENU];if(storeOn())m.splice(m.findIndex(x=>x[0]==='gear')+1,0,MENU_GEMS);return m;};
@@ -2303,15 +2319,15 @@ function abandonHTML(){const n=esc(S.name||'this player');
   return`<div class="card"><div class="sh">${icon('alert')} <span class="grow">Give up on ${n}?</span></div><div class="sub">This deletes the run for good. ${n} won't go into your Hall of Builds and earns no GTP or achievements from this career. You go straight back to the creator to build someone new.</div><div class="note">Just want a break? Use <b>Main menu</b> instead: it keeps the run saved.</div></div>`
     +dock(`<div class="two"><button class="ghost" onclick="openMenu(null)">Keep playing</button><button class="danger" onclick="abandonRun()">Abandon build</button></div>`);}
 function nextGtp(){if(S.stage==='end'&&canSave())clearRun();R=Math.random;S=newPlayer();UI().menu='gtp';render();scrollTo(0,0);}
-function openMenu(k){document.activeElement?.blur?.();const u=UI();if(k==='bbook')clearUndo();if(k==='prof'){u.menu=null;openProfile('over');return;}if(k==='how'){u.menu=null;u.intro=0;render();scrollTo(0,0);return;}if(k==='open'){drawerAnim=true;u.wig=1;}u.menu=k;u.confirmReset=false;if(k!=='settings')u.resetDone=false;if(k!=='open')scrollTo(0,0);render();}
+function openMenu(k){document.activeElement?.blur?.();const u=UI();if(k==='bbook')clearUndo();if(k==='prof'){u.menu=null;openProfile('over');return;}if(k==='how'){u.menu=null;u.intro=0;render();scrollTo(0,0);return;}if(k==='open'){drawerAnim=true;u.wig=1;}u.menu=k;u.confirmReset=false;if(k!=='settings')u.resetDone=false;if(k!=='open')scrollTo(0,0);if(k==='lb'&&typeof LB!=='undefined')LB.refresh();render();}
 const hdr=t=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1>${t}</h1>${menuBtn()}</div>`;
 function menuBtn(){return`<button class="ham ${UI().wig?'':'wig'}" aria-label="Menu" onclick="openMenu('open')"><i></i><i></i><i></i></button>`;}
 let drawerAnim=false;
 function closeMenu(){const d=document.querySelector('.drawer');if(!d||d.classList.contains('out')){UI().menu=null;return render();}d.classList.remove('in');d.classList.add('out');d.style.pointerEvents='none';setTimeout(()=>{if(UI().menu==='open'){UI().menu=null;render();}},230);}
 const BALL='<svg class="ball" viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="bg1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffb05a"/><stop offset="1" stop-color="#d9580a"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#bg1)"/><g fill="none" stroke="#3a1a05" stroke-width="1.6"><path d="M2 20h36M20 2v36"/><path d="M7 7c6 5 6 21 0 26M33 7c-6 5-6 21 0 26"/></g></svg>';
 function drawerHTML(){const hofN=hallList().length,achN=Object.keys(achHave()).length,cls=drawerAnim?'in':'';drawerAnim=false;
-  const sub={settings:diff().name.replace(/^\S+\s/,'')+' · difficulty, sound, reset',gtp:(gtpBank()-cartCost())+' GTP available · perks for this player',hof:hofN+(hofN===1?' career':' careers')+' · your best builds',ach:achN+'/'+ACH.length+' unlocked'};
-  const ic={gtpnext:icon('gtp'),bbook:icon('medal'),settings:icon('sliders'),gtp:icon('gtp'),gear:icon('shirt'),gems:icon('gem'),how:icon('book'),hof:'🏛️',ach:icon('trophy'),quit:icon('home'),abandon:icon('refresh'),prof:icon('user')};sub.abandon='Delete this run and start a new player';sub.prof='Skills, badges, stats and timeline';sub.gear=gems()+' gems · permanent gear';sub.gems=gems()+' gems · buy gems, Remove Ads';sub.how='The basics, any time';sub.gtpnext=gtpBank()+' GTP · starts your next player (leaves this recap)';sub.bbook=bookCount()+'/'+BADGES.length+' badges discovered';sub.quit='Your run is saved. Continue it any time';if(S.stage!=='build')sub.settings='Sound and reset';
+  const sub={settings:diff().name.replace(/^\S+\s/,'')+' · difficulty, sound, reset',gtp:(gtpBank()-cartCost())+' GTP available · perks for this player',hof:hofN+(hofN===1?' career':' careers')+' · your best builds',lb:'Global, friends & private leagues',ach:achN+'/'+ACH.length+' unlocked'};
+  const ic={gtpnext:icon('gtp'),bbook:icon('medal'),settings:icon('sliders'),gtp:icon('gtp'),gear:icon('shirt'),gems:icon('gem'),how:icon('book'),hof:'🏛️',lb:icon('globe'),ach:icon('trophy'),quit:icon('home'),abandon:icon('refresh'),prof:icon('user')};sub.abandon='Delete this run and start a new player';sub.prof='Skills, badges, stats and timeline';sub.gear=gems()+' gems · permanent gear';sub.gems=gems()+' gems · buy gems, Remove Ads';sub.how='The basics, any time';sub.gtpnext=gtpBank()+' GTP · starts your next player (leaves this recap)';sub.bbook=bookCount()+'/'+BADGES.length+' badges discovered';sub.quit='Your run is saved. Continue it any time';if(S.stage!=='build')sub.settings='Sound and reset';
   return`<div class="drawer ${cls}" role="dialog" aria-label="Menu"><div class="bd" onclick="closeMenu()"></div><div class="pn">
   <div class="row" style="flex-wrap:nowrap"><div class="logo">${BALL}<div>BUILD A <span>GOAT</span></div></div><button class="x" aria-label="Close menu" onclick="closeMenu()"><i></i><i></i></button></div>
   <div class="curchips"><div class="gtpchip">🪙 ${gtpBank()-cartCost()} GTP${cartCost()?` · ${cartCost()} in cart`:''}</div><div class="gtpchip gemchip">${icon('gem','ici')}${gems()} gems</div></div>
@@ -2326,6 +2342,7 @@ function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>
   if(k==='gear')b=gearCard();
   if(k==='gems')b=shopCard();
   if(k==='hof')b=hofHTML(true)||'<div class="card"><div class="sub">No careers yet. Finish a career and it lands here.</div></div>';
+  if(k==='lb')b=lbHTML();
   if(k==='ach')b=achHTML([],true);
   if(k==='bbook')b=badgeBookHTML();
   return top+b+dock(`<button onclick="openMenu(null)">Back to your ${S.stage==='build'?'build':S.stage==='end'?'career recap':'career'}</button>`);}
@@ -2374,6 +2391,232 @@ function plaqueHTML(c,sc,t){const g=x=>c.cnt[x]||0,gp=c.gp||1,top=[['Champion','
   ${(()=>{const B={...(S.bdg||{}),...Object.fromEntries(Object.entries(S.bdgBest||{}).map(([k,v])=>[k,Math.max(v,(S.bdg||{})[k]||0)]))},gb=BADGES.filter(b=>B[b.id]>=3).sort((x,y)=>B[y.id]-B[x.id]);return gb.length?`<div class="sub" style="margin-top:8px">Best badges of your career</div><div style="margin-top:4px">${gb.slice(0,6).map(b=>`<span class="pill bpill t${B[b.id]}">${bMed(B[b.id])}${b.n}</span>`).join('')}</div>`:'';})()}
   <div style="margin-top:8px">${top.map(([k,e,l])=>`<span class="pill gold">${e} ${g(k)}× ${l}</span>`).join('')||'<span class="muted">'+(c.seasons>=10?`No hardware, but ${c.seasons} seasons and ${Math.round(c.pts).toLocaleString()} points. A real career.`:S.retired==='Out of the league'?'No hardware. Out of the league, but you made it there.':'No hardware. You still made it to the league.')+'</span>'}</div>
   <div class="sub" style="margin-top:6px">GOAT Score ${sc}${S.daily?` · 📅 Daily Build ${todayKey()}`:''}</div></div>`;}
+// ---------- leaderboards UI: Global, Find Friends, Private Friend Leagues ----------
+function lbOpen(tab,d){openMenu('lb');if(typeof LB!=='undefined')LB.open(tab||'global',d);}
+function lbSetTab(t){if(typeof LB==='undefined')return;LB.state.tab=t;if(t!=='private')LB.state.activeBoard=null;LB.state.err='';LB.state.notice='';LB.refresh();}
+function lbSetDiff(d){if(typeof LB==='undefined')return;LB.state.diff=d;LB.refresh();}
+function lbDoSearch(){const el=document.getElementById('lbSearchIn');if(el&&typeof LB!=='undefined')LB.searchPlayers(el.value);}
+function lbDoCreate(){const el=document.getElementById('lbNewBoard');if(el&&typeof LB!=='undefined'){const v=el.value;el.value='';LB.createBoard(v);}}
+function lbDoJoin(){const el=document.getElementById('lbJoinCode');if(el&&typeof LB!=='undefined'){const v=el.value;el.value='';LB.joinBoard(v);}}
+function lbSaveName(){const el=document.getElementById('lbNameIn');if(el&&typeof LB!=='undefined')LB.setWebName(el.value);}
+
+function lbAvatar(look){
+  const L=look&&typeof look==='object'?look:{skin:4,hair:1,hc:0,fh:0,face:0,head:0,arms:0,jew:0,guard:0,jer:0,trim:0,js:0,num:23};
+  return`<div class="lbav">${avatar(L,24,44,1)}</div>`;
+}
+
+function lbRowHTML(r,meId,opts){
+  opts=opts||{};
+  const mine=meId&&r.player_id===meId;
+  const rkCls=r.rank===1?'r1':r.rank===2?'r2':r.rank===3?'r3':'';
+  const hasScore=r.goat_score!=null;
+  const stats=hasScore
+    ?`<div class="hstats" style="margin-top:4px">${r.rings?`<span>🏆 <b>${r.rings}</b></span>`:''}${r.mvps?`<span>👑 <b>${r.mvps}</b></span>`:''}<span><b>${f1(Number(r.ppg||0))}</b> PPG</span>${r.peak_ovr?`<span>Peak <b>${r.peak_ovr}</b></span>`:''}</div>`
+    :`<div class="sub" style="margin-top:2px;font-size:.78rem">No ${LB.state.diff==='hof'?'Hall of Fame':'Pro'} run posted yet</div>`;
+  const subLine=hasScore
+    ?`<div class="hrole">${esc(r.build_name||'Prospect')}${r.archetype?' · '+esc(r.archetype):''}${r.tier?' · <span class="gold">'+esc(r.tier)+'</span>':''}</div>`
+    :'';
+  const rmBtn=opts.canRemove&&!mine?`<button class="ghost sm" style="min-width:34px;padding:4px 8px;font-size:.75rem" aria-label="Remove ${esc(r.display_name)}" onclick="LB.removeFriend('${esc(r.player_id)}')">✕</button>`:'';
+  return`<div class="lbrow ${mine?'mine':''}">
+    <div class="lbrank ${rkCls}">${hasScore?'#'+r.rank:'—'}</div>
+    ${lbAvatar(r.avatar_look)}
+    <div class="grow" style="min-width:0">
+      <div class="hname"><b>${esc(r.display_name||'Player')}${mine?' <span class="gold">(you)</span>':''}</b>${r.friend_code?`<span class="lbtag">${esc(r.friend_code)}</span>`:''}</div>
+      ${subLine}${stats}
+    </div>
+    <div class="lbscore">${hasScore?`<b>${r.goat_score}</b><small>GOAT</small>`:'<small class="muted">—</small>'}${rmBtn}</div>
+  </div>`;
+}
+
+function lbProfileCard(){
+  const st=LB.state,p=st.profile,gc=Plat.gcOn();
+  const badge=p&&p.source==='gamecenter'
+    ?`<span class="pill gold">🎮 Apple Game Center</span>`
+    :LB.isMock()?`<span class="pill">🧪 Preview Mode (?dev=1)</span>`:`<span class="pill">🌐 Web Profile</span>`;
+  return`<div class="card">
+    <div class="sh">${icon('user')} <span class="grow">Your Profile</span>${badge}</div>
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+      <div class="grow">
+        ${p&&p.source==='gamecenter'
+          ?`<div style="font-weight:800;font-size:1.1rem">${esc(p.display_name)}</div><div class="sub">Signed in via Apple Game Center. Your Pro and Hall of Fame careers submit automatically.</div>`
+          :`<div class="row" style="gap:6px;flex-wrap:nowrap"><input id="lbNameIn" type="text" maxlength="24" value="${esc(p?p.display_name:'GOAT Player')}" placeholder="Your display name" style="padding:8px 10px;font-size:.92rem"><button class="ghost sm" onclick="lbSaveName()">Save</button></div><div class="sub" style="margin-top:4px">${gc?'Sign in to Game Center in iOS Settings to use your Apple profile.':'On iOS, your Apple Game Center profile connects automatically.'}</div>`}
+      </div>
+    </div>
+    ${p&&p.friend_code?`<div class="lbcodebar">
+      <div><small class="muted" style="display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Your Friend Code</small><b class="lbcode">${esc(p.friend_code)}</b></div>
+      <button class="ghost sm" onclick="LB.copyText('${esc(p.friend_code)}','Friend code copied')">Copy code</button>
+    </div>`:''}
+    ${gc?`<button class="ghost wide" style="margin-top:10px" onclick="Plat.gcShow('${st.diff}')">🏆 Open Apple Game Center Leaderboard</button>`:''}
+  </div>`;
+}
+
+function lbSetupNotice(){
+  return`<div class="card">
+    <div class="sh">${icon('globe')} <span class="grow">Online Leaderboards Not Connected Yet</span></div>
+    <div class="sub">Apple Game Center handles native iOS global rankings once leaderboards are added in App Store Connect. To enable in-app Global, Find Friends, and Private Leagues, add your Supabase URL and anon key to <b>PLAT_IDS</b> (see <code>supabase/README.md</code>).</div>
+    <div class="note">Tip: open the game with <b>?dev=1</b> in a browser to preview Global, Friends, and Private Leagues right now.</div>
+  </div>`;
+}
+
+function lbGlobalTab(){
+  const st=LB.state,d=st.diff,data=st.global[d],meId=st.profile&&st.profile.player_id;
+  if(!LB.enabled())return lbSetupNotice();
+  if(st.loading&&!data)return`<div class="card"><div class="sub" style="text-align:center;padding:18px 0">Loading Global Leaderboard…</div></div>`;
+  const rows=(data&&data.entries)||[];
+  const meRow=data&&data.me;
+  const inTop=meRow&&rows.some(r=>r.player_id===meRow.player_id);
+  return`<div class="card">
+    <div class="sh">🏆 <span class="grow">Global Top · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${data&&data.total?data.total.toLocaleString()+' players':''}</b></div>
+    <div class="sub">Best All-Time GOAT Score per player on <b>${d==='hof'?'Hall of Fame':'Pro'}</b>. Rookie and Daily runs are excluded.</div>
+    ${rows.length
+      ?`<div class="lblist">${rows.map(r=>lbRowHTML(r,meId)).join('')}${meRow&&!inTop?`<div class="lbsep">Your Rank</div>${lbRowHTML(meRow,meId)}`:''}</div>`
+      :`<div class="note" style="padding:12px 0">No ${d==='hof'?'Hall of Fame':'Pro'} careers posted yet. Finish a career to claim #1!</div>`}
+  </div>`;
+}
+
+function lbFriendsTab(){
+  const st=LB.state,d=st.diff,data=st.friends[d],meId=st.profile&&st.profile.player_id;
+  if(!LB.enabled())return lbSetupNotice();
+  const incoming=(data&&data.incoming)||[];
+  const rows=(data&&data.entries)||[];
+  const searchCard=`<div class="card">
+    <div class="sh">🔍 <span class="grow">Find Friends</span></div>
+    <div class="sub">Search by Apple Game Center name or 6-character Friend Code.</div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:nowrap">
+      <input id="lbSearchIn" type="text" maxlength="32" value="${esc(st.searchQ)}" placeholder="Name or Friend Code (e.g. HOOP23)" onkeydown="if(event.key==='Enter')lbDoSearch()">
+      <button class="sm" onclick="lbDoSearch()" ${st.searchBusy?'disabled':''}>${st.searchBusy?'…':'Find'}</button>
+    </div>
+    ${Array.isArray(st.searchRes)?(st.searchRes.length
+      ?`<div class="lblist" style="margin-top:8px">${st.searchRes.map(p=>`<div class="lbrow">
+          ${lbAvatar(p.avatar_look)}
+          <div class="grow" style="min-width:0">
+            <div class="hname"><b>${esc(p.display_name)}</b><span class="lbtag">${esc(p.friend_code)}</span></div>
+            <div class="hrole">${p.best_score?`Best GOAT Score: <b class="gold">${p.best_score}</b>`:'No score posted yet'}</div>
+          </div>
+          ${p.friend_status==='accepted'
+            ?`<span class="pill gold">Friends ✓</span>`
+            :p.friend_status==='pending'
+              ?`<span class="pill">Pending</span>`
+              :`<button class="sm" onclick="LB.addFriend('${esc(p.player_id)}')" ${st.busyAction?'disabled':''}>+ Add</button>`}
+        </div>`).join('')}</div>`
+      :`<div class="note">No players matched "${esc(st.searchQ)}". Check the spelling or ask for their 6-character Friend Code.</div>`):''}
+  </div>`;
+
+  const reqCard=incoming.length?`<div class="card deal">
+    <div class="sh">📩 <span class="grow">Friend Requests</span><b>${incoming.length}</b></div>
+    <div class="lblist">${incoming.map(r=>`<div class="lbrow">
+      ${lbAvatar(r.avatar_look)}
+      <div class="grow" style="min-width:0"><div class="hname"><b>${esc(r.display_name)}</b><span class="lbtag">${esc(r.friend_code)}</span></div><div class="sub">Wants to compete on your Friends board</div></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button class="sm" onclick="LB.respondFriend('${esc(r.id)}',true)" ${st.busyAction?'disabled':''}>Accept</button>
+        <button class="ghost sm" onclick="LB.respondFriend('${esc(r.id)}',false)" ${st.busyAction?'disabled':''}>✕</button>
+      </div>
+    </div>`).join('')}</div>
+  </div>`:'';
+
+  const boardCard=`<div class="card">
+    <div class="sh">🤝 <span class="grow">Friends Leaderboard · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${rows.length}</b></div>
+    ${st.loading&&!data
+      ?`<div class="sub" style="text-align:center;padding:14px 0">Loading friends…</div>`
+      :rows.length>1
+        ?`<div class="lblist">${rows.map(r=>lbRowHTML(r,meId,{canRemove:true})).join('')}</div>`
+        :`<div class="sub">You haven’t added any friends yet. Share your Friend Code above or search for friends to start competing!</div>${rows.length?`<div class="lblist" style="margin-top:8px">${rows.map(r=>lbRowHTML(r,meId)).join('')}</div>`:''}`}
+  </div>`;
+
+  return searchCard+reqCard+boardCard;
+}
+
+function lbPrivateTab(){
+  const st=LB.state,d=st.diff,meId=st.profile&&st.profile.player_id;
+  if(!LB.enabled())return lbSetupNotice();
+
+  // Detail view for a selected private leaderboard
+  if(st.activeBoard){
+    const b=st.activeBoard,rows=st.boardRows||[];
+    const memberIds=new Set(rows.map(r=>r.player_id));
+    const friendsList=((st.friends[d]&&st.friends[d].entries)||[]).filter(f=>f.player_id!==meId&&!memberIds.has(f.player_id));
+    return`<div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:8px">
+        <button class="ghost sm" onclick="LB.state.activeBoard=null;LB.loadBoards()">◀ All Leagues</button>
+        <button class="ghost sm" style="color:var(--red)" onclick="LB.leaveBoard('${esc(b.id)}')" ${st.busyAction?'disabled':''}>Leave</button>
+      </div>
+      <div class="pn" style="margin:2px 0 4px">${esc(b.name)}</div>
+      <div class="lbcodebar" style="margin-top:8px">
+        <div><small class="muted" style="display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">League Invite Code</small><b class="lbcode">${esc(b.invite_code)}</b></div>
+        <button class="ghost sm" onclick="LB.copyText('${esc(b.invite_code)}','Invite code copied')">Copy invite</button>
+      </div>
+      ${friendsList.length?`<div style="margin-top:10px"><div class="sub" style="margin-bottom:6px">Quick-add a friend to this league:</div><div class="row" style="gap:6px">${friendsList.map(f=>`<button class="ghost sm" onclick="LB.addFriendToBoard('${esc(b.id)}','${esc(f.player_id)}')" ${st.busyAction?'disabled':''}>+ ${esc(f.display_name)}</button>`).join('')}</div></div>`:''}
+    </div>
+    <div class="card">
+      <div class="sh">🏆 <span class="grow">Standings · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${rows.length} member${rows.length===1?'':'s'}</b></div>
+      ${st.loading&&!st.boardRows
+        ?`<div class="sub" style="text-align:center;padding:14px 0">Loading standings…</div>`
+        :`<div class="lblist">${rows.map(r=>lbRowHTML(r,meId)).join('')}</div>`}
+    </div>`;
+  }
+
+  // List + Create + Join private leaderboards
+  const boards=st.boards||[];
+  return`<div class="card">
+    <div class="sh">🏟️ <span class="grow">Your Private Leaderboards</span><b>${boards.length}</b></div>
+    <div class="sub">Make a private league with your friends and compete for the highest All-Time GOAT Score.</div>
+    ${st.loading&&!st.boards
+      ?`<div class="sub" style="text-align:center;padding:14px 0">Loading leagues…</div>`
+      :boards.length
+        ?boards.map(b=>`<button class="opt" onclick="LB.openBoard('${esc(b.id)}','${d}')"><div class="grow"><div class="t">🏆 ${esc(b.name)}</div><small>${b.member_count} member${b.member_count===1?'':'s'} · Invite code: <b>${esc(b.invite_code)}</b></small></div><span class="chev" style="align-self:center;color:var(--tx3);font-size:1.2rem">›</span></button>`).join('')
+        :`<div class="note">No private leaderboards yet. Create one below or enter a friend’s invite code!</div>`}
+  </div>
+  <div class="card">
+    <div class="sh">➕ <span class="grow">Create Private Leaderboard</span></div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <input id="lbNewBoard" type="text" maxlength="32" placeholder="League name (e.g. Boys Group Chat)" onkeydown="if(event.key==='Enter')lbDoCreate()">
+      <button class="sm" onclick="lbDoCreate()" ${st.busyAction?'disabled':''}>Create</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sh">🔑 <span class="grow">Join by Invite Code</span></div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <input id="lbJoinCode" type="text" maxlength="8" placeholder="6-char code (e.g. SQUAD1)" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700" onkeydown="if(event.key==='Enter')lbDoJoin()">
+      <button class="sm" onclick="lbDoJoin()" ${st.busyAction?'disabled':''}>Join</button>
+    </div>
+  </div>`;
+}
+
+function lbHTML(){
+  if(typeof LB==='undefined')return'<div class="card"><div class="sub">Leaderboards unavailable.</div></div>';
+  const st=LB.state,incN=((st.friends[st.diff]&&st.friends[st.diff].incoming)||[]).length;
+  const tabs=[['global','Global'],['friends','Friends'+(incN?` (${incN})`:'')],['private','Private']];
+  return`${lbProfileCard()}
+  <div class="seg" style="margin:10px 0 6px">${tabs.map(([k,l])=>`<button class="${st.tab===k?'on':''}" onclick="lbSetTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="seg sm" style="margin:0 0 10px">
+    <button class="${st.diff==='pro'?'on':''}" onclick="lbSetDiff('pro')">🟡 Pro GOAT Score</button>
+    <button class="${st.diff==='hof'?'on':''}" onclick="lbSetDiff('hof')">🔴 Hall of Fame GOAT Score</button>
+  </div>
+  ${st.notice?`<div class="ev good" style="margin:6px 2px">✅ ${esc(st.notice)}</div>`:''}
+  ${st.err?`<div class="ev bad" style="margin:6px 2px">⚠️ ${esc(st.err)}</div>`:''}
+  ${st.tab==='global'?lbGlobalTab():st.tab==='friends'?lbFriendsTab():lbPrivateTab()}`;
+}
+
+function lbEndCard(c,sc){
+  if(S.daily||(S.diff!=='pro'&&S.diff!=='hof'))return'';
+  if(typeof LB==='undefined')return'';
+  const dLbl=S.diff==='hof'?'Hall of Fame':'Pro';
+  const status=S.lbRank
+    ?`Posted to Global ${dLbl} Leaderboard · <b class="gold">Ranked #${S.lbRank}</b>`
+    :S.lbGcOk
+      ?`Submitted to Apple Game Center (${dLbl})`
+      :LB.enabled()
+        ?`Submitting GOAT Score <b>${sc}</b> to ${dLbl} Leaderboards…`
+        :`Compete globally and in private friend leagues on ${dLbl}.`;
+  return`<div class="card">
+    <div class="sh">${icon('globe')} <span class="grow">Global &amp; Friend Leaderboards</span><b class="gold">${sc} pts</b></div>
+    <div class="sub">${status}</div>
+    <div class="two" style="display:grid;grid-template-columns:${Plat.gcOn()?'1fr 1fr':'1fr'};gap:8px;margin-top:10px">
+      <button class="ghost" onclick="lbOpen('global','${S.diff}')">🏆 View Leaderboards</button>
+      ${Plat.gcOn()?`<button class="ghost" onclick="Plat.gcShow('${S.diff}')">🎮 Game Center</button>`:''}
+    </div>
+  </div>`;
+}
 // ---------- career cards: the final play, season goals, your rival, continue a run ----------
 function clutchHTML(){const p=S.pend,x=p.ctx,lp=S.cur&&S.cur.clutch&&S.cur.clutch[S.cur.clutch.length-1];return`${lp?`<div class="ev ${lp.won?'good':'bad'}">${lp.won?'✅':'💔'} Last play (${lp.title}): ${esc(lp.text)}</div>`:''}<div class="clutch"><div class="cl-top">${p.title}</div>
   <div class="board"><div class="tm"><span>${x.my}</span><b>${x.me}</b></div><div class="clock"><b>0:${String(x.secs).padStart(4,'0')}</b><small>4TH</small></div><div class="tm"><span>${x.op}</span><b>${x.them}</b></div></div>
@@ -2802,7 +3045,7 @@ function setH(d){S.height=clamp(S.height+d,H_MIN,H_MAX+(S.perks&&S.perks.growth?
 function toggleTrait(k){const i=S.picked.indexOf(k);if(i>=0)S.picked.splice(i,1);else if(S.picked.length<traitLimit())S.picked.push(k);render();}
 function startCareer(){syncPos();S.archId=archetype().id;S.name=(S.name||'').trim()||(pick(FIRST)+' '+pick(LAST));S.cls=null;S.L=null;if(S.daily){S.diff='pro';S.perks={};}const pc=perkCost();if(pc){setGtp(gtpBank()-pc);S.perksBought={...S.perks};}S.seed=S.daily?seedFrom('goat'+todayKey()):(Math.random()*4294967296)>>>0;R=makeRng(S.seed);
   for(const[k]of TRAITS)S.traits[k]=S.picked.includes(k)?(S.perks.maxed?5:ri(4,5)):ri(1,5);
-  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch)S.traits.clutch=Math.min(5,S.traits.clutch+1);if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
+  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.clutchExtra=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch){if(S.traits.clutch>=5)S.clutchExtra=1;else S.traits.clutch++;}if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
 
 // ---------- player header ----------
 // one line of facts under the name: it wraps between facts, and the dots between them never start or end a line
@@ -2925,8 +3168,8 @@ function gtpCard(full){const bank=gtpBank(),cost=perkCost();
   const canBuy=PERKS_GTP.some(([k,l,d,c,mx])=>c<=bank-cost&&((S.perks&&S.perks[k])||0)<mx);
   return`<details class="card" ${full||cost||canBuy?'open':''}><summary role="button">🪙 <span class="grow">GTP Store · <span class="gold">${bank-cost} available</span>${cost?` · ${cost} in cart`:canBuy?' · tap a perk to buy':''}</span></summary>
   <div class="sub" style="margin-top:6px">${bank?'':'You have no GTP yet. Earn it on Pro or Hall of Fame from great seasons. '}Perks last for one player: they are used up when that career starts.</div>
-  ${PERKS_GTP.map(([k,l,d,c,mx])=>{const n=(S.perks&&S.perks[k])||0;return`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><div class="grow"><b>${l}</b>${n?` <span class="gold">×${n}</span>`:''}<div class="sub">${d}${k==='spin'&&S.spunEra&&n?' · already used, so it can’t be refunded':''}</div></div>
-    ${n?`<button class="ghost sm" aria-label="Remove ${l}" onclick="buyPerk('${k}',-1)" ${k==='spin'&&S.spunEra?'disabled':''}>−</button>`:''}<button class="sm perkbuy" aria-label="Buy ${l} for ${c} GTP" onclick="buyPerk('${k}',1)" ${n>=mx||bank-cost<c?'disabled':''}>${n>=mx?'Added':c+' GTP'}</button></div>`;}).join('')}</details>`;}
+  ${PERKS_GTP.map(([k,l,d,c,mx])=>{const n=(S.perks&&S.perks[k])||0,spinLocked=k==='spin'&&n&&S.spins<2;return`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><div class="grow"><b>${l}</b>${n?` <span class="gold">×${n}</span>`:''}<div class="sub">${d}${spinLocked?' · already used, so it can’t be refunded':''}</div></div>
+    ${n?`<button class="ghost sm" aria-label="Remove ${l}" onclick="buyPerk('${k}',-1)" ${spinLocked?'disabled':''}>−</button>`:''}<button class="sm perkbuy" aria-label="Buy ${l} for ${c} GTP" onclick="buyPerk('${k}',1)" ${n>=mx||bank-cost<c?'disabled':''}>${n>=mx?'Added':c+' GTP'}</button></div>`;}).join('')}</details>`;}
 function diffCard(){const lock=S.stage!=='build';return`<div class="card"><div class="sh">🎚️ <span class="grow">Difficulty</span>${lock?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}" onclick="setDiff('${k}')" ${(S.daily&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div><div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
 const LOOK_GROUPS=[['face','Face',['skin','fs','no','face','fh','mk']],['eyes','Eyes',['ey','ec','br']],['hair','Hair',['hair','hc']],['gear','Gear',['head','arms','jew','guard']],['kit','Uniform',['jer','trim','js']]];
 const SWATCH={skin:()=>SKINS.map(x=>x[1]),hc:()=>HAIRCOL.map(x=>x[1]),jer:()=>JERSEYS.map(x=>x[1]),trim:()=>TRIMS.map(x=>x[1]),ec:()=>EYECOL.map(x=>x[1])};
@@ -2976,7 +3219,7 @@ function heightText(){const h=S.height;return h<74?'Guard size: quick and shifty
 function dunkCap(){return S.height<=76&&es('dunk')<S.attrs.dunk?`<div class="ev gold">⚠️ Dunk is capped at ${Math.round(es('dunk'))} by your size. Add Vertical to raise it.</div>`:'';}
 function updHeight(){const a=document.getElementById('hval'),b=document.getElementById('hnote'),c=document.getElementById('heff');if(a)a.textContent=ht(S.height);if(b)b.textContent=heightText();if(c)c.innerHTML=heightNote();}
 const TABS=[['setup','Setup'],['look','Look'],['body','Body'],['skills','Skills'],['traits','Traits']];
-function goTab(k){document.activeElement?.blur?.();UI().tab=k;render();scrollTo(0,0);}
+function goTab(k){document.activeElement?.blur?.();const u=UI();u.tab=k;u.replaceOk=0;render();scrollTo(0,0);}
 function buildHTML(){const u=UI(),left=START_BUDGET-spent(),ti=Math.max(0,TABS.findIndex(t=>t[0]===u.tab)),tab=TABS[ti][0];let h=`<div class="tabs">${TABS.map(([k,l],i)=>`<button class="${tab===k?'on':''} ${i<ti?'done':''}" onclick="goTab('${k}')"><span class="n">${i+1}</span>${l}</button>`).join('')}</div>`;
   const hd=hdr;
   if(tab==='setup')h+=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1>Build a <span>GOAT</span></h1>${menuBtn()}</div>${continueCard()}<div class="sub">Build a raw prospect, survive high school and college, and find out if you become the greatest of all time. Pick how hard your career will be below.</div>${diffCard()}
@@ -2991,9 +3234,12 @@ function buildHTML(){const u=UI(),left=START_BUDGET-spent(),ti=Math.max(0,TABS.f
     <button class="ghost wide" style="margin-top:10px" onclick="UI().skillsPicked=1;render()">✍️ Build my own</button></div>`;
   else if(tab==='skills')h+=`${hd('Skills')}<div class="row" style="margin-bottom:6px"><span class="grow sub" style="margin:0">${S.arch?`Using the <b>${S.arch}</b> build. Tweak anything below.`:'Your own build.'}</span><button class="ghost sm" onclick="UI().skillsPicked=0;render()">⚡ Premade builds</button></div>${left<=0?'<div class="ev gold">🔒 No points left: tap − on a skill to free points, then + works again.</div>':''}<div class="sub" style="margin-bottom:0">Tap a group below to open it, then use + and − on each skill.</div><details class="howsk"><summary>How skills and points work</summary><div class="sub">Skills cost 1 point each up to 80, then 2 up to 90, then 3 (the + button shows the price; it goes by the skill's base level, before height and frame). Max 90 here; grow higher during the career. Numbers shown include your height bonus. OVR rates you at the role you fit best, so the skills that matter shift as you build.</div></details>${projCard()}${skillAcc('build')}`;
   if(tab==='traits')h+=`${hd('Traits')}<div class="sub">Every player has all ${TRAITS.length} traits, each rated from 1 (weak) to 5 (elite). Lock in ${traitLimit()} you care about most: they start at ${S.perks&&S.perks.maxed?'5':'4 or 5'}. The other ${TRAITS.length-traitLimit()} get a random 1 to 5 rating when your career starts, so you find out what you got in high school.</div><div class="note" style="text-align:center">Locked: <b>${S.picked.length}/${traitLimit()}</b></div><div class="card"><div class="chips">${TRAITS.map(([k,l,d])=>`<button class="chip ${S.picked.includes(k)?'on':''}" onclick="toggleTrait('${k}')">${l}<small>${d}</small></button>`).join('')}</div></div>`;
-  const ready=S.picked.length>=traitLimit(),nxt=TABS[ti+1];
+  const ready=S.picked.length>=traitLimit(),prev=TABS[ti-1],nxt=TABS[ti+1],need=traitLimit()-S.picked.length;
+  const nav=nxt
+    ?(prev?`<div class="two"><button class="ghost" onclick="goTab('${prev[0]}')">◀ Back: ${prev[1]}</button><button onclick="goTab('${nxt[0]}')">Next: ${nxt[1]} ▶</button></div>`:`<button onclick="goTab('${nxt[0]}')">Next: ${nxt[1]} ▶</button>`)
+    :`<div class="two"><button class="ghost" onclick="goTab('${prev[0]}')">◀ Back: ${prev[1]}</button><button ${ready?`onclick="${liveRun()?'UI().replaceOk=1;render()':'startCareer()'}"`:'disabled'}>${ready?'Start High School':`Pick ${need} trait${need===1?'':'s'}`}</button></div>`;
   return h+dock(`<div class="meta"><span><b>${left}</b> pts left${left>0&&ready?' <small class="muted">(saved as bonus pts)</small>':''}</span><span>OVR <b>${OV()}</b></span><span>Traits <b>${S.picked.length}/${traitLimit()}</b></span></div>
-    <div class="two">${nxt?`<button class="ghost" onclick="goTab('${nxt[0]}')">Next: ${nxt[1]} ▶</button>`:`<button class="ghost" onclick="goTab('skills')">◀ Back: Skills</button>`}<button onclick="${ready?(liveRun()?'UI().replaceOk=1;render()':'startCareer()'):"goTab('traits')"}" class="${ready?'':'ghost'}">${ready?'Start High School':`Pick ${traitLimit()-S.picked.length} trait${traitLimit()-S.picked.length===1?'':'s'}`}</button></div>
+    ${nav}
     ${u.replaceOk&&liveRun()?`<div class="ev bad" style="margin:2px 0 0">Starting a new player replaces your saved run: <b>${esc((runMeta()?.sum?.name)||'your player')}</b>${(()=>{const s=runMeta()?.sum;return s?`, age ${s.age}${s.team?', '+esc(s.team):s.school?', '+esc(s.school):''}`:'';})()}.</div><div class="two"><button class="ghost" onclick="UI().replaceOk=0;render()">Keep my run</button><button class="danger" onclick="UI().replaceOk=0;startCareer()">Start new player</button></div>`:''}`);}
 
 // ---------- screens ----------
@@ -3038,7 +3284,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
     h+=rivalryCard()+allTimeCard()+leagueCard();if(S.nba.length>1)h+=`<details class="card"><summary>📊 Season log · ${S.nba.length} season${S.nba.length===1?'':'s'}</summary>${seasonTable(true)}</details>`;
     h+=dock(dk);}
-  else if(st==='end')h=endHTML();
+  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();h=endHTML();}
   if(UI().menu==='open')h+=drawerHTML();
   app.innerHTML=h;iconize(app);try{fxBefore();sndReact();fxAfter();}catch(e){console.warn(e);}if(!app.contains(document.activeElement))document.body.classList.remove('kb');const d=app.querySelector('.dock');document.documentElement.style.setProperty('--dockH',(d?d.offsetHeight:0)+'px');}
 const isField=e=>e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='range';
@@ -3086,7 +3332,7 @@ function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g
   <details class="card"><summary>📊 More career numbers</summary><div class="stat3" style="margin-top:10px">${[['TOTAL STL',Math.round(c.stl||0).toLocaleString()],['TOTAL BLK',Math.round(c.blk||0).toLocaleString()],['GAMES',c.gp],['TOTAL REB',Math.round(c.reb).toLocaleString()],['TOTAL AST',Math.round(c.ast).toLocaleString()],['PEAK OVR',dsp(c.peak)]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div></details>
   <details class="card"><summary>🌟 Legend benchmarks · ${bm.filter(x=>x[1]).length}/${bm.length}</summary>${bm.map(([l,ok])=>`<div class="ev ${ok?'good':'muted'}">${ok?'✅':'⬜'} ${l}</div>`).join('')}</details>
   ${(S.log||[]).length?`<details class="card"><summary>📝 Career decisions · ${S.log.length}</summary>${S.log.map(x=>`<div class="ev">${x}</div>`).join('')}</details>`:''}
-  ${rewardCard()}${eraCard()}<details class="card"><summary>🏀 Season log · ${c.seasons}</summary>${seasonTable(false)}</details>${S.nba.length?`<div class="sh" style="margin:14px 0 6px">${icon('calendar','ici')} <span class="grow">Your final season</span></div>`+seasonCard({...S.nba[S.nba.length-1],notes:(S.nba[S.nba.length-1].notes||[]).map(x=>x.replace(/📈 Development: \+\d+ pts to spend · /,'📉 ')).filter(x=>!/pts to spend/.test(x))})+((S.nba[S.nba.length-1].clutch||[]).length?`<div class="card">${S.nba[S.nba.length-1].clutch.map(x=>`<div class="ev ${x.won?'good':'bad'}">${x.won?'✅':'💔'} ${x.title}: ${esc(x.text)}</div>`).join('')}</div>`:''):''}${achHTML(S.newAch)}${hofHTML()}`+dock(`<button onclick="buildAnother()">Build Another</button>`);}
+  ${rewardCard()}${lbEndCard(c,sc)}${eraCard()}<details class="card"><summary>🏀 Season log · ${c.seasons}</summary>${seasonTable(false)}</details>${S.nba.length?`<div class="sh" style="margin:14px 0 6px">${icon('calendar','ici')} <span class="grow">Your final season</span></div>`+seasonCard({...S.nba[S.nba.length-1],notes:(S.nba[S.nba.length-1].notes||[]).map(x=>x.replace(/📈 Development: \+\d+ pts to spend · /,'📉 ')).filter(x=>!/pts to spend/.test(x))})+((S.nba[S.nba.length-1].clutch||[]).length?`<div class="card">${S.nba[S.nba.length-1].clutch.map(x=>`<div class="ev ${x.won?'good':'bad'}">${x.won?'✅':'💔'} ${x.title}: ${esc(x.text)}</div>`).join('')}</div>`:''):''}${achHTML(S.newAch)}${hofHTML()}`+dock(`<button onclick="buildAnother()">Build Another</button>`);}
 function hofHTML(full){const h=hallList();if(!h.length)return'';
   return`<details class="card" ${full?'open':''}><summary>🏛️ Your Hall of Builds · ${h.length}</summary><div class="hofl">${h.map((x,i)=>`<div class="hofr"><div class="hk">${i+1}</div><div><div class="hname"><b>${esc(x.name)}</b><span class="htier">${x.tier}</span></div><div class="hrole">${x.arch?esc(x.arch):x.pos}${x.bd?` · ${x.bd} badge${x.bd===1?'':'s'}`:''}</div><div class="hstats"><span>${x.diff?DIFFS[x.diff].name.split(' ')[0]+' ':''}Score <b>${x.score}</b></span><span><b>${f1(x.ppg)}</b> PPG</span><span><b>${x.rings}</b> ring${x.rings===1?'':'s'}</span><span><b>${x.mvp}</b> MVP</span><span>${x.pick>=61?'Undrafted':'Pick <b>#'+x.pick+'</b>'}</span></div>${x.hl&&x.hl.length?`<div class="note">${x.hl.map(esc).join(' · ')}</div>`:''}</div></div>`).join('')}</div></details>`;}
 function achHTML(fresh,full){const have=achHave(),n=Object.keys(have).length;fresh=fresh||[];
@@ -3302,6 +3548,10 @@ const PLAT_IDS={
   testRewarded:'ca-app-pub-3940256099942544/1712485313', // Google's public iOS test units: every non-release build
   testBanner:'ca-app-pub-3940256099942544/2435281174',
   rcKey:'appl_XEEhYKNICJGLfrqKZHlYEOtkBeL',              // RevenueCat project "Build a GOAT", public App Store SDK key
+  gcPro:'com.buildagoat.game.lb.goat_pro',               // Apple Game Center leaderboard: All-Time GOAT Score (Pro)
+  gcHof:'com.buildagoat.game.lb.goat_hof',               // Apple Game Center leaderboard: All-Time GOAT Score (Hall of Fame)
+  supabaseUrl:'https://fxqzfvolyitnhlbxnbdg.supabase.co',// Supabase project "build-a-goat" (Unleashed Gaming)
+  supabaseAnonKey:'sb_publishable_rhCpzg_0UlAUWacBfrTuGg_hvATUWyt', // Supabase publishable client key
 };
 // Gem packs: ids are by tier (an App Store product id can never be renamed), so amounts can be retuned without new products.
 // Each tier is ~10-14% more gems per dollar than the last; the top pack stays under the 1,700 gems that max every gear item.
@@ -3360,10 +3610,12 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
           for(const k in o)if(MIRROR(k))Store.set(k,o[k]);S=newPlayer();bootSave();render();})
         .catch(()=>{}).then(()=>{
           s.configure({rewarded:live()?PLAT_IDS.rewarded:PLAT_IDS.testRewarded,banner:live()?PLAT_IDS.banner:PLAT_IDS.testBanner,
-            rcKey:PLAT_IDS.rcKey,products:SHOP_SKUS(),nonConsumables:SHOP_OWNED});
+            rcKey:PLAT_IDS.rcKey,products:SHOP_SKUS(),nonConsumables:SHOP_OWNED,
+            leaderboards:[PLAT_IDS.gcPro,PLAT_IDS.gcHof]});
           s.ads.onBanner(setBanner);P.banner();
           if(s.iap.available()){syncPurchases();s.iap.owned().then(ids=>{grantOwned(ids);if(['gear','gems'].includes(UI().menu))render();}).catch(()=>{});
             P.loadProducts();}
+          if(typeof LB!=='undefined'&&LB.boot)LB.boot();
           mirror();}).finally(()=>s.ready());},
     async ad(){if(busy||!P.adsOn())return false;busy=true;try{const s=sh();if(!s)return await sim('Rewarded ad');
         hush(true);try{const r=await s.ads.showRewarded();if(r&&r.reason==='nofill')platToast('No ad available right now. Try again in a minute.');return!!(r&&r.rewarded);}finally{hush(false);}}
@@ -3374,12 +3626,16 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     // the store's list of one-time purchases ([{key,product}]), or null when it cannot be read right now
     lastTxs:()=>lastTxs,
     async txs(){const s=sh();if(!s||!s.iap.available()||typeof s.iap.transactions!=='function')return null;try{const l=await s.iap.transactions();return Array.isArray(l)?l:null;}catch(e){return null;}},
-    async restore(){const s=sh();if(s)return s.iap.available()?await s.iap.restore():[];return dev()&&await sim('Restore purchases')?[SHOP_NOADS.sku]:[];}};
+    async restore(){const s=sh();if(s)return s.iap.available()?await s.iap.restore():[];return dev()&&await sim('Restore purchases')?[SHOP_NOADS.sku]:[];},
+    gcOn:()=>{const s=sh();return!!(s&&s.gc&&s.gc.available());},
+    gcPlayer:()=>{const s=sh();if(s&&s.gc&&typeof s.gc.player==='function')return s.gc.player().catch(()=>null);return Promise.resolve(null);},
+    gcBoard:d=>d==='hof'?PLAT_IDS.gcHof:PLAT_IDS.gcPro,
+    gcSubmit:(d,sc)=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve({ok:false});return s.gc.submitScore(b,sc).catch(()=>({ok:false}));},
+    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);}};
   return P;})();
 // hoisted so menu code can ask before Plat's const is initialized (render() runs once before the PLATFORM section loads)
 function storeOn(){try{return Plat.iapOn();}catch(e){return false;}}
-// gems -> GTP: ~0.5-0.6 GTP per gem. A Pro career pays ~23 GTP (median 19) and ~6.6 gems (600 simulated careers), so the
-// $1.99 pack (40 gems) buys about one career's worth of GTP, and a full set of perks (~370 GTP) costs ~600+ gems.
+// gems -> GTP: ~0.5-0.6 GTP per gem. A Pro career pays ~25-40 GTP, and a full set of perks (~635 GTP) takes multiple strong careers.
 const GEM_TRADES=[[20,10],[50,28],[100,60]];
 function tradeGems(i){const t=GEM_TRADES[i];if(!t||gems()<t[0])return;addGems(-t[0]);setGtp(gtpBank()+t[1]);UI().tradeMsg=`+${t[1]} GTP for ${t[0]} gems`;render();}
 function gemTradeCard(){const n=gems(),u=UI();
@@ -3446,6 +3702,492 @@ function doubleRewards(){if(S.dbl||Plat.busy()||S.stage!=='end')return;const run
     // still on the recap: remember the ad was used. Already building the next player: say what arrived
     if(run===S)writeSnap();else platToast(`Ad bonus: +${g} gems${t?` and +${t} GTP`:''}`);render();});}
 Plat.boot();
+// ================= LEADERBOARDS (LB) =================
+// Hybrid social leaderboard client:
+//   - On iOS: Apple Game Center (via Plat.gc*) provides automatic player identity (teamPlayerID + displayName)
+//     and native Apple Global Leaderboards (com.buildagoat.game.lb.goat_pro / goat_hof).
+//   - Supabase REST RPCs (supabase/schema.sql) power the in-app Global Leaderboard (with Build a GOAT SVG
+//     portraits), Find Friends (search by Game Center name or 6-char Friend Code), Friend Requests, and
+//     custom Private Friend Leaderboards (joinable by 6-char invite code).
+//   - Under ?dev=1 when Supabase keys are not configured yet, a local mock engine lets every flow be tested
+//     end-to-end in any browser. Under Witness / REPLAY / SAVE_OFF, LB does nothing.
+const LB=(()=>{
+  const MOCK_KEY='bag_lb_mock';
+  const state={
+    ready:false,loading:false,err:'',notice:'',
+    profile:null, // {player_id, display_name, friend_code, source:'gamecenter'|'web'|'mock'}
+    diff:'pro',tab:'global',
+    global:{pro:null,hof:null},
+    friends:{pro:null,hof:null},
+    searchQ:'',searchRes:null,searchBusy:false,
+    boards:null,
+    activeBoard:null, // {id,name,invite_code,owner_id}
+    boardRows:null,
+    busyAction:false
+  };
+
+  const wt=()=>!!globalThis.__witnessApi||!!globalThis.__io||typeof document!=='undefined'&&document.documentElement.classList.contains('wt');
+  const configured=()=>!wt()&&typeof fetch==='function'&&!!(PLAT_IDS.supabaseUrl&&PLAT_IDS.supabaseAnonKey);
+  const isMock=()=>!configured()&&Plat.dev();
+  const enabled=()=>configured()||isMock();
+
+  function cleanCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);}
+  function genLocalId(){
+    let id=Store.get('bag_lb_id');
+    if(!id){
+      const chars='abcdefghjkmnpqrstuvwxyz23456789';
+      let r='';for(let i=0;i<12;i++)r+=chars[Math.floor(Math.random()*chars.length)];
+      id='web_'+r;
+      Store.set('bag_lb_id',id);
+    }
+    return id;
+  }
+  function genLocalCode(seedStr){
+    const alpha='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let h=2166136261>>>0;
+    for(let i=0;i<seedStr.length;i++)h=Math.imul(h^seedStr.charCodeAt(i),16777619)>>>0;
+    let out='';
+    for(let i=0;i<6;i++){h=(Math.imul(h,1664525)+1013904223)>>>0;out+=alpha[h%alpha.length];}
+    return out;
+  }
+  function bestLook(){
+    if(typeof S!=='undefined'&&S&&S.look)return S.look;
+    return{skin:4,hair:1,hc:0,fh:0,face:0,head:0,arms:0,jew:0,guard:0,jer:0,trim:0,js:0,num:23,fs:0,ey:0,ec:0,br:0,no:0,mk:0};
+  }
+
+  // ---------- Supabase REST RPC transport ----------
+  async function rpc(fn,params){
+    const base=PLAT_IDS.supabaseUrl.replace(/\/+$/,''),key=PLAT_IDS.supabaseAnonKey;
+    const headers={'Content-Type':'application/json',apikey:key};
+    // Legacy JWT anon keys use Bearer auth; modern sb_publishable_ keys authenticate via apikey alone.
+    if(/^eyJ/.test(key))headers.Authorization='Bearer '+key;
+    const res=await fetch(`${base}/rest/v1/rpc/${fn}`,{
+      method:'POST',
+      headers,
+      body:JSON.stringify(params||{})
+    });
+    const txt=await res.text();
+    let data=null;try{data=txt?JSON.parse(txt):null;}catch(e){}
+    if(!res.ok)throw new Error((data&&(data.message||data.error||data.hint))||`Server error (${res.status})`);
+    return data;
+  }
+
+  // ---------- ?dev=1 local mock store ----------
+  const SEED_PLAYERS=[
+    {player_id:'gc_demo_1',display_name:'CoachK23',friend_code:'HOOP23',avatar_look:{skin:5,hair:1,hc:0,fh:3,face:0,head:1,arms:0,jew:1,guard:0,jer:0,trim:0,js:0,num:23},
+      pro:{goat_score:418,build_name:'Marcus Vance',archetype:'Two-Way Shot Creator',tier:'🐐 THE GOAT',rings:7,mvps:5,ppg:31.4,peak_ovr:99,seasons:19},
+      hof:{goat_score:362,build_name:'Marcus Vance',archetype:'Two-Way Shot Creator',tier:'🐐 THE GOAT',rings:5,mvps:4,ppg:29.8,peak_ovr:98,seasons:18}},
+    {player_id:'gc_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',avatar_look:{skin:2,hair:3,hc:1,fh:2,face:0,head:0,arms:1,jew:0,guard:0,jer:2,trim:1,js:0,num:30},
+      pro:{goat_score:374,build_name:'Devon Curry',archetype:'Playmaking Sharpshooter',tier:'🐐 THE GOAT',rings:6,mvps:4,ppg:30.2,peak_ovr:98,seasons:18},
+      hof:{goat_score:312,build_name:'Devon Curry',archetype:'Playmaking Sharpshooter',tier:'Top 10 All-Time',rings:4,mvps:3,ppg:28.1,peak_ovr:96,seasons:17}},
+    {player_id:'gc_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',avatar_look:{skin:6,hair:6,hc:0,fh:1,face:0,head:0,arms:2,jew:0,guard:0,jer:4,trim:2,js:1,num:34},
+      pro:{goat_score:338,build_name:'Tyson Okafor',archetype:'High-Flying Rim Protector',tier:'Top 10 All-Time',rings:5,mvps:3,ppg:27.6,peak_ovr:97,seasons:17},
+      hof:{goat_score:289,build_name:'Tyson Okafor',archetype:'High-Flying Rim Protector',tier:'Top 10 All-Time',rings:4,mvps:2,ppg:26.4,peak_ovr:96,seasons:16}},
+    {player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:{skin:3,hair:2,hc:0,fh:0,face:1,head:0,arms:0,jew:0,guard:0,jer:1,trim:0,js:0,num:7},
+      pro:{goat_score:264,build_name:'Jalen Brooks',archetype:'Slashing Floor General',tier:'Top 10 All-Time',rings:3,mvps:2,ppg:26.1,peak_ovr:95,seasons:16},
+      hof:{goat_score:210,build_name:'Jalen Brooks',archetype:'Slashing Floor General',tier:'Top 10 All-Time',rings:2,mvps:2,ppg:24.8,peak_ovr:94,seasons:15}},
+    {player_id:'gc_demo_5',display_name:'HoopDreamer',friend_code:'GOAT77',avatar_look:{skin:4,hair:4,hc:0,fh:4,face:0,head:0,arms:0,jew:1,guard:0,jer:3,trim:1,js:0,num:1},
+      pro:{goat_score:196,build_name:'Andre Mercer',archetype:'Lockdown Two-Way Wing',tier:'Top 10 All-Time',rings:2,mvps:1,ppg:23.9,peak_ovr:93,seasons:15},
+      hof:{goat_score:154,build_name:'Andre Mercer',archetype:'Lockdown Two-Way Wing',tier:'Top 10 All-Time',rings:2,mvps:0,ppg:22.2,peak_ovr:91,seasons:14}}
+  ];
+  function loadMock(){
+    const m=Store.obj(MOCK_KEY);
+    if(!Array.isArray(m.scores))m.scores=[];
+    if(!Array.isArray(m.friends))m.friends=['gc_demo_2'];
+    if(!Array.isArray(m.incoming))m.incoming=[{id:'req_demo_1',player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:SEED_PLAYERS[3].avatar_look}];
+    if(!Array.isArray(m.outgoing))m.outgoing=[];
+    if(!Array.isArray(m.boards))m.boards=[{id:'brd_demo_1',name:'Squad GOAT Race',invite_code:'SQUAD1',owner_id:'gc_demo_2',members:['gc_demo_2','gc_demo_5']}];
+    return m;
+  }
+  function saveMock(m){Store.setJson(MOCK_KEY,m);}
+  function mockAllEntries(d,me){
+    const m=loadMock(),rows=[];
+    for(const p of SEED_PLAYERS){
+      const s=p[d];if(!s)continue;
+      rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,diff:d,...s});
+    }
+    const mine=m.scores.filter(x=>x.diff===d).sort((a,b)=>b.goat_score-a.goat_score)[0];
+    // Also fold in the best local Hall of Builds run for this difficulty so dev preview feels alive
+    const hofBest=(!mine&&typeof hallList==='function')?hallList().filter(x=>x.diff===d).sort((a,b)=>b.score-a.score)[0]:null;
+    const myEntry=mine||(hofBest?{goat_score:hofBest.score,build_name:hofBest.name,archetype:hofBest.arch||hofBest.pos||'',tier:hofBest.tier||'',rings:hofBest.rings||0,mvps:hofBest.mvp||0,ppg:+(hofBest.ppg||0).toFixed(1),peak_ovr:90,seasons:12,avatar_look:bestLook()}:null);
+    if(myEntry&&me)rows.push({player_id:me.player_id,display_name:me.display_name,friend_code:me.friend_code,diff:d,...myEntry});
+    rows.sort((a,b)=>b.goat_score-a.goat_score);
+    return rows.map((r,i)=>({rank:i+1,...r}));
+  }
+
+  // ---------- identity ----------
+  async function ensureProfile(force){
+    if(state.profile&&!force)return state.profile;
+    let pid=null,dname=null,source='web';
+    const gcp=await Plat.gcPlayer();
+    if(gcp&&gcp.playerId){
+      pid=String(gcp.playerId);
+      dname=String(gcp.displayName||gcp.alias||'Game Center Player').trim();
+      source='gamecenter';
+    }else{
+      pid=genLocalId();
+      dname=Store.get('bag_lb_name')||((typeof S!=='undefined'&&S&&S.name&&S.name.trim())||'GOAT Player');
+      source=isMock()?'mock':'web';
+    }
+    let code=Store.get('bag_lb_code')||genLocalCode(pid);
+    if(configured()){
+      try{
+        const p=await rpc('upsert_profile',{p_player_id:pid,p_display_name:dname,p_avatar_look:bestLook()});
+        if(p&&p.friend_code){code=p.friend_code;Store.set('bag_lb_code',code);}
+        if(p&&p.display_name)dname=p.display_name;
+      }catch(e){
+        state.err=String(e&&e.message||e||'Could not reach leaderboard server');
+      }
+    }else{
+      Store.set('bag_lb_code',code);
+    }
+    state.profile={player_id:pid,display_name:dname,friend_code:code,source};
+    state.ready=true;
+    return state.profile;
+  }
+
+  // ---------- career submission ----------
+  async function submitCareer(){
+    if(wt()||typeof SAVE_OFF!=='undefined'&&SAVE_OFF||typeof REPLAY!=='undefined'&&REPLAY)return;
+    if(!S||S.stage!=='end'||S.daily||(S.diff!=='pro'&&S.diff!=='hof'))return;
+    const c=career(),sc=goatScore(c),[tier]=tierOf(sc,c);
+    const payload={
+      diff:S.diff,goat_score:sc,build_name:S.name||'Prospect',archetype:archName(),tier,
+      rings:c.cnt['Champion']||0,mvps:c.cnt['MVP']||0,ppg:+(c.gp?c.pts/c.gp:0).toFixed(1),
+      peak_ovr:Math.round(dsp(c.peak)),seasons:c.seasons||1,avatar_look:teamLook(S.look,S.nba.length?mainTeam():null)
+    };
+    // 1. Apple Game Center native submission (iOS)
+    Plat.gcSubmit(S.diff,sc).then(r=>{
+      if(r&&r.ok){S.lbGcOk=1;if(S.stage==='end')render();}
+    });
+    // 2. Supabase or dev mock submission
+    if(!enabled())return;
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        const res=await rpc('submit_career_score',{
+          p_player_id:me.player_id,p_display_name:me.display_name,p_diff:payload.diff,
+          p_goat_score:payload.goat_score,p_build_name:payload.build_name,p_archetype:payload.archetype,
+          p_tier:payload.tier,p_rings:payload.rings,p_mvps:payload.mvps,p_ppg:payload.ppg,
+          p_peak_ovr:payload.peak_ovr,p_seasons:payload.seasons,p_avatar_look:payload.avatar_look
+        });
+        if(res&&res.rank)S.lbRank=res.rank;
+        S.lbSynced=1;
+      }else if(isMock()){
+        const m=loadMock();
+        m.scores.push(payload);
+        saveMock(m);
+        const rows=mockAllEntries(payload.diff,me);
+        const mine=rows.find(r=>r.player_id===me.player_id);
+        if(mine)S.lbRank=mine.rank;
+        S.lbSynced=1;
+      }
+      state.global[payload.diff]=null;
+      state.friends[payload.diff]=null;
+      if(S.stage==='end')render();
+    }catch(e){
+      S.lbErr=String(e&&e.message||e||'Offline');
+      if(S.stage==='end')render();
+    }
+  }
+
+  // ---------- loaders ----------
+  async function loadGlobal(d){
+    d=d||state.diff;state.diff=d;state.err='';state.loading=true;render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        const res=await rpc('get_global_leaderboard',{p_diff:d,p_limit:50,p_player_id:me.player_id});
+        state.global[d]=res||{entries:[],me:null,total:0};
+      }else if(isMock()){
+        const entries=mockAllEntries(d,me);
+        state.global[d]={entries,me:entries.find(x=>x.player_id===me.player_id)||null,total:entries.length};
+      }else{
+        state.global[d]={entries:[],me:null,total:0};
+      }
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.loading=false;render();}
+  }
+
+  async function loadFriends(d){
+    d=d||state.diff;state.diff=d;state.err='';state.loading=true;render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        const res=await rpc('get_friends_bundle',{p_player_id:me.player_id,p_diff:d});
+        state.friends[d]=res||{entries:[],incoming:[],outgoing:[]};
+      }else if(isMock()){
+        const m=loadMock(),all=mockAllEntries(d,me),fset=new Set([...m.friends,me.player_id]);
+        const entries=all.filter(x=>fset.has(x.player_id)).map((x,i)=>({...x,rank:i+1}));
+        // Include friends with no score yet
+        for(const fid of m.friends){
+          if(!entries.some(x=>x.player_id===fid)){
+            const p=SEED_PLAYERS.find(s=>s.player_id===fid);
+            if(p)entries.push({rank:entries.length+1,player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,goat_score:null});
+          }
+        }
+        state.friends[d]={entries,incoming:m.incoming,outgoing:m.outgoing};
+      }else{
+        state.friends[d]={entries:[],incoming:[],outgoing:[]};
+      }
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.loading=false;render();}
+  }
+
+  async function searchPlayers(q){
+    q=String(q||'').trim();state.searchQ=q;state.err='';
+    if(q.length<2){state.searchRes=[];render();return;}
+    state.searchBusy=true;render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        state.searchRes=await rpc('search_players',{p_query:q,p_player_id:me.player_id})||[];
+      }else if(isMock()){
+        const m=loadMock(),ql=q.toLowerCase(),qc=cleanCode(q);
+        state.searchRes=SEED_PLAYERS.filter(p=>p.friend_code===qc||p.display_name.toLowerCase().includes(ql)).map(p=>({
+          player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,
+          best_score:Math.max(p.pro?.goat_score||0,p.hof?.goat_score||0),
+          friend_status:m.friends.includes(p.player_id)?'accepted':(m.outgoing.some(x=>x.player_id===p.player_id)||m.incoming.some(x=>x.player_id===p.player_id))?'pending':null
+        }));
+      }else{state.searchRes=[];}
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.searchBusy=false;render();}
+  }
+
+  async function addFriend(targetId){
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        const r=await rpc('request_friend',{p_requester_id:me.player_id,p_target_id:targetId});
+        state.notice=r&&r.status==='accepted'?'Friend added!':'Friend request sent.';
+      }else if(isMock()){
+        const m=loadMock(),p=SEED_PLAYERS.find(x=>x.player_id===targetId);
+        if(p&&!m.friends.includes(targetId)){
+          const inc=m.incoming.findIndex(x=>x.player_id===targetId);
+          if(inc>=0){m.incoming.splice(inc,1);m.friends.push(targetId);state.notice=`You and ${p.display_name} are now friends!`;}
+          else{m.friends.push(targetId);state.notice=`Added ${p.display_name} (dev preview auto-accepts).`;}
+          saveMock(m);
+        }
+      }
+      if(state.searchQ)await searchPlayers(state.searchQ);
+      await loadFriends(state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function respondFriend(friendshipId,accept){
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        await rpc('respond_friend',{p_player_id:me.player_id,p_friendship_id:friendshipId,p_accept:!!accept});
+      }else if(isMock()){
+        const m=loadMock(),i=m.incoming.findIndex(x=>x.id===friendshipId);
+        if(i>=0){const r=m.incoming.splice(i,1)[0];if(accept&&!m.friends.includes(r.player_id))m.friends.push(r.player_id);saveMock(m);}
+      }
+      state.notice=accept?'Friend request accepted!':'Request declined.';
+      await loadFriends(state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function removeFriend(friendId){
+    if(state.busyAction)return;state.busyAction=true;state.err='';render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        await rpc('remove_friend',{p_player_id:me.player_id,p_friend_id:friendId});
+      }else if(isMock()){
+        const m=loadMock();m.friends=m.friends.filter(x=>x!==friendId);saveMock(m);
+      }
+      state.notice='Friend removed.';
+      await loadFriends(state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  // ---------- private friend leaderboards ----------
+  async function loadBoards(){
+    state.err='';state.loading=true;render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        state.boards=await rpc('get_private_boards',{p_player_id:me.player_id})||[];
+      }else if(isMock()){
+        const m=loadMock();
+        // Ensure me is in default demo board
+        if(m.boards[0]&&!m.boards[0].members.includes(me.player_id)){m.boards[0].members.push(me.player_id);saveMock(m);}
+        state.boards=m.boards.map(b=>({id:b.id,name:b.name,invite_code:b.invite_code,owner_id:b.owner_id,member_count:b.members.length}));
+      }else{state.boards=[];}
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.loading=false;render();}
+  }
+
+  async function createBoard(name){
+    name=String(name||'').trim().slice(0,32);
+    if(!name){state.err='Enter a name for your private leaderboard.';render();return;}
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      let board=null;
+      if(configured()){
+        const r=await rpc('create_private_board',{p_owner_id:me.player_id,p_name:name});
+        if(!r||!r.ok)throw new Error((r&&r.error)||'Could not create leaderboard');
+        board=r.board;
+      }else if(isMock()){
+        const m=loadMock(),code=genLocalCode(name+Date.now());
+        board={id:'brd_'+Date.now(),name,invite_code:code,owner_id:me.player_id,members:[me.player_id]};
+        m.boards.unshift(board);saveMock(m);
+      }
+      state.notice=`Created "${board.name}" · Invite code: ${board.invite_code}`;
+      await loadBoards();
+      if(board)await openBoard(board.id,state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function joinBoard(code){
+    code=cleanCode(code);
+    if(code.length<4){state.err='Enter a valid 6-character invite code.';render();return;}
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      let board=null;
+      if(configured()){
+        const r=await rpc('join_private_board',{p_player_id:me.player_id,p_invite_code:code});
+        if(!r||!r.ok)throw new Error((r&&r.error)||'Invite code not found');
+        board=r.board;
+      }else if(isMock()){
+        const m=loadMock();
+        board=m.boards.find(b=>b.invite_code===code);
+        if(!board)throw new Error(`No private leaderboard found with code ${code}`);
+        if(!board.members.includes(me.player_id)){board.members.push(me.player_id);saveMock(m);}
+      }
+      state.notice=`Joined "${board.name}"!`;
+      await loadBoards();
+      if(board)await openBoard(board.id,state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function openBoard(boardId,d){
+    d=d||state.diff;state.diff=d;state.err='';state.loading=true;render();
+    try{
+      const me=await ensureProfile();
+      const b=(state.boards||[]).find(x=>x.id===boardId)||state.activeBoard;
+      state.activeBoard=b||{id:boardId,name:'Private League',invite_code:''};
+      if(configured()){
+        state.boardRows=await rpc('get_private_board_standings',{p_board_id:boardId,p_diff:d})||[];
+      }else if(isMock()){
+        const m=loadMock(),mb=m.boards.find(x=>x.id===boardId);
+        const all=mockAllEntries(d,me),rows=[];
+        if(mb){
+          for(const mid of mb.members){
+            const hit=all.find(x=>x.player_id===mid);
+            if(hit)rows.push({...hit});
+            else{
+              const p=mid===me.player_id?me:SEED_PLAYERS.find(s=>s.player_id===mid);
+              if(p)rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look||bestLook(),goat_score:null});
+            }
+          }
+        }
+        rows.sort((a,b)=>(b.goat_score??-1)-(a.goat_score??-1));
+        state.boardRows=rows.map((r,i)=>({...r,rank:i+1}));
+      }else{state.boardRows=[];}
+      // Make sure friends list is loaded so "Invite a Friend" chips show up
+      if(!state.friends[d])await loadFriends(d);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.loading=false;render();}
+  }
+
+  async function addFriendToBoard(boardId,friendId){
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        const r=await rpc('add_friend_to_board',{p_owner_id:me.player_id,p_board_id:boardId,p_friend_id:friendId});
+        if(!r||!r.ok)throw new Error((r&&r.error)||'Could not add friend');
+      }else if(isMock()){
+        const m=loadMock(),b=m.boards.find(x=>x.id===boardId);
+        if(b&&!b.members.includes(friendId)){b.members.push(friendId);saveMock(m);}
+      }
+      state.notice='Friend added to this leaderboard!';
+      await loadBoards();
+      await openBoard(boardId,state.diff);
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function leaveBoard(boardId){
+    if(state.busyAction)return;state.busyAction=true;state.err='';state.notice='';render();
+    try{
+      const me=await ensureProfile();
+      if(configured()){
+        await rpc('leave_private_board',{p_player_id:me.player_id,p_board_id:boardId});
+      }else if(isMock()){
+        const m=loadMock(),b=m.boards.find(x=>x.id===boardId);
+        if(b){b.members=b.members.filter(x=>x!==me.player_id);if(!b.members.length)m.boards=m.boards.filter(x=>x.id!==boardId);saveMock(m);}
+      }
+      state.activeBoard=null;state.boardRows=null;state.notice='Left private leaderboard.';
+      await loadBoards();
+    }catch(e){state.err=String(e&&e.message||e);}
+    finally{state.busyAction=false;render();}
+  }
+
+  async function setWebName(name){
+    name=String(name||'').trim().slice(0,24);
+    if(!name)return;
+    Store.set('bag_lb_name',name);
+    if(state.profile)state.profile.display_name=name;
+    await ensureProfile(true);
+    platToast('Display name saved: '+name);
+    refresh();
+  }
+
+  function copyText(text,label){
+    if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(()=>platToast((label||'Copied')+': '+text)).catch(()=>platToast((label||'Code')+': '+text));
+    }else{
+      platToast((label||'Code')+': '+text);
+    }
+  }
+
+  function refresh(){
+    if(state.tab==='global')return loadGlobal(state.diff);
+    if(state.tab==='friends')return loadFriends(state.diff);
+    if(state.tab==='private'){
+      if(state.activeBoard)return openBoard(state.activeBoard.id,state.diff);
+      return loadBoards();
+    }
+  }
+
+  function open(tab,diffKey){
+    if(tab)state.tab=tab;
+    if(diffKey==='pro'||diffKey==='hof')state.diff=diffKey;
+    state.err='';state.notice='';
+    if(state.tab!=='private')state.activeBoard=null;
+    refresh();
+  }
+
+  function onEndScreen(){
+    if(!S||S.stage!=='end'||S.lbSent||S.daily||(S.diff!=='pro'&&S.diff!=='hof'))return;
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return;
+    S.lbSent=1;
+    setTimeout(()=>submitCareer(),0);
+  }
+
+  function boot(){
+    if(wt())return;
+    ensureProfile().catch(()=>{});
+  }
+
+  return{
+    state,configured,isMock,enabled,boot,ensureProfile,submitCareer,onEndScreen,
+    open,refresh,loadGlobal,loadFriends,searchPlayers,addFriend,respondFriend,removeFriend,
+    loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText
+  };
+})();
 // Bulk career sim for balance data (used by Witness; never called in normal play)
 function autosim(n,build,college,faMode){SAVE_OFF=true;const save=S,rend=render,keep=['bag_ach','bag_daily','bag_recent','bag_gtp','bag_diff','bag_rec','bag_goats','bag_gems','bag_gear'].map(k=>[k,Store.get(k)]);render=()=>{};const tiers={},rows=[];
   const BUILDS={shooter:{sho:.5,fin:.1,pla:.15,def:.05,reb:0,ath:.1,iq:.1},big:{sho:0,fin:.3,pla:0,def:.3,reb:.3,ath:.1,iq:0},athlete:{sho:.1,fin:.2,pla:.1,def:.15,reb:.05,ath:.4,iq:0}};

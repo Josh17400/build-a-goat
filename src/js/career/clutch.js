@@ -21,7 +21,7 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
   const d=x.q+(r2()-.5)*.34,sit=d>=.7?'up1':d>=.52?'tie':d>=.4?'down1':d>=.3?'down2':'down3',secs=(3+r2()*11).toFixed(1),u=r2();
   const gap={up1:1,tie:0,down1:-1,down2:-2,down3:-3}[sit],me=Math.round(92+r2()*24),them=me-gap,def=sit==='up1';
   const sk=keys=>{const ks=keys.split(',');return ks.reduce((a2,k)=>a2+es(k),0)/ks.length;};
-  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3)*.04+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
+  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3+(S.clutchExtra||0))*.04+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
   const pool=(def?CL_DEF:sit==='down3'?CL_THREE:CL_OFF.filter(o2=>!(/Lob|putback/.test(o2[0])&&!['PF','C'].includes(S.pos))&&!(['PF','C'].includes(S.pos)&&/three|mid/.test(o2[1])&&es('three')<70&&es('mid')<70)&&!(o2[1]==='ft'&&sit==='down2')&&!(o2[1].startsWith('post')&&es('post')<50&&!['PF','C'].includes(S.pos))&&!(o2[1].startsWith('fade')&&es('fade')<68)&&!(o2[1].startsWith('hook')&&es('hook')<68))).slice();
   // your best look plus two others, shuffled
   const top=pool.slice().sort((p1,p2)=>score(p2)-score(p1))[0],rest=pool.filter(o2=>o2!==top),pk=[top];while(pk.length<3&&rest.length)pk.push(rest.splice(Math.floor(r2()*rest.length),1)[0]);
