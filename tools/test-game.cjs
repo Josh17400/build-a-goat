@@ -720,6 +720,27 @@ test('leaderboards: dev preview supports global, friend search/requests, and pri
   ok(g.lbHTML().includes('My Squad') && g.lbHTML().includes(code), 'private league renders with invite code');
 });
 
+test('returning players see the one-time What\'s New 1.0.3 screen once, while brand-new installs skip it after intro', () => {
+  const dev = device();
+  // Brand-new player finishes intro -> does not get What's New immediately
+  let win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',endIntro,closeWhatsNew,whatsNewSeen};', page([], { storage: dev }));
+  eq(win.__g.UI().intro, 0, 'new player starts on intro');
+  eq(!!win.__g.UI().whatsNew, false, 'new player does not see What\'s New before intro');
+  win.__g.endIntro();
+  eq(win.__g.whatsNewSeen(), true, 'completing intro marks What\'s New seen for fresh installs');
+  // Returning player from 1.0.2 (has bag_intro=1, no bag_whatsnew)
+  dev.removeItem('bag_whatsnew');
+  const screens = [];
+  win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',closeWhatsNew,whatsNewSeen};', page(screens, { storage: dev }));
+  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.0.3 on launch');
+  ok(screens[screens.length - 1].includes('Update 1.0.3') && screens[screens.length - 1].includes('Leaderboards'), 'What\'s New screen rendered');
+  win.__g.closeWhatsNew(false);
+  eq(win.__g.whatsNewSeen(), true, 'dismissing saves bag_whatsnew');
+  // Next launch does not show it again
+  win = runGame(gameScript(HTML), EXPORTS, page([], { storage: dev }));
+  eq(!!win.__g.UI().whatsNew, false, 'not shown a second time');
+});
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of tests) {

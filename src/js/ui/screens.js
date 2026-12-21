@@ -4,9 +4,12 @@ function render(){if(REPLAY)return;syncPos();{const u=UI(),pk=(S.pend?S.pend.tit
 // the creator's preview card shrinks once you scroll into the options, so it never hides the grid
 function miniStage(){const st=typeof document!=='undefined'&&document.querySelector('.lookcard .stage');if(!st)return;const pin=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top||'64')+1;const on=st.classList.contains('mini'),want=on?(pin&&(window.scrollY||0)>60):(pin&&(window.scrollY||0)>120);if(want===on)return;const h0=st.offsetHeight;st.classList.toggle('mini',want);st.style.marginBottom=want?(10+h0-st.offsetHeight)+'px':'';}
 if(typeof addEventListener==='function')addEventListener('scroll',miniStage,{passive:true});
+let wnBooted=false;
 function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st)UI().seq=null;
   if(st==='build'&&UI().intro==null&&!UI().introSeen&&!document.documentElement.classList.contains('wt')){UI().introSeen=1;if(Store.ok()&&!introSeen())UI().intro=0;}
+  if(st==='build'&&!wnBooted&&UI().intro==null&&!document.documentElement.classList.contains('wt')){wnBooted=true;if(Store.ok()&&!globalThis.__io&&introSeen()&&!whatsNewSeen())UI().whatsNew=true;}
   if(UI().intro!=null)h=introHTML();
+  else if(UI().whatsNew)h=whatsNewHTML();
   else if(UI().menu&&UI().menu!=='open')h=menuHTML();
   else if(st==='build')h=buildHTML();
   else if(UI().prof&&st!=='build')h=profileHTML();

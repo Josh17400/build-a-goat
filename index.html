@@ -2279,7 +2279,22 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
   return`<div class="intro"><div class="row" style="justify-content:space-between"><div class="dots">${INTRO.map((x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>${last?'':'<button class="ghost sm" onclick="endIntro()">Skip</button>'}</div>
   <div class="introbig">${icon(ic)}</div><h1 style="text-align:center">${t}</h1><div class="sub" style="text-align:center;font-size:1rem">${d}</div></div>`+dock(`${i?'<div class="two"><button class="ghost" onclick="UI().intro--;render()">Back</button>':''}<button onclick="${last?'endIntro()':'UI().intro++;render()'}">${last?(S.stage==='build'?'Let’s build':'Back to your career'):'Next'}</button>${i?'</div>':''}`);}
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
-function endIntro(){markIntroSeen();UI().intro=null;render();scrollTo(0,0);}
+const WHATS_NEW_V='1.0.3';
+const WHATS_NEW_ITEMS=[
+  ['globe','Global, Friends & Private Leaderboards','Compete worldwide with your Apple Game Center profile, find friends by name or Friend Code, and create private leagues to battle your squad on Pro and Hall of Fame.'],
+  ['clock','No More Forced Retirements on Stars','Elite veterans are no longer forced out at age 40 or season 20. Father Time now ramps up sharply after 38 so your career ends naturally when your game fades.'],
+  ['gtp','GTP Store Fixes & Rebalance','Every perk works as promised — Elite Trainer, Cold-Blooded (even past 5/5), Super Agent, Third Locked Trait with Randomize, and Era Re-spins — with rebalanced prices for deeper progression.'],
+  ['sliders','Cleaner Back / Next Creator Flow','Step cleanly through Setup, Look, Body, Skills, and Traits with Back and Next buttons so nothing gets skipped by accident.']];
+const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
+const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
+function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}
+function whatsNewHTML(){return`<div class="intro">
+  <div style="text-align:center;margin:10px 0 4px"><span class="pill gold">✨ Update ${WHATS_NEW_V}</span></div>
+  <h1 style="text-align:center;margin-top:4px">What’s New in <span>Build a GOAT</span></h1>
+  <div class="sub" style="text-align:center;margin-bottom:12px">Here’s what just landed in this update:</div>
+  ${WHATS_NEW_ITEMS.map(([ic,t,d])=>`<div class="card"><div class="sh">${icon(ic)} <span class="grow">${t}</span></div><div class="sub">${d}</div></div>`).join('')}
+  </div>`+dock(`<div class="two"><button class="ghost" onclick="closeWhatsNew(true)">🏆 Leaderboards</button><button onclick="closeWhatsNew(false)">Got It · Let’s Play</button></div>`);}
+function endIntro(){markIntroSeen();markWhatsNewSeen();UI().intro=null;render();scrollTo(0,0);}
 // ---------- badges on screen: medals, the badges tab, the Badge Book ----------
 const bMed=t=>`<span class="bmed t${t}" title="${BTN[t]}">${icon('medal')}</span>`;
 const skNames=b=>b.sk.map(k=>Array.isArray(k)?k.map(x=>SKN[x]).join(' or '):SKN[k]).join(' + ')+(b.h?` · ${b.h[1]>=99?ht(b.h[0])+' and up':ht(b.h[0])+' to '+ht(b.h[1])}`:'');
@@ -2307,7 +2322,7 @@ function badgeHint(k){let best=null;const c=S.stage==='build'?2:bCap(),B=S.bdg||
   for(const b of BADGES){if(!b.sk.some(x=>Array.isArray(x)?x.includes(k):x===k))continue;const r=badgeRating(b);if(r==null)continue;const t=Math.max(B[b.id]||0,tierFor(r));if(t>=c)continue;const gap=BT[t]-r;if(gap<=6&&(!best||gap<best[1]))best=[b,gap,t+1];}
   return best?`<small class="bh">${bMed(best[2])}<span><b>${BTN[best[2]]} ${best[0].n}</b> at ${BT[best[2]-1]}${best[0].sk.length>1?' avg':''} · ${Math.max(1,Math.ceil(best[1]))} to go${(()=>{const w=badgeWeak(best[0]);return w&&w!==k?(atCap(w)?` · ${SKN[w]} is maxed`:` · raise ${SKN[w]}`):'';})()}${best[2]>=3&&best[2]>ovrCap()?` · needs ${best[2]>=4?80:70} OVR`:''}</span></small>`:'';}
 // ---------- the side menu and its pages ----------
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S.ui)return;const u=S.ui;if(u.menu==='open')closeMenu();else if(u.menu)openMenu(null);else if(u.intro!=null)endIntro();else if(u.prof)closeProfile();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S.ui)return;const u=S.ui;if(u.menu==='open')closeMenu();else if(u.menu)openMenu(null);else if(u.intro!=null)endIntro();else if(u.whatsNew)closeWhatsNew(false);else if(u.prof)closeProfile();});
 const MENU=[['settings','sliders','Settings','Difficulty, sound and reset'],['gtp','gtp','GTP Store','Perks for your next player'],['gear','shirt','Equipment','Permanent gear for every player'],['hof','🏛️','Hall of Builds','Your best careers'],['lb','globe','Leaderboards','Global, friends & private leagues'],['ach','trophy','Achievements','What you have unlocked'],['bbook','medal','Badge Book','Every badge you have earned']];
 // the Gem Shop item exists only while the store is on (iOS app with RevenueCat, or ?dev=1); see PLATFORM (Plat)
 const MENU_GEMS=['gems','gem','Gem Shop','Buy gems and Remove Ads'];
@@ -3248,9 +3263,12 @@ function render(){if(REPLAY)return;syncPos();{const u=UI(),pk=(S.pend?S.pend.tit
 // the creator's preview card shrinks once you scroll into the options, so it never hides the grid
 function miniStage(){const st=typeof document!=='undefined'&&document.querySelector('.lookcard .stage');if(!st)return;const pin=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top||'64')+1;const on=st.classList.contains('mini'),want=on?(pin&&(window.scrollY||0)>60):(pin&&(window.scrollY||0)>120);if(want===on)return;const h0=st.offsetHeight;st.classList.toggle('mini',want);st.style.marginBottom=want?(10+h0-st.offsetHeight)+'px':'';}
 if(typeof addEventListener==='function')addEventListener('scroll',miniStage,{passive:true});
+let wnBooted=false;
 function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st)UI().seq=null;
   if(st==='build'&&UI().intro==null&&!UI().introSeen&&!document.documentElement.classList.contains('wt')){UI().introSeen=1;if(Store.ok()&&!introSeen())UI().intro=0;}
+  if(st==='build'&&!wnBooted&&UI().intro==null&&!document.documentElement.classList.contains('wt')){wnBooted=true;if(Store.ok()&&!globalThis.__io&&introSeen()&&!whatsNewSeen())UI().whatsNew=true;}
   if(UI().intro!=null)h=introHTML();
+  else if(UI().whatsNew)h=whatsNewHTML();
   else if(UI().menu&&UI().menu!=='open')h=menuHTML();
   else if(st==='build')h=buildHTML();
   else if(UI().prof&&st!=='build')h=profileHTML();
