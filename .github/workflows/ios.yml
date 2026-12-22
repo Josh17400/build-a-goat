@@ -85,6 +85,8 @@ jobs:
           IOS_CERT_P12_B64: ${{ secrets.IOS_CERT_P12_B64 }}
           CERT_EXPORT_PASS: ${{ secrets.CERT_EXPORT_PASS }}
           BUILD_NUMBER: ${{ github.run_number }}
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 30
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: 6
           LC_ALL: en_US.UTF-8
           LANG: en_US.UTF-8
         run: fastlane ios beta
