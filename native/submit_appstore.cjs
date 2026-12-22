@@ -90,15 +90,15 @@ async function waitForBuild(appId, version, buildNum) {
     'filter[version]': buildNum,
     include: 'preReleaseVersion',
   });
-  for (let attempt = 1; attempt <= 40; attempt++) {
+  for (let attempt = 1; attempt <= 80; attempt++) {
     const res = await asc('GET', `/v1/builds?${qs.toString()}`);
     const build = res.data && res.data[0];
     if (!build) {
-      if (attempt >= 8) {
+      if (attempt >= 60) {
         throw new Error(`Build ${version} (${buildNum}) not found in App Store Connect`);
       }
-      console.log(`[${attempt}] Build ${version} (${buildNum}) not visible yet; waiting 15s...`);
-      await sleep(15000);
+      console.log(`[${attempt}] Build ${version} (${buildNum}) not visible yet; waiting 30s...`);
+      await sleep(30000);
       continue;
     }
     const state = build.attributes.processingState;
@@ -107,7 +107,7 @@ async function waitForBuild(appId, version, buildNum) {
     if (state === 'FAILED' || state === 'INVALID') {
       throw new Error(`Build ${version} (${buildNum}) failed processing: ${state}`);
     }
-    await sleep(15000);
+    await sleep(30000);
   }
   throw new Error(`Timed out waiting for build ${version} (${buildNum}) to reach VALID state`);
 }
