@@ -26,6 +26,10 @@ on:
         options:
           - AFTER_APPROVAL
           - MANUAL
+      cancel_pending:
+        description: "Cancel any existing WAITING_FOR_REVIEW submission before replacing it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,4 +54,5 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build }}
           WHATS_NEW: ${{ inputs.whats_new }}
           RELEASE_TYPE: ${{ inputs.release_type }}
+          CANCEL_PENDING: ${{ inputs.cancel_pending }}
         run: node native/submit_appstore.cjs

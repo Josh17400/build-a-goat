@@ -21,6 +21,7 @@ const VERSION = (process.env.APP_VERSION || '').trim();
 const BUILD_NUMBER = (process.env.BUILD_NUMBER || '').trim();
 const WHATS_NEW = (process.env.WHATS_NEW || '').trim();
 const RELEASE_TYPE = (process.env.RELEASE_TYPE || 'AFTER_APPROVAL').trim();
+const CANCEL_PENDING = String(process.env.CANCEL_PENDING || '').toLowerCase() === 'true';
 
 function b64url(buf) {
   return Buffer.from(buf).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -132,6 +133,50 @@ async function main() {
     });
   }
 
+  // 2b. Optionally cancel an existing WAITING_FOR_REVIEW submission so we can replace it
+  const extraItemsToCarry = [];
+  if (CANCEL_PENDING) {
+    const pendingSubs = await asc(
+      'GET',
+      `/v1/apps/${app.id}/reviewSubmissions?filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW`
+    );
+    for (const oldSub of pendingSubs.data || []) {
+      console.log(`Found WAITING_FOR_REVIEW submission id=${oldSub.id}; inspecting items before canceling...`);
+      try {
+        const oldItems = await asc('GET', `/v1/reviewSubmissions/${oldSub.id}/items`);
+        for (const it of oldItems.data || []) {
+          const rels = it.relationships || {};
+          for (const rk of Object.keys(rels)) {
+            if (rk === 'reviewSubmission' || rk === 'appStoreVersion') continue;
+            const d = rels[rk] && rels[rk].data;
+            if (d && d.id && d.type) extraItemsToCarry.push({ relKey: rk, data: { type: d.type, id: d.id } });
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read items from old submission:', e.message);
+      }
+      console.log(`Canceling reviewSubmission id=${oldSub.id}...`);
+      await asc('PATCH', `/v1/reviewSubmissions/${oldSub.id}`, {
+        data: { type: 'reviewSubmissions', id: oldSub.id, attributes: { canceled: true } },
+      });
+    }
+    if ((pendingSubs.data || []).length) {
+      // Wait for App Store Connect to flip the version back to an editable state
+      for (let w = 1; w <= 12; w++) {
+        await sleep(5000);
+        const check = await asc(
+          'GET',
+          `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,INVALID_BINARY`
+        );
+        if (check.data && check.data.length) {
+          console.log(`Editable version ready after ${w * 5}s: ${check.data[0].attributes.versionString} (${check.data[0].attributes.appStoreState})`);
+          break;
+        }
+        console.log(`[${w}] Waiting for canceled version to become editable...`);
+      }
+    }
+  }
+
   // 3. Find editable iOS App Store Version or create a new one
   const editableStates = 'PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,INVALID_BINARY';
   const versions = await asc(
@@ -226,6 +271,23 @@ async function main() {
         },
       },
     });
+  }
+
+  for (const extra of extraItemsToCarry) {
+    try {
+      console.log(`Carrying forward ${extra.relKey} (${extra.data.id}) onto reviewSubmission ${sub.id}...`);
+      await asc('POST', '/v1/reviewSubmissionItems', {
+        data: {
+          type: 'reviewSubmissionItems',
+          relationships: {
+            reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } },
+            [extra.relKey]: { data: extra.data },
+          },
+        },
+      });
+    } catch (e) {
+      console.warn(`Note: could not carry ${extra.relKey} (${extra.data.id}):`, e.message);
+    }
   }
 
   // 7. Submit to App Review

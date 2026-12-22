@@ -2930,10 +2930,12 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
 const WHATS_NEW_V='1.0.4';
 const WHATS_NEW_ITEMS=[
-  ['trophy','March Madness & College Transfer Portal','Qualify for the 6-round Big Dance and play game-by-game with live box scores (or skip anytime), plus enter the Transfer Portal between college seasons to jump to a new program.'],
-  ['ball','Interactive NABL Playoffs & Full Bracket','Play every Best-of-7 series game-by-game, Sim Series, or Skip Playoffs — with a full East & West visual bracket and career playoff totals tracked on your Profile and GOAT Plaque.'],
-  ['clock','New Ageless Trait & 60 New Events','Fight Father Time with the new Ageless trait (delays decline into your late 30s without boosting ceiling), plus 60 fresh good & bad random events with much stronger repeat protection.'],
-  ['sliders','Rebalanced Offseasons & Whole Career Sim','High-risk summer gambles now pay real jackpots above safe options, and Whole Career fast-sims straight to your career recap in one tap.']];
+  ['trophy','March Madness 64-Team Bracket & Transfer Portal','Qualify for the 64-team Big Dance across 4 regions, play game-by-game with live box scores (or skip anytime), and enter the Transfer Portal between college seasons to jump to a new program.'],
+  ['ball','Interactive NABL Playoffs & Career Playoff Stats','Play every Best-of-7 series game-by-game, Sim Series, or Skip Playoffs with a full East & West visual bracket — plus Career Playoff Totals tracked on your Profile and GOAT Plaque.'],
+  ['globe','Global, Friends & Private Leaderboards','Compete worldwide with your Apple Game Center profile, find friends by name or Friend Code, and create private leagues to battle your squad on Pro and Hall of Fame.'],
+  ['clock','New Ageless Trait & Natural Veteran Aging','No more forced retirements on high-OVR stars — Father Time ramps up naturally after 38, and the new Ageless trait delays decline into your late 30s without boosting ceiling.'],
+  ['star','60+ New Random Events & Dating Arc','Over 60 brand-new good and bad random events across HS, College, and NABL — including a funny Girlfriend / Dating arc — with much stronger anti-repeat protection.'],
+  ['sliders','Rebalanced Offseasons, GTP Store & Whole Career Sim','High-risk summer gambles now pay real jackpots above safe options, Whole Career sims straight to your recap in one tap, the GTP Store is fixed & rebalanced, and the creator steps cleanly Back / Next.']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}
