@@ -2,9 +2,10 @@
 const ROLE_F={play:{p:.94,a:1.15},shoot:{p:1.06},fin:{p:1.05,r:1.03},perD:{p:.92,s:1.2,b:1.05},int:{p:.9,r:1.15,b:1.15},all:{}};
 // the most minutes a game for each rung of a roster: starters, rotation, bench, deep bench (the league's own players get 36, 27, 16, 7)
 const ROSTER_MIN=[36,27,17,9];
-function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);const n=S.nba.length,prev=n?S.nba[n-1]:null;
+function simNBA(fast){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);const n=S.nba.length,prev=n?S.nba[n-1]:null;
   // a midseason moment can stop the season before it is played: your call shapes the year
-  if(S.midAt!==n&&!S.pend){S.midAt=n;const m=midPend(n);if(m){S.pend=m;S.lastResult=null;return;}}
+  if(S.midAt!==n&&!S.pend){S.midAt=n;const m=midPend(n);if(m){S.fastPo=!!fast;S.pend=m;S.lastResult=null;return;}}
+  const useFast=!!fast||!!S.fastPo;S.fastPo=false;
   if(n)S.age++;S.offStops=0;
   const t=S.traits,a=S.age,X=S.next||{};S.next={};const prevO=ovr(),notes=[],news=[];{const sr=S.sumRes||(S.lastResult&&!S.lastResult.n?S.lastResult:null);if(sr)notes.push((sr.ok?'✅ Summer: ':'❌ Summer: ')+sr.text);S.sumRes=null;}S.lastResult=null;for(const m of S.offLog||[])notes.push('✍️ Offseason: '+m.replace(EMO_RE,'').trim());S.offLog=[];if(S.midNote){notes.push('🏀 Midseason: '+S.midNote.replace(EMO_RE,'').trim());S.midNote=null;}
   if(n)eraShift(n,news,notes);
@@ -44,4 +45,4 @@ function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);
   let h2h=null;if(rival&&!sameTeam){const ng=CONF(rival.team)===CONF(S.team)?4:2,qh=clamp(.5+(z[S.team]-z[rival.team])*.11+(o-rival.ovr)*.004+(X.rv||0)*.08,.15,.85);h2h=[0,0];let tv=null;for(let i=0;i<ng;i++){const w=R()<qh;if(tv==null)tv=w;h2h[w?0:1]++;}if(X.rv)notes.push(`⚔️ Rivalry night: you ${tv?'won':'lost'} the TV game, and went ${h2h[0]}-${h2h[1]} against ${rival.name} this season`);}
   // the playoffs can stop for a clutch moment, so everything the rest of the season needs is kept with the run
   S.cur={bdg:bch,n,a,prevO,o,gp,mins:gp?mins:0,ppg:gp?ppg:0,rpg:gp?rpg:0,apg:gp?apg:0,spg:gp?spg:0,bpg:gp?bpg:0,fg,tp,ft,tov:gp?tov:0,wins,inj,notes,news,rv,h2h,rs0:R.get(),clutch:[]};
-  seasonPlayoffs();}
+  seasonPlayoffs(useFast);}

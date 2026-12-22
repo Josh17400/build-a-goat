@@ -18,3 +18,12 @@ function resumeRun(){const ok=loadRun();render();if(ok)scrollTo(0,0);return ok;}
 function buildAnother(){if(canSave())clearRun();R=Math.random;S=newPlayer();render();scrollTo(0,0);}
 function quitRun(){leaveRun();render();scrollTo(0,0);}
 function abandonRun(){dropRun();render();scrollTo(0,0);}
+// interactive March Madness & NABL Playoffs actions (logged for deterministic save replay)
+function mmPlay(){if(mmPlayOne()){render();scrollTo(0,0);}}
+function mmSkip(){if(mmSkipAll()){mmFinalize();startSeq();render();scrollTo(0,0);}}
+function mmDone(){if(mmFinalize()){startSeq();render();scrollTo(0,0);}}
+function poPlay(){if(poPlayOne(false)){render();scrollTo(0,0);}}
+function poSimSeries(){if(poSimCurSeries()){render();scrollTo(0,0);}}
+function poNext(){if(poAdvanceRound()){render();scrollTo(0,0);}}
+function poSkip(){if(poSkipAll()){startSeq();render();scrollTo(0,0);}}
+function poDone(){if(poFinalize()){startSeq();render();scrollTo(0,0);}}

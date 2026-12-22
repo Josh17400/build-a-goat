@@ -1,25 +1,223 @@
 // how much each MVP in a row costs a player in the next MVP vote (the vote's own luck is about 1.2 either way). It keeps adding up,
 // so even a dominant player rarely wins more than three or four straight: the real league's record is three
 const MVP_FATIGUE=2;
-// the playoffs: the real bracket with your series game by game. Game 7s and the last games of the Finals stop for your call,
-// then the bracket is replayed from the same dice with your result locked in, so nothing else changes
-function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,inj,rv,h2h}=c,prev=n?S.nba[n-1]:null;
+const PO_RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
+
+function poWinChance(oppT,home){
+  const c=S.cur,t=S.traits,z=S.L.z,o=c.o,gp=c.gp;
+  return clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+}
+function poSimNpcSeries(L,a,b){
+  const W=L.lastWins,z=L.z,hi=W[a]>=W[b]?a:b,lo=hi===a?b:a;
+  const[w]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
+  return w===4?hi:lo;
+}
+function poBuildLive(){
+  const L=S.L,W=L.lastWins,z=L.z,seeds={};
+  for(const cf of['East','West'])seeds[cf]=TEAMS.filter(t=>CONF(t)===cf).sort((a,b)=>W[b]-W[a]||z[b]-z[a]).slice(0,8);
+  const myConf=CONF(S.team),mySeed=seeds[myConf].indexOf(S.team)+1;
+  if(mySeed<=0)return null;
+  const otherConf=myConf==='East'?'West':'East';
+  // Pre-sim opposite conference so we know the Finals opponent when you get there
+  const os=seeds[otherConf];
+  let or=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
+  or=[poSimNpcSeries(L,or[0],or[1]),poSimNpcSeries(L,or[2],or[3])];
+  const otherChamp=poSimNpcSeries(L,or[0],or[1]);
+  const otherChampSeed=os.indexOf(otherChamp)+1;
+  // Build my conference's 4 first-round pairs
+  const ms=seeds[myConf];
+  const pairs=[[ms[0],ms[7]],[ms[3],ms[4]],[ms[1],ms[6]],[ms[2],ms[5]]];
+  const myPairIdx=pairs.findIndex(p=>p.includes(S.team));
+  const myPair=pairs[myPairIdx];
+  const opp=myPair[0]===S.team?myPair[1]:myPair[0];
+  // Sim the other 3 first-round series in my conference
+  const r0Winners=pairs.map((p,i)=>i===myPairIdx?S.team:poSimNpcSeries(L,p[0],p[1]));
+  const P={
+    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,
+    round:0,rounds:0,mySlot:myPairIdx,confTeams:r0Winners,
+    path:[],beatRival:-1,lostRival:-1,done:false,champTeam:null,
+    totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
+    series:null
+  };
+  poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  S.poLive=P;
+  return P;
+}
+function poSetupSeries(P,opp,oppSeed){
+  const L=S.L,W=L.lastWins,rival=S.rival&&!S.rival.retired?S.rival:null;
+  const vsR=!!(rival&&rival.team!==S.team&&opp===rival.team);
+  const home=W[S.team]>=W[opp];
+  P.series={opp,oppSeed,home,vsR,q:poWinChance(opp,home),w:0,l:0,done:false,won:false,games:[],tags:[]};
+}
+function poBoxScore(won,clRec){
+  const c=S.cur,sr=S.poLive.series,rd=S.poLive.round,gNum=sr.w+sr.l+1;
+  const injured=/🚑/.test(c.inj||'');
+  const pace=era().pace||1;
+  const close=clRec?true:R()<.32;
+  const ot=clRec?(/overtime|OT/i.test(clRec.text)):(close&&R()<.18);
+  const margin=clRec?ri(1,4):ot?ri(1,6):close?ri(1,6):ri(7,22);
+  const base=Math.round(clamp((104+gauss()*8)*pace,84,136));
+  const myScore=won?base+(ot?8:0):Math.max(76,base-margin+(ot?8:0));
+  const oppScore=won?Math.max(74,myScore-margin):myScore+margin;
+  let pts=0,reb=0,ast=0,stl=0,blk=0;
+  if(!injured&&c.mins>0){
+    const boost=(won?.07:-.05)+(rd===3?.06:0)+(clRec&&won?.12:0)+(S.traits.clutch-3)*.02;
+    pts=Math.max(0,Math.round(c.ppg*(1+boost+gauss()*.22)));
+    reb=Math.max(0,Math.round(c.rpg*(1+gauss()*.26)));
+    ast=Math.max(0,Math.round(c.apg*(1+gauss()*.28)));
+    stl=Math.max(0,Math.round(c.spg*(1+gauss()*.45)));
+    blk=Math.max(0,Math.round(c.bpg*(1+gauss()*.45)));
+  }
+  let note='';
+  if(clRec){
+    note=clRec.text;
+  }else if(injured){
+    note=won?`Your teammates pull out Game ${gNum} while you recover on the bench.`:`Short-handed without you, the ${tShort(sr.opp)} take Game ${gNum}.`;
+  }else if(won){
+    if(pts>=40)note=`Playoff eruption! You drop ${pts} pts to carry the ${tShort(S.team)} in Game ${gNum}!`;
+    else if(pts>=10&&reb>=10&&ast>=10)note=`Playoff triple-double (${pts}/${reb}/${ast}) in a huge Game ${gNum} win!`;
+    else if(ot)note=`Overtime thriller! ${pts} pts, ${reb} reb, ${ast} ast to steal Game ${gNum}.`;
+    else if(pts>=30)note=`Big-time playoff performance: ${pts} pts, ${reb} reb, ${ast} ast.`;
+    else note=`${tShort(S.team)} take Game ${gNum} (${myScore}-${oppScore}).`;
+  }else{
+    if(ot)note=`Tough overtime loss in Game ${gNum} despite your ${pts} pts.`;
+    else if(pts>=35)note=`You pour in ${pts} pts, but the ${tShort(sr.opp)} take Game ${gNum}.`;
+    else note=`${tShort(sr.opp)} take Game ${gNum} (${oppScore}-${myScore}).`;
+  }
+  return{g:gNum,won,myScore,oppScore,ot,pts,reb,ast,stl,blk,note,clutch:!!clRec,injured};
+}
+function poFinishGame(won,clRec){
+  const P=S.poLive;if(!P||!P.series||P.series.done)return false;
+  const sr=P.series,c=S.cur;
+  const row=poBoxScore(won,clRec);
+  if(won)sr.w++;else sr.l++;
+  if(clRec)sr.tags.push(clRec.won?(clRec.shot?` · 🎯 your game-winner in Game ${row.g}`:` · 🛡️ your stop won Game ${row.g}`):` · 💔 lost Game ${row.g} on the final play`);
+  sr.games.push(row);
+  if(!row.injured&&c.mins>0){
+    P.totals.gp++;P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
+  }
+  if(sr.w===4||sr.l===4){
+    sr.done=true;sr.won=sr.w===4;
+    const rival=S.rival&&!S.rival.retired?S.rival:null;
+    P.path.push(`${PO_RN[P.round]}: ${sr.won?'beat':'lost to'} ${sr.vsR&&rival?`${rival.name} and the ${sr.opp}`:`the ${sr.opp}`} ${sr.w}-${sr.l}${sr.tags.join('')}`);
+    if(sr.won){
+      P.rounds=P.round+1;
+      if(sr.vsR)P.beatRival=P.round;
+      if(P.round===3){P.done=true;P.champTeam=S.team;}
+    }else{
+      if(sr.vsR)P.lostRival=P.round;
+      P.done=true;
+      // Finish simulating the remaining bracket without you to determine the NBA Champion
+      const L=S.L;
+      let winner=sr.opp;
+      if(P.round===0){
+        const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
+        const sf=[poSimNpcSeries(L,t[0],t[1]),poSimNpcSeries(L,t[2],t[3])];
+        const cf=poSimNpcSeries(L,sf[0],sf[1]);
+        winner=poSimNpcSeries(L,cf,P.otherChamp);
+      }else if(P.round===1){
+        const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
+        const cf=poSimNpcSeries(L,t[0],t[1]);
+        winner=poSimNpcSeries(L,cf,P.otherChamp);
+      }else if(P.round===2){
+        winner=poSimNpcSeries(L,sr.opp,P.otherChamp);
+      }
+      P.champTeam=winner;
+    }
+  }
+  return true;
+}
+function poPlayOne(skipClutch){
+  const P=S.poLive;if(!P||P.done||!P.series||P.series.done)return false;
+  const sr=P.series,c=S.cur;
+  if(!skipClutch&&((sr.w===3&&sr.l===3)||(P.round===3&&sr.w+sr.l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(P.round===3||R()<.55)){
+    const k=(c.clutch||[]).length;
+    S.pend=clutchPend({k,rd:P.round,opp:sr.opp,w:sr.w,l:sr.l,q:sr.q,vsR:sr.vsR,live:true});
+    return true;
+  }
+  return poFinishGame(R()<sr.q,null);
+}
+function poAdvanceRound(){
+  const P=S.poLive;if(!P||P.done||!P.series||!P.series.done||!P.series.won)return false;
+  const L=S.L,ms=P.seeds[P.myConf];
+  P.round++;
+  if(P.round===1){
+    // Semifinals: pair [0,1] and [2,3]
+    const otherHalf=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
+    const opp=P.mySlot===0?P.confTeams[1]:P.mySlot===1?P.confTeams[0]:P.mySlot===2?P.confTeams[3]:P.confTeams[2];
+    P.mySlot=P.mySlot<2?0:1;
+    P.confTeams=P.mySlot===0?[S.team,otherHalf]:[otherHalf,S.team];
+    poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  }else if(P.round===2){
+    const opp=P.mySlot===0?P.confTeams[1]:P.confTeams[0];
+    poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  }else if(P.round===3){
+    poSetupSeries(P,P.otherChamp,P.otherChampSeed);
+  }
+  return true;
+}
+function poSimCurSeries(){
+  const P=S.poLive;if(!P||P.done||!P.series)return false;
+  let g=0;
+  while(!P.done&&!P.series.done&&!S.pend&&g++<10)poPlayOne(false);
+  return true;
+}
+function poSkipAll(){
+  const P=S.poLive;if(!P)return false;
+  let g=0;
+  while(!P.done&&g++<40){
+    if(P.series&&P.series.done&&P.series.won)poAdvanceRound();
+    else poPlayOne(true);
+  }
+  poFinalize();
+  return true;
+}
+function poFinalize(){
+  const P=S.poLive;if(!P)return false;
+  if(!P.done)return poSkipAll();
+  const c=S.cur,notes=c.notes.slice();
+  const rival=S.rival&&!S.rival.retired?S.rival:null;
+  if(P.lostRival>=0&&rival)notes.push(`😤 ${rival.name} ends your season`);
+  const br={seeds:P.seeds,champ:P.champTeam};
+  const poTotals=P.totals&&P.totals.gp?P.totals:null;
+  S.poLive=null;
+  finalizeSeason(br,P.rounds,P.path,P.beatRival,P.lostRival,notes,poTotals);
+  return true;
+}
+
+// the playoffs: interactive game-by-game in normal play (with Sim Series & Skip Playoffs),
+// or fast-simmed when using Next Decision / Whole Career / bulk autosim
+function seasonPlayoffs(fast){
+  const c=S.cur,L=S.L;if(!c)return;
+  const isFast=!!fast||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF);
+  if(!isFast&&!S.poLive&&!(c.clutch&&c.clutch.length)){
+    const live=poBuildLive();
+    if(live)return; // paused on interactive NABL Playoffs Hub!
+  }
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
-  let po='Missed playoffs',rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[],RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
+  let rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[];
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
-    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+    const q=poWinChance(oppT,home);
     let w=0,l=0;const tags=[];
     while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
         if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
       else if(R()<q)w++;else l++;}
-    path.push(`${RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
+    path.push(`${PO_RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
     if(w<4){if(vsR){lostRival=rd;notes.push(`😤 ${rival.name} ends your season`);}return false;}if(vsR)beatRival=rd;rounds=rd+1;return true;}};
   if(c.rs0!=null&&R.set)R.set(c.rs0);
   let br;try{br=lgBracket(L,mySeries);}catch(e){if(!e||!e.pause)throw e;S.pend=clutchPend(e.ctx);return;}
-  S.cur=null;const champ=br.champ===S.team;if(rounds>=0)po=['Lost 1st Round','Lost 2nd Round','Lost Conf Finals','Lost NBA Finals','🏆 NBA CHAMPION'][rounds];
+  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,null);
+}
+
+function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
+  const c=S.cur,t=S.traits,L=S.L,{n,a,prevO,o,gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,inj,rv,h2h}=c,prev=n?S.nba[n-1]:null;
+  const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team;
+  let po='Missed playoffs';
+  S.cur=null;S.poLive=null;const champ=br.champ===S.team;if(rounds>=0)po=['Lost 1st Round','Lost 2nd Round','Lost Conf Finals','Lost NBA Finals','🏆 NBA CHAMPION'][rounds];
   for(const p of roster(L,br.champ))p.rings++;
   if(rival&&!sameTeam&&br.champ===rival.team)notes.push(`💍 ${rival.name} and the ${rival.team} win the title`);else if(!champ)notes.push(`🏆 The ${br.champ} win the title`);
-  if(beatRival>=0)notes.push(`⚔️ You knocked ${rival.name} out in the ${RN[beatRival]}. Changing of the guard`);
+  if(beatRival>=0)notes.push(`⚔️ You knocked ${rival.name} out in the ${PO_RN[beatRival]}. Changing of the guard`);
+  if(poTotals&&poTotals.gp)notes.push(`🔥 Playoff averages (${poTotals.gp} G): ${f1(poTotals.pts/poTotals.gp)} PPG · ${f1(poTotals.reb/poTotals.gp)} RPG · ${f1(poTotals.ast/poTotals.gp)} APG`);
   const gwN=c.clutch.filter(x=>x.won&&x.shot).length,fN=c.clutch.filter(x=>x.won&&x.shot&&x.fin).length;if(gwN){S.gw=(S.gw||0)+gwN;S.fgw=(S.fgw||0)+fN;S.hype+=4*gwN;}
   // awards: voted against every real player in the league
   const C=active(L).filter(p=>p.gp>0).map(p=>({p,name:p.name,team:p.team,ovr:p.ovr,gp:p.gp,mins:p.mins??28,ppg:p.ppg,rpg:p.rpg,apg:p.apg,spg:p.spg,bpg:p.bpg,tov:p.tov,fg:p.fg,wins:p.wins,star:p.star,d:p.d,dw:(p.aw&&p.aw.DPOY)||0,rook:p.yrs===0}));
@@ -89,7 +287,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   const gTxt=[gPa?`+${gPa} pt${gPa===1?'':'s'}`:'',gG?`+${gG} GTP`:''].filter(Boolean).join(', ');
   if(gres.length)notes.push(`🎯 Season goals: ${gres.filter(g=>g.ok).length} of ${gres.length}${gTxt?` (${gTxt})`:''}`);
   if(bp>0){S.bank+=bp;notes.push(`💰 +${bp} bonus pts to spend (${[...bpParts.map(q=>q[0]),...(gP?['goals']:[])].join(', ')}${ageF<1?`; age ${a}: ${Math.round(ageF*100)}% as you get older`:''})`);}
-  S.nba.push({asRank,dpRank,dpWin,bdg:c.bdg||[],gtp,yr:n+1,age:a,team:S.team,bench:S.bench===1,ovrIn:Math.round(dsp(prevO)),gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,po,aw,inj,ovr:Math.round(o),mvpRank,scRank,path,notes,rv,best,goals:gres,h2h,news:c.news,clutch:c.clutch});
+  S.nba.push({asRank,dpRank,dpWin,bdg:c.bdg||[],gtp,yr:n+1,age:a,team:S.team,bench:S.bench===1,ovrIn:Math.round(dsp(prevO)),gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,po,aw,inj,ovr:Math.round(o),mvpRank,scRank,path,notes,rv,best,goals:gres,h2h,news:c.news,clutch:c.clutch,poStats:poTotals});
   // history: milestones, the all-time lists, the GOAT debate, your rival and your protégé
   const c1=career(),hist=[];
   for(const m of[10000,20000,30000,40000])if(c0.pts<m&&c1.pts>=m)hist.push(`🎉 You pass ${m.toLocaleString()} career points`);
@@ -121,4 +319,5 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   if(S.faAt==null)S.faAt=S.pick<=30?4:S.pick<=60?2:1;if(sea===S.faAt){const nx=sea+(a>=33?1:a>=30?2:a>=27?3:ri(3,5));S.faLen=nx-sea;S.queue.push({fa:1});S.faAt=nx;}if(S.evoPend)S.queue.push({evo:1});if(oo>=64&&a>=23&&S.nba[sea-1].wins<41&&sea!==S.faAt&&(S.faAt||0)>sea&&!S.farewell&&sea-(S.talkAt??-9)>=3&&!S.queue.some(q=>q.fa)&&R()<.45){S.queue.push({talk:1});S.talkAt=sea;}S.queue.push({sum:1});
   if(R()<.35)S.queue.push({lazy:1});
   makeGoals();
-  S.pend=nextQ();}
+  S.pend=nextQ();
+}

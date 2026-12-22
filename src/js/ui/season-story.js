@@ -23,7 +23,7 @@ const SEQ={
   spend:{title:'Spend Your Points',html(st,ls){return playerCard(true,1);}},
 };
 function seqPiece(k){const st=S.stage==='offers'?'hs':S.stage==='end'?'nba':S.stage,ls=st==='nba'?S.nba[S.nba.length-1]:null,p=SEQ[k],h=p?p.html(st,ls):'';return h==null?'':h;}
-function startSeq(){const st=S.stage;UI().open=null;if(!['hs','offers','college','nba','end'].includes(st)||(st==='end'&&!S.nba.length)||(S.pend&&['clutch','mid'].includes(S.pend.kind)))return;const nb=st==='nba'||st==='end',l=nb?S.nba[S.nba.length-1]:null,k=[];
+function startSeq(){const st=S.stage;UI().open=null;if(!['hs','offers','college','nba','end'].includes(st)||(st==='end'&&!S.nba.length)||(S.pend&&['clutch','mid'].includes(S.pend.kind))||S.mm||S.poLive)return;const nb=st==='nba'||st==='end',l=nb?S.nba[S.nba.length-1]:null,k=[];
   if(l&&l.clutch&&l.clutch.length)k.push('clutch');k.push('season');k.push('badges');if(st==='college')k.push('draft');if(l&&l.goals&&l.goals.length)k.push('goals');if(l&&l.hist&&l.hist.length)k.push('history');
   if(!nb)k.push('class');if(S.summerPend&&st!=='end')k.push('summer');if(st==='nba'&&S.pend)k.push('decision');if(st==='nba')k.push('league');if(S.bank>0&&st!=='end')k.push('spend');if(st==='end'&&S.endWhy)k.push('ending');
   UI().seq={st,i:0,k:k.filter(x=>seqPiece(x))};}

@@ -374,8 +374,8 @@ const PLAY = `;globalThis.__play=function(stop){
   for(let i=0;i<4000&&S.stage!=='end';i++){if(stop&&stop())return true;const st=S.stage;if(UI().seq)UI().seq=null;
     if(st==='build'){const T=TRAITS.map(t=>t[0]);while(S.picked.length<2)toggleTrait(T[S.picked.length]);startCareer();}
     else if(st==='hs'){if(S.summerPend)chooseSummer(0);else{spendAll();simHS();}}else if(st==='offers')chooseSchool(0);
-    else if(st==='college'){if(S.summerPend)chooseSummer(0);else if(!S.col.length||S.colNext)simCol();else declare();}else if(st==='draft')startNBA();
-    else if(st==='nba'){if(S.pend){const p=S.pend;choose(p.kind==='clutch'?p.best||0:0);}else{spendAll();simNBA();}}}
+    else if(st==='college'){if(S.mm){S.mm.done?mmDone():mmSkip();}else if(S.summerPend)chooseSummer(0);else if(!S.col.length||S.colNext)simCol();else declare();}else if(st==='draft')startNBA();
+    else if(st==='nba'){if(S.pend){const p=S.pend;choose(p.kind==='clutch'?p.best||0:0);}else if(S.poLive){S.poLive.done?poDone():poSkip();}else{spendAll();simNBA();}}}
   UI().seq=null;render();return S.stage==='end';};`;
 const CAREER_EXPORTS = RUN_EXPORTS.replace(/};$/, '') + ',resumeRun,buildAnother,liveRun,continueCard,doubleRewards,rewardCard,render,act,playSeason,seqSkip,esc,settleTx,syncPurchases,shopBuy,shopRestore,shopCard,SHOP_PACKS,SHOP_STARTER,starterOwned,askTrade,get chooseSummer(){return chooseSummer},get simHS(){return simHS},play:s=>globalThis.__play(s)};';
 // opts.clock = {t} is the page clock (performance.now), which starts again near zero every time the app is launched
@@ -739,6 +739,61 @@ test('returning players see the one-time What\'s New 1.0.3 screen once, while br
   // Next launch does not show it again
   win = runGame(gameScript(HTML), EXPORTS, page([], { storage: dev }));
   eq(!!win.__g.UI().whatsNew, false, 'not shown a second time');
+});
+
+test('college March Madness: play game-by-game, skip option, box scores, and save/resume mid-tournament', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',simCol,mmPlay,mmSkip,mmDone,mmHTML,resumeRun,writeSnap};', page([], { storage: dev }));
+  const g = win.__g;
+  // Advance to college freshman year and set up a tournament-qualifying Blue Blood team
+  g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
+  const s = g.getS();
+  s.tier = 'blue'; s.teamStr = 92; s.banned = false; s.hurt = 0;
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 88;
+  g.writeSnap();
+  g.simCol();
+  ok(s.mm && s.mm.seed >= 1 && s.mm.seed <= 16, 'March Madness started with seed #' + (s.mm && s.mm.seed));
+  const html0 = g.mmHTML();
+  ok(html0.includes('Play Round of 64') && html0.includes('Skip the Big Dance'), 'shows game-by-game play and skip buttons');
+  g.mmPlay();
+  eq(s.mm.games.length, 1, 'played 1 game in the Big Dance');
+  const g0 = s.mm.games[0];
+  ok(g0.myScore > 0 && g0.oppScore > 0 && g0.pts >= 2, 'game box score & final score generated');
+  // Test save & resume mid-tournament on a fresh launch (replays simCol + mmPlay deterministically)
+  const win2 = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',mmPlay,mmSkip,mmDone,mmHTML,resumeRun};', page([], { storage: dev }));
+  const g2 = win2.__g;
+  g2.resumeRun();
+  ok(g2.getS().mm && g2.getS().mm.games.length === 1, 'resumed mid-tournament with Game 1 intact');
+  eq(g2.getS().mm.games[0].myScore, g0.myScore, 'resumed Game 1 score matches deterministically');
+  eq(g2.getS().mm.games[0].pts, g0.pts, 'resumed Game 1 player points match deterministically');
+  if (!g2.getS().mm.done) g2.mmSkip();
+  else g2.mmDone();
+  eq(g2.getS().mm, null, 'tournament finalized and cleared');
+  eq(g2.getS().col.length, 1, 'college season recorded with March Madness results');
+  ok(g2.getS().col[0].mm && g2.getS().col[0].mm.games.length >= 1, 'college season stores March Madness log');
+});
+
+test('interactive NABL playoffs: game-by-game sim, Sim Series, Skip Playoffs, and playoff averages', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',poPlay,poSimSeries,poNext,poSkip,poDone,poHTML,simNBA};', page([], { storage: dev }));
+  const g = win.__g;
+  // Advance to NBA with a stacked player so the team makes the playoffs
+  g.play(() => g.getS().stage === 'nba');
+  const s = g.getS();
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 92;
+  // Boost teammates so the team is guaranteed Top 8 in its conference
+  for (const p of s.L.P) if (p.team === s.team) p.ovr = Math.max(p.ovr, 86);
+  g.simNBA(false);
+  ok(s.poLive && s.poLive.series, 'making the playoffs opens interactive NABL Playoffs Hub');
+  const h0 = g.poHTML();
+  ok(h0.includes('Sim Game 1') && h0.includes('Sim Series') && h0.includes('Skip Playoffs'), 'shows game-by-game, Sim Series, and Skip Playoffs buttons');
+  g.poPlay();
+  eq(s.poLive.series.w + s.poLive.series.l, 1, 'Game 1 simulated');
+  eq(s.poLive.series.games.length, 1, 'Game 1 box score recorded');
+  g.poSkip();
+  eq(g.getS().poLive, null, 'Skip Playoffs finishes postseason cleanly');
+  eq(g.getS().nba.length, 1, 'NBA season finalized after playoffs');
+  ok(g.getS().nba[0].path.length >= 1, 'playoff series path recorded on season card');
 });
 
 (async () => {

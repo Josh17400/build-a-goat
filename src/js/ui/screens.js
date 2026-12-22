@@ -19,6 +19,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     <div class="sub">${n>=5?'Every program in the country wants you. Take your pick.':n===4?'Plenty of big-time options.':n===3?'A few solid options.':'Slim pickings. Make the most of it.'}</div>
     ${S.offers.map((o,i)=>`<button class="opt" onclick="chooseSchool(${i})"><div class="grow"><div class="t">${o.name}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
     <div class="note">Stars come from skill (OVR) plus hype from big games, camps, mixtapes and Star Power.</div></div>${seasonList(S.hs)}`;}
+  else if(st==='college'&&S.mm)h=mmHTML();
   else if(st==='college'){const y=S.col.length;let dk='';h=`${hdr(S.school)}${playerCard(true)}${S.summerPend?summerCard():S.colNext?resultCard():''}${classCard()}`;
     if(S.summerPend){}
     else if(S.colNext)dk=`<button onclick="playSeason(simCol)">Play ${YR[y]} Season</button>`;
@@ -38,6 +39,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     <div style="margin-top:10px"> <span class="pill">Scout grade ${grade(S.scoutAtDraft)}</span>  <span class="pill">True ceiling ???</span> <span class="pill">Age ${S.age}</span></div></div>
     <div class="card reveal" style="animation-delay:${d0+.7}s"><div class="ev">⚔️ <span>Also in this class: <b>${S.rival.name}</b>, taken by the ${S.rival.team}. The media is already calling him your rival.</span></div></div>`+dock(`<button onclick="startNBA()">Start NBA Career</button>`);}
   else if(st==='nba'&&S.pend&&S.pend.kind==='clutch')h=hdr('Playoffs')+clutchHTML();
+  else if(st==='nba'&&S.poLive&&S.cur)h=poHTML();
   else if(st==='nba'){let dk='';const risk=!S.pend&&S.farewell===S.nba.length+1&&S.bank>=10&&ovr()>=63&&!(UI().auto&&UI().autoWhy)?`<div class="card result"><div class="ev gold">🏁 <b>This is your final season.</b></div><div class="sub">You have ${S.bank} unspent points. Spend them now: they are worth nothing after you retire.</div><button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button></div>`:!S.pend&&S.nba.length&&S.bank>0&&ovr()<63&&!(UI().auto&&UI().autoWhy)?`<div class="card result bad"><div class="ev bad">⚠️ <b>Your roster spot is at risk at ${OV()} OVR.</b></div><div class="sub">You have ${S.bank} unspent points. Spend them before the next season, or you could be cut.</div><button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button></div>`:'';h=S.pend?`${hdr('NBA Career')}${autoCard()}${resultCard()}${decisionCard()}${simmedCard()}${playerCard(true)}${legacyCard()}`:`${hdr('NBA Career')}${autoCard()}${risk}${simmedCard()}${playerCard(true)}${legacyCard()}${resultCard()}`;
     if(S.pend)dk=`<button disabled>Make your call above</button>`;else{h+=goalsCard();if(S.nba.length>=2&&!S.farewell&&(S.faAt||0)>S.nba.length&&S.lastFa!==S.nba.length&&!S.nba[S.nba.length-1].aw.includes('Champion')&&(S.tradeAskAt==null||S.nba.length-S.tradeAskAt>=2))h+=`<div class="card"><div class="row" style="gap:10px;flex-wrap:nowrap"><div class="grow sub" style="margin:0">Not happy with the ${esc(tShort(S.team))}? You can ask out (once every two seasons).</div><button class="ghost sm" onclick="askTrade();render();scrollTo(0,0)">📞 Request a trade</button></div></div>`;dk=`<button onclick="UI().auto=0;UI().autoWhy=null;playSeason(simNBA)">Sim Season ${S.nba.length+1}</button><div class="two"><button class="ghost" onclick="simAll()">Next Decision ⏩</button><button class="ghost" onclick="wholeCareer()">Whole Career ⏭</button></div>`;}
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
@@ -51,7 +53,7 @@ document.addEventListener('focusin',e=>{if(isField(e))document.body.classList.ad
 document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.classList.remove('kb');setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);document.body.style.minHeight='100.1vh';requestAnimationFrame(()=>document.body.style.minHeight='');},60);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
 const BIG=['clutch','fa','retire','farewell','trade'];
-function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else simNBA();}render();scrollTo(0,0);}
+function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
 // the Whole Career button: every season plays with its story windows, it stops at every decision (you always make your own calls),
 // then carries on by itself to the career recap. (simEnd stays the silent version the test tools use)
 function wholeCareer(){const u=UI();u.goOn=u.auto&&['cut','points'].includes(u.autoWhy)?1:0;u.auto=1;autoStep();}
@@ -60,13 +62,13 @@ function autoStep(){const u=UI();u.autoWhy=null;
     if(!u.goOn&&S.nba.length>=1&&ovr()<63&&S.bank>0){u.autoWhy='cut';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.farewell===S.nba.length+1&&S.bank>=10){u.autoWhy='points';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.bank>=60&&OV()<99&&S.nba.length-(u.ptsPauseAt??-9)>=3){u.ptsPauseAt=S.nba.length;u.autoWhy='points';render();scrollTo(0,0);return;}
-    u.goOn=0;playSeason(simNBA);return;}
+    u.goOn=0;playSeason(()=>simNBA(true));return;}
   if(S.stage!=='nba')u.auto=0;render();scrollTo(0,0);}
 function autoCard(){const u=UI();if(!u.auto||!['cut','points'].includes(u.autoWhy))return'';if(u.autoWhy==='points'&&S.bank<10)return`<div class="card flash"><div class="ev good">✅ Points spent. Tap Whole Career ⏭ to keep going.</div></div>`;
   return`<div class="card flash"><div class="ev gold">⏸ Career sim paused: ${u.autoWhy==='cut'?`your roster spot is at risk at ${OV()} OVR. Spend your ${S.bank} points to raise it`:`you have ${S.bank} bonus points to spend`}. Then tap Whole Career ⏭ to keep going.</div>${u.autoWhy==='cut'?`<button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button>`:''}</div>`;}
 function simmedCard(){const q=UI().simmed;if(!q||S.stage!=='nba')return'';const rows=S.nba.slice(q[0],q[1]);if(!rows.length)return'';
   return`<div class="card"><div class="sh">⏩ <span class="grow">While you simmed</span><b class="muted">${rows.length} season${rows.length>1?'s':''}</b></div>${rows.map(s=>`<div class="ev"><span><b>Season ${s.yr}</b> · ${esc(tShort(s.team))} ${s.wins}-${82-s.wins} · ${f1(s.ppg)} / ${f1(s.rpg)} / ${f1(s.apg)} · ${s.po||'Missed playoffs'}${s.ovrIn!=null&&s.ovr?` · OVR ${s.ovrIn} to ${Math.round(dsp(s.ovr))}`:''}${s.aw.length?` · <span class="gold">${s.aw.join(', ')}</span>`:''}</span></div>`).join('')}<div class="note">Full season cards are in your profile timeline.</div></div>`;}
-function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA();if(bigS(S.nba[S.nba.length-1]))break;}
+function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA(true);if(bigS(S.nba[S.nba.length-1]))break;}
   // a title or MVP season, or the last season of a career, always gets its story
   if(S.nba.length>n0&&(bigS(S.nba[S.nba.length-1])||S.stage==='end')&&!(S.pend&&['clutch','mid'].includes(S.pend.kind)))startSeq();else if(S.nba.length>n0)UI().simmed=[n0,S.nba.length];render();scrollTo(0,0);}
 function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g=x=>k[x]||0;

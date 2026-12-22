@@ -13,10 +13,10 @@ if(globalThis.__witnessApi){document.documentElement.classList.add('wt');const W
     const order=['build','hs','offers','college','draft','nba','decision','end'],at=order.indexOf(scene||'build');if(at<=0)return;
     S.name='Test Prospect';applyArch(2);for(const k of SUBKEYS)S.attrs[k]=Math.min(90,S.attrs[k]+14);S.picked=['work','dur'];startCareer();S.bank=Math.max(0,S.bank);const sp=()=>{if(S.bank>0)smartSpend();};if(at===1){simHS();UI().seq=null;render();return;}
     for(let i=0;i<4;i++){simHS();sp();}if(at===2){UI().seq=null;render();return;}
-    chooseSchool(0);simCol();sp();if(at===3){UI().seq=null;render();return;}
+    chooseSchool(0);simCol();if(S.mm){mmSkipAll();mmFinalize();}sp();if(at===3){UI().seq=null;render();return;}
     declare();if(at===4){UI().seq=null;render();return;}
-    S.stage='nba';let g=0;while(g++<6){if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-1:0);else{sp();simNBA();}}
-    if(at===6){while(!S.pend&&S.stage==='nba'&&g++<30)simNBA();UI().seq=null;render();return;}
+    S.stage='nba';let g=0;while(g++<6){if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-1:0);else{sp();simNBA(true);}}
+    if(at===6){while(!S.pend&&S.stage==='nba'&&g++<30)simNBA(true);UI().seq=null;render();return;}
     if(at===5){if(S.pend)choose(0);UI().seq=null;render();return;}
     simEnd();UI().seq=null;render();},
   snapshot:()=>({ui:uiList(),stage:S.stage,name:S.name,pos:S.pos,ovr:OV(),bank:S.bank,age:S.age,hype:Math.round(S.hype),pick:S.pick??null,

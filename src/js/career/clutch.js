@@ -36,6 +36,9 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
       const baseNo=sit==='tie'&&!def?no.replace(/\s*(Season over|Ballgame)\.?\s*$/,''):no;
       const res=hit?ok:otWin?baseNo+' It goes to overtime, and you take over in OT to win it!':sit==='tie'&&!def?baseNo+' It goes to overtime, and they pull away.':no;
       (S.clLines=S.clLines||[]).push(hit?okL:noL);if(S.clLines.length>200)S.clLines.shift();
-      c.clutch.push({won,shot:hit&&!def,fin,label:l,text:res,title});S.lastResult={ok:won,text:res,n:1,cl:1};seasonPlayoffs();return `${title}: ${won?'you came through':'it slipped away'}`;}};});
+      const clRec={won,shot:hit&&!def,fin,label:l,text:res,title};
+      c.clutch.push(clRec);S.lastResult={ok:won,text:res,n:1,cl:1};
+      if(x.live&&S.poLive)poFinishGame(won,clRec);else seasonPlayoffs(true);
+      return `${title}: ${won?'you came through':'it slipped away'}`;}};});
   return{kind:'clutch',title,text,ctx:{me,them,my:tShort(S.team),op:tShort(x.opp),secs,sit,fin,g},opts,best};}
 

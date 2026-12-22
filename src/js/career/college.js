@@ -15,10 +15,13 @@ function simCol(){syncPos();S.clsStart=clsSnap();S.colNext=false;S.lastResult=nu
   const wins=clamp(Math.round(17+(S.teamStr-60)*.25+(o-60)*.35+gauss()*4),6,34),losses=35-wins;
   const acc=[];const aa=o+S.hype*.12+gauss()*2+(S.tier==='mid'?-3:0);
   if(!S.hurt&&aa>=80)acc.push('🏅 National Player of the Year');if(!S.hurt&&aa>=74)acc.push('🎖️ All-American');
-  let mm=S.banned?'🚫 Postseason ban':'Missed the tournament';if(!S.banned&&(wins>=23||(S.tier!=='mid'&&wins>=20))){const rd=['First Round','Round of 32','Sweet 16','Elite 8','Final Four','Title Game'];let r=0;
-    while(r<6&&R()<clamp(.45+(S.teamStr-60)*.012+(o-65)*.015+(wins-24)*.025+(S.traits.clutch-3)*.03-r*.04,.06,.9))r++;
-    mm=r===6?'🏆 NATIONAL CHAMPIONS':`Lost in the ${rd[r]}`;if(r===6){if(!S.hurt){S.hype+=8;acc.push('🏆 National Champion');if(!S.badges.includes('Big Shot Maker')){S.badges.push('Big Shot Maker');S.traits.clutch=Math.min(5,S.traits.clutch+2);up('cons',6);up('iq',3);acc.push('🎯 You earn the BIG SHOT MAKER badge: +2 Clutch, +6 Consistency, +3 IQ. You thrive under pressure for life.');}}}else if(r>=4&&!S.hurt)S.hype+=4;}
-  {const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0)+(acc.includes('🏆 National Champion')?4:0),'College');if(cg>0)acc.push(`🪙 +${cg} GTP`);}
+  // Qualified for the Big Dance: pause for interactive March Madness (or Skip Big Dance)
+  if(!S.banned&&(wins>=23||(S.tier!=='mid'&&wins>=20))){
+    mmStart({y,o,bch,ev,acc,wins,losses,ppg,rpg,apg,spg,bpg,hurt:!!S.hurt});
+    return;
+  }
+  const mm=S.banned?'🚫 Postseason ban':'Missed the tournament';
+  {const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0),'College');if(cg>0)acc.push(`🪙 +${cg} GTP`);}
   S.hype=Math.max(0,S.hype);const hm=S.hurt?.6:1,hurtTxt=S.hurt?` · ${ri(3,8)} games (injured)`:'';S.hurt=0;
   S.banned=false;S.col.push({bdg:bch,st:{ppg:ppg*hm,rpg:rpg*hm,apg:apg*hm,spg:spg*hm,bpg:bpg*hm},title:`${YR[y]} at ${S.school} · age ${S.age}`,line:`${f1(ppg*hm)} PPG · ${f1(rpg*hm)} RPG · ${f1(apg*hm)} APG · ${f1(spg*hm)} SPG · ${f1(bpg*hm)} BPG · ${wins}-${losses} · ${mm}${hurtTxt}`,ev,acc,proj:projRange()});
   const maxY=S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;}

@@ -377,6 +377,19 @@ html.adb.adsim #adStrip{display:grid;place-items:center;color:#8a7d70;font-size:
 .lbscore b{font-family:var(--fd);font-size:1.65rem;line-height:1;color:var(--gold)}
 .lbscore small{font-size:.64rem;letter-spacing:.1em;color:var(--tx3);font-weight:800}
 .lbsep{text-align:center;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin:8px 0 4px}
+/* interactive tournaments: March Madness & NABL Playoffs */
+.tsteps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.tsteps.t4{grid-template-columns:repeat(4,1fr)}
+.tstep{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:.72rem;color:var(--tx3);display:flex;flex-direction:column;gap:2px}
+.tstep b{font-family:var(--fc);font-size:.82rem;letter-spacing:.04em}
+.tstep.won{border-color:rgba(95,214,138,.45);background:rgba(95,214,138,.1);color:var(--green)}
+.tstep.lost{border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.12);color:var(--red)}
+.tstep.cur{border-color:rgba(255,138,31,.75);background:linear-gradient(180deg,#3a2412,#241709);color:var(--gold);box-shadow:0 0 12px rgba(255,138,31,.25)}
+.popips{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.popips i{width:9px;height:9px;border-radius:50%;background:#2b2f3c;border:1px solid rgba(255,255,255,.12)}
+.popips i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,200,74,.65)}
+.glogrow{padding:9px 0;border-top:1px solid var(--line)}
+.glogrow:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -811,10 +824,13 @@ function simCol(){syncPos();S.clsStart=clsSnap();S.colNext=false;S.lastResult=nu
   const wins=clamp(Math.round(17+(S.teamStr-60)*.25+(o-60)*.35+gauss()*4),6,34),losses=35-wins;
   const acc=[];const aa=o+S.hype*.12+gauss()*2+(S.tier==='mid'?-3:0);
   if(!S.hurt&&aa>=80)acc.push('🏅 National Player of the Year');if(!S.hurt&&aa>=74)acc.push('🎖️ All-American');
-  let mm=S.banned?'🚫 Postseason ban':'Missed the tournament';if(!S.banned&&(wins>=23||(S.tier!=='mid'&&wins>=20))){const rd=['First Round','Round of 32','Sweet 16','Elite 8','Final Four','Title Game'];let r=0;
-    while(r<6&&R()<clamp(.45+(S.teamStr-60)*.012+(o-65)*.015+(wins-24)*.025+(S.traits.clutch-3)*.03-r*.04,.06,.9))r++;
-    mm=r===6?'🏆 NATIONAL CHAMPIONS':`Lost in the ${rd[r]}`;if(r===6){if(!S.hurt){S.hype+=8;acc.push('🏆 National Champion');if(!S.badges.includes('Big Shot Maker')){S.badges.push('Big Shot Maker');S.traits.clutch=Math.min(5,S.traits.clutch+2);up('cons',6);up('iq',3);acc.push('🎯 You earn the BIG SHOT MAKER badge: +2 Clutch, +6 Consistency, +3 IQ. You thrive under pressure for life.');}}}else if(r>=4&&!S.hurt)S.hype+=4;}
-  {const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0)+(acc.includes('🏆 National Champion')?4:0),'College');if(cg>0)acc.push(`🪙 +${cg} GTP`);}
+  // Qualified for the Big Dance: pause for interactive March Madness (or Skip Big Dance)
+  if(!S.banned&&(wins>=23||(S.tier!=='mid'&&wins>=20))){
+    mmStart({y,o,bch,ev,acc,wins,losses,ppg,rpg,apg,spg,bpg,hurt:!!S.hurt});
+    return;
+  }
+  const mm=S.banned?'🚫 Postseason ban':'Missed the tournament';
+  {const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0),'College');if(cg>0)acc.push(`🪙 +${cg} GTP`);}
   S.hype=Math.max(0,S.hype);const hm=S.hurt?.6:1,hurtTxt=S.hurt?` · ${ri(3,8)} games (injured)`:'';S.hurt=0;
   S.banned=false;S.col.push({bdg:bch,st:{ppg:ppg*hm,rpg:rpg*hm,apg:apg*hm,spg:spg*hm,bpg:bpg*hm},title:`${YR[y]} at ${S.school} · age ${S.age}`,line:`${f1(ppg*hm)} PPG · ${f1(rpg*hm)} RPG · ${f1(apg*hm)} APG · ${f1(spg*hm)} SPG · ${f1(bpg*hm)} BPG · ${wins}-${losses} · ${mm}${hurtTxt}`,ev,acc,proj:projRange()});
   const maxY=S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;}
@@ -823,6 +839,156 @@ function enterDraft(){S.lastResult=null;S.summerNote=null;S.projD=projRange();S.
 function turnPro(){S.stage='nba';makeGoals();}
 function stayInSchool(){S.summerPend=summerCol();S.colNext=true;}
 
+// ---------- college March Madness ("The Big Dance") ----------
+const MM_ROUNDS=['Round of 64','Round of 32','Sweet 16','Elite 8','Final Four','National Championship'];
+const MM_SHORT=['R64','R32','S16','E8','F4','Title'];
+const MM_EXTRA={
+  blue:['Duke Hill University','Kansas Valley','Villanova Prep State','Kentucky Blue','UCLA Pacific','Northwood Chapel'],
+  power:['Ohio Valley State','Texas Metro','Michigan Bay','Florida Coast','Arizona Mesa','Indiana Crossroads','Illinois Prairie','Oregon Cascade','Georgia Piedmont','Tennessee Ridge','Maryland Harbor','Wisconsin Lakes'],
+  mid:['Gonzaga Creek','Wichita Plains','Butler Metro','Davidson Pines','Loyola Harbor','Murray Valley','Drake Central','Belmont Heights','Creighton West','San Diego Bay','Dayton Flyers State','Vermont Green']
+};
+function mmSeed(wins,o){
+  const s=wins*2+(S.tier==='blue'?8:S.tier==='power'?3:-5)+(o-65)*.25;
+  if(s>=72)return 1;if(s>=68)return 2;if(s>=64)return 3;if(s>=60)return 4;
+  if(s>=56)return 5;if(s>=52)return 6;if(s>=48)return 7;if(s>=45)return 8;
+  if(s>=42)return 9;if(s>=39)return 10;if(s>=36)return 11;if(s>=33)return 12;
+  if(s>=30)return 13;if(s>=27)return 14;if(s>=24)return 15;return 16;
+}
+function mmOppSeed(mySeed,rd){
+  if(rd===0)return 17-mySeed;
+  if(rd===1){
+    const pod=[[1,16,8,9],[4,13,5,12],[3,14,6,11],[2,15,7,10]].find(p=>p.includes(mySeed))||[1,16,8,9];
+    const half=pod.indexOf(mySeed)<2?pod.slice(2):pod.slice(0,2);
+    return R()<.62?half[0]:half[1];
+  }
+  if(rd===2)return R()<.72?pick([1,2,3,4,5]):pick([6,7,8,9,10,11]);
+  if(rd===3)return R()<.78?pick([1,2,3,4]):pick([5,6,7,8,9]);
+  if(rd===4)return R()<.82?pick([1,2,3]):pick([4,5,6,7,8]);
+  return R()<.85?pick([1,2]):pick([3,4,5,6]);
+}
+function mmPickOpp(seed,used){
+  const tier=seed<=4?'blue':seed<=10?'power':'mid';
+  const pool=[...(SCHOOLS[tier]||[]),...(MM_EXTRA[tier]||[])].filter(n=>n!==S.school&&!used.includes(n));
+  const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid,...MM_EXTRA.blue,...MM_EXTRA.power,...MM_EXTRA.mid].filter(n=>n!==S.school&&!used.includes(n));
+  const name=pick(pool.length?pool:fallback);
+  const str=clamp(86-seed*1.9+gauss()*2.2,52,88);
+  const wins=clamp(Math.round(33-seed*0.7+gauss()*2),18,34);
+  return{name,seed,tier,str,wins,losses:35-wins};
+}
+function mmStart(ctx){
+  const seed=mmSeed(ctx.wins,ctx.o);
+  const region=pick(['East','West','South','Midwest']);
+  const oppSeed=mmOppSeed(seed,0);
+  const opp=mmPickOpp(oppSeed,[]);
+  S.mm={
+    seed,region,round:0,done:false,champ:false,lostRound:-1,
+    used:[opp.name],opp,games:[],
+    totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
+    ctx
+  };
+  // Bulk headless sims resolve immediately so autosim stays synchronous
+  if(typeof SAVE_OFF!=='undefined'&&SAVE_OFF){mmSkipAll();mmFinalize();}
+}
+function mmPlayOne(){
+  const m=S.mm;if(!m||m.done)return false;
+  const ctx=m.ctx,opp=m.opp,rd=m.round;
+  const o=ctx.o,hm=ctx.hurt?.65:1;
+  // Win probability blends team strength, player OVR, seed matchup, clutch gene, and tournament pressure
+  const seedEdge=(opp.seed-m.seed)*.018;
+  const strEdge=(S.teamStr-opp.str)*.012;
+  const cl=(S.traits&&S.traits.clutch)||3;
+  const q=clamp(.50+seedEdge+strEdge+(o-68)*.012+(ctx.wins-24)*.014+(cl-3+(S.clutchExtra||0))*.028+(bsm()?.03:0)-rd*.022-(ctx.hurt?.08:0),.08,.94);
+  const won=R()<q;
+  const close=R()<.34;
+  const ot=close&&R()<.24;
+  const margin=ot?ri(1,5):close?ri(1,6):ri(7,19);
+  const baseScore=Math.round(clamp(70+(S.teamStr-65)*.22+(o-65)*.14+gauss()*6,54,92));
+  const myScore=won?baseScore+(ot?6:0):Math.max(48,baseScore-margin+(ot?6:0));
+  const oppScore=won?Math.max(46,myScore-margin):myScore+margin;
+  // Single-game player box score
+  const hot=(won?.08:-.06)+(rd>=4?.06:0)+(cl-3)*.02;
+  const pts=Math.max(2,Math.round(ctx.ppg*hm*(1+hot+gauss()*.22)));
+  const reb=Math.max(0,Math.round(ctx.rpg*hm*(1+gauss()*.25)));
+  const ast=Math.max(0,Math.round(ctx.apg*hm*(1+gauss()*.28)));
+  const stl=Math.max(0,Math.round(ctx.spg*hm*(1+gauss()*.45)));
+  const blk=Math.max(0,Math.round(ctx.bpg*hm*(1+gauss()*.45)));
+  const upset=won&&m.seed>=opp.seed+3;
+  let note='';
+  if(won){
+    if(rd===5)note=ot?`Overtime classic! You drop ${pts} pts to cut down the nets!`:pts>=28?`Signature title game! You pour in ${pts} pts to win it all!`:`You lead ${S.school} past #${opp.seed} ${opp.name} for the National Championship!`;
+    else if(upset)note=`March Madness upset! #${m.seed} ${S.school} shocks #${opp.seed} ${opp.name} behind your ${pts} pts!`;
+    else if(ot)note=`Overtime thriller! You finish with ${pts} pts, ${reb} reb, ${ast} ast to survive and advance.`;
+    else if(pts>=30)note=`Tourney takeover! You erupt for ${pts} pts as ${S.school} rolls into the ${MM_ROUNDS[rd+1]}.`;
+    else if(pts>=20&&reb>=10)note=`Monster double-double (${pts} pts, ${reb} reb) powers ${S.school} forward.`;
+    else if(pts>=20&&ast>=8)note=`Floor general clinic: ${pts} pts and ${ast} ast in the win.`;
+    else note=`Survive and advance! ${pts} pts, ${reb} reb, ${ast} ast against #${opp.seed} ${opp.name}.`;
+  }else{
+    if(rd===5)note=ot?`Heartbreak in overtime in the Title Game. You gave everything with ${pts} pts.`:`So close — #${opp.seed} ${opp.name} takes the National Championship.`;
+    else if(ot)note=`Buzzer-beater heartbreak in overtime against #${opp.seed} ${opp.name} (${pts} pts).`;
+    else if(m.seed<=3&&opp.seed>=10)note=`Shocking upset — #${opp.seed} ${opp.name} ends your season early.`;
+    else note=`Season ends in the ${MM_ROUNDS[rd]} against #${opp.seed} ${opp.name} (${pts} pts, ${reb} reb, ${ast} ast).`;
+  }
+  m.games.push({rd,roundName:MM_ROUNDS[rd],oppName:opp.name,oppSeed:opp.seed,won,myScore,oppScore,ot,pts,reb,ast,stl,blk,note});
+  m.totals.gp++;m.totals.pts+=pts;m.totals.reb+=reb;m.totals.ast+=ast;m.totals.stl+=stl;m.totals.blk+=blk;
+  if(!won){
+    m.done=true;m.champ=false;m.lostRound=rd;
+  }else if(rd>=5){
+    m.done=true;m.champ=true;
+  }else{
+    m.round=rd+1;
+    const ns=mmOppSeed(m.seed,m.round);
+    const no=mmPickOpp(ns,m.used);
+    m.used.push(no.name);
+    m.opp=no;
+  }
+  return true;
+}
+function mmSkipAll(){
+  const m=S.mm;if(!m)return false;
+  let g=0;while(!m.done&&g++<10)mmPlayOne();
+  return true;
+}
+function mmFinalize(){
+  const m=S.mm;if(!m)return false;
+  if(!m.done)mmSkipAll();
+  const ctx=m.ctx,winsInDance=m.games.filter(x=>x.won).length;
+  const gp=m.totals.gp||1,avgPpg=m.totals.pts/gp,avgRpg=m.totals.reb/gp,avgApg=m.totals.ast/gp;
+  const acc=ctx.acc.slice(),ev=ctx.ev.slice();
+  const mmTxt=m.champ?'🏆 NATIONAL CHAMPIONS':`Lost in the ${MM_ROUNDS[m.lostRound]||'Round of 64'}`;
+  const tourneyBp=winsInDance*2;
+  if(tourneyBp>0){S.bank+=tourneyBp;ev.push([1,`🏀 Big Dance (#${m.seed} seed, ${winsInDance} win${winsInDance===1?'':'s'}): +${tourneyBp} bonus pt${tourneyBp===1?'':'s'}`]);}
+  let mop=false;
+  if(m.champ){
+    if(!ctx.hurt){
+      S.hype+=10;
+      acc.push('🏆 National Champion');
+      if(avgPpg>=17){mop=true;acc.push(`🏅 Tournament MOP (${f1(avgPpg)} PPG)`);S.hype+=3;}
+      if(!S.badges.includes('Big Shot Maker')){
+        S.badges.push('Big Shot Maker');S.traits.clutch=Math.min(5,S.traits.clutch+2);up('cons',6);up('iq',3);
+        acc.push('🎯 You earn the BIG SHOT MAKER badge: +2 Clutch, +6 Consistency, +3 IQ. You thrive under pressure for life.');
+      }
+    }
+  }else if(winsInDance>=4&&!ctx.hurt){S.hype+=5;}
+  else if(winsInDance>=3&&!ctx.hurt){S.hype+=3;}
+  else if(winsInDance>=2&&!ctx.hurt){S.hype+=1.5;}
+  if(m.seed>=10&&winsInDance>=2)acc.push(`✨ Cinderella Run (#${m.seed} seed to ${MM_ROUNDS[Math.min(5,winsInDance)]})`);
+  const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0)+(acc.includes('🏆 National Champion')?4:0),'College');
+  if(cg>0)acc.push(`🪙 +${cg} GTP`);
+  S.hype=Math.max(0,S.hype);
+  const hm=ctx.hurt?.6:1,hurtTxt=ctx.hurt?` · ${ri(3,8)} games (injured)`:'';
+  S.hurt=0;S.banned=false;
+  S.col.push({
+    bdg:ctx.bch,
+    st:{ppg:ctx.ppg*hm,rpg:ctx.rpg*hm,apg:ctx.apg*hm,spg:ctx.spg*hm,bpg:ctx.bpg*hm},
+    title:`${YR[ctx.y]} at ${S.school} · age ${S.age}`,
+    line:`${f1(ctx.ppg*hm)} PPG · ${f1(ctx.rpg*hm)} RPG · ${f1(ctx.apg*hm)} APG · ${f1(ctx.spg*hm)} SPG · ${f1(ctx.bpg*hm)} BPG · ${ctx.wins}-${ctx.losses} · #${m.seed} seed · ${mmTxt}${hurtTxt}`,
+    ev,acc,proj:projRange(),
+    mm:{seed:m.seed,region:m.region,champ:m.champ,lostRound:m.lostRound,wins:winsInDance,mop,avgPpg,avgRpg,avgApg,games:m.games}
+  });
+  const maxY=S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;
+  S.mm=null;
+  return true;
+}
 // ---------- NBA ----------
 const FIRST=['Marcus','Dante','Tyrese','Jalen','Andre','Malik','Darius','Cameron','Isaiah','Trey','Devin','Terrance','Xavier','Elijah','Quentin','Rashad','Bryce','Damon','Keyon','Royce'];
 const LAST=['Vance','Okafor','Whitfield','Stroud','Delacroix','Hargrove','Ellison','Banks','Mercer','Sutton','Kingsley','Rhodes','Achebe','Calloway','Prescott','Lockhart','Duvall','Pruitt','Nwosu','Castellano'];
@@ -975,9 +1141,10 @@ function midPend(n){if(n<1||S.retired||!S.L||(S.offStops||0)>=4)return null;cons
 const ROLE_F={play:{p:.94,a:1.15},shoot:{p:1.06},fin:{p:1.05,r:1.03},perD:{p:.92,s:1.2,b:1.05},int:{p:.9,r:1.15,b:1.15},all:{}};
 // the most minutes a game for each rung of a roster: starters, rotation, bench, deep bench (the league's own players get 36, 27, 16, 7)
 const ROSTER_MIN=[36,27,17,9];
-function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);const n=S.nba.length,prev=n?S.nba[n-1]:null;
+function simNBA(fast){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);const n=S.nba.length,prev=n?S.nba[n-1]:null;
   // a midseason moment can stop the season before it is played: your call shapes the year
-  if(S.midAt!==n&&!S.pend){S.midAt=n;const m=midPend(n);if(m){S.pend=m;S.lastResult=null;return;}}
+  if(S.midAt!==n&&!S.pend){S.midAt=n;const m=midPend(n);if(m){S.fastPo=!!fast;S.pend=m;S.lastResult=null;return;}}
+  const useFast=!!fast||!!S.fastPo;S.fastPo=false;
   if(n)S.age++;S.offStops=0;
   const t=S.traits,a=S.age,X=S.next||{};S.next={};const prevO=ovr(),notes=[],news=[];{const sr=S.sumRes||(S.lastResult&&!S.lastResult.n?S.lastResult:null);if(sr)notes.push((sr.ok?'✅ Summer: ':'❌ Summer: ')+sr.text);S.sumRes=null;}S.lastResult=null;for(const m of S.offLog||[])notes.push('✍️ Offseason: '+m.replace(EMO_RE,'').trim());S.offLog=[];if(S.midNote){notes.push('🏀 Midseason: '+S.midNote.replace(EMO_RE,'').trim());S.midNote=null;}
   if(n)eraShift(n,news,notes);
@@ -1017,29 +1184,227 @@ function simNBA(){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>>0);
   let h2h=null;if(rival&&!sameTeam){const ng=CONF(rival.team)===CONF(S.team)?4:2,qh=clamp(.5+(z[S.team]-z[rival.team])*.11+(o-rival.ovr)*.004+(X.rv||0)*.08,.15,.85);h2h=[0,0];let tv=null;for(let i=0;i<ng;i++){const w=R()<qh;if(tv==null)tv=w;h2h[w?0:1]++;}if(X.rv)notes.push(`⚔️ Rivalry night: you ${tv?'won':'lost'} the TV game, and went ${h2h[0]}-${h2h[1]} against ${rival.name} this season`);}
   // the playoffs can stop for a clutch moment, so everything the rest of the season needs is kept with the run
   S.cur={bdg:bch,n,a,prevO,o,gp,mins:gp?mins:0,ppg:gp?ppg:0,rpg:gp?rpg:0,apg:gp?apg:0,spg:gp?spg:0,bpg:gp?bpg:0,fg,tp,ft,tov:gp?tov:0,wins,inj,notes,news,rv,h2h,rs0:R.get(),clutch:[]};
-  seasonPlayoffs();}
+  seasonPlayoffs(useFast);}
 // how much each MVP in a row costs a player in the next MVP vote (the vote's own luck is about 1.2 either way). It keeps adding up,
 // so even a dominant player rarely wins more than three or four straight: the real league's record is three
 const MVP_FATIGUE=2;
-// the playoffs: the real bracket with your series game by game. Game 7s and the last games of the Finals stop for your call,
-// then the bracket is replayed from the same dice with your result locked in, so nothing else changes
-function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,inj,rv,h2h}=c,prev=n?S.nba[n-1]:null;
+const PO_RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
+
+function poWinChance(oppT,home){
+  const c=S.cur,t=S.traits,z=S.L.z,o=c.o,gp=c.gp;
+  return clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+}
+function poSimNpcSeries(L,a,b){
+  const W=L.lastWins,z=L.z,hi=W[a]>=W[b]?a:b,lo=hi===a?b:a;
+  const[w]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
+  return w===4?hi:lo;
+}
+function poBuildLive(){
+  const L=S.L,W=L.lastWins,z=L.z,seeds={};
+  for(const cf of['East','West'])seeds[cf]=TEAMS.filter(t=>CONF(t)===cf).sort((a,b)=>W[b]-W[a]||z[b]-z[a]).slice(0,8);
+  const myConf=CONF(S.team),mySeed=seeds[myConf].indexOf(S.team)+1;
+  if(mySeed<=0)return null;
+  const otherConf=myConf==='East'?'West':'East';
+  // Pre-sim opposite conference so we know the Finals opponent when you get there
+  const os=seeds[otherConf];
+  let or=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
+  or=[poSimNpcSeries(L,or[0],or[1]),poSimNpcSeries(L,or[2],or[3])];
+  const otherChamp=poSimNpcSeries(L,or[0],or[1]);
+  const otherChampSeed=os.indexOf(otherChamp)+1;
+  // Build my conference's 4 first-round pairs
+  const ms=seeds[myConf];
+  const pairs=[[ms[0],ms[7]],[ms[3],ms[4]],[ms[1],ms[6]],[ms[2],ms[5]]];
+  const myPairIdx=pairs.findIndex(p=>p.includes(S.team));
+  const myPair=pairs[myPairIdx];
+  const opp=myPair[0]===S.team?myPair[1]:myPair[0];
+  // Sim the other 3 first-round series in my conference
+  const r0Winners=pairs.map((p,i)=>i===myPairIdx?S.team:poSimNpcSeries(L,p[0],p[1]));
+  const P={
+    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,
+    round:0,rounds:0,mySlot:myPairIdx,confTeams:r0Winners,
+    path:[],beatRival:-1,lostRival:-1,done:false,champTeam:null,
+    totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
+    series:null
+  };
+  poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  S.poLive=P;
+  return P;
+}
+function poSetupSeries(P,opp,oppSeed){
+  const L=S.L,W=L.lastWins,rival=S.rival&&!S.rival.retired?S.rival:null;
+  const vsR=!!(rival&&rival.team!==S.team&&opp===rival.team);
+  const home=W[S.team]>=W[opp];
+  P.series={opp,oppSeed,home,vsR,q:poWinChance(opp,home),w:0,l:0,done:false,won:false,games:[],tags:[]};
+}
+function poBoxScore(won,clRec){
+  const c=S.cur,sr=S.poLive.series,rd=S.poLive.round,gNum=sr.w+sr.l+1;
+  const injured=/🚑/.test(c.inj||'');
+  const pace=era().pace||1;
+  const close=clRec?true:R()<.32;
+  const ot=clRec?(/overtime|OT/i.test(clRec.text)):(close&&R()<.18);
+  const margin=clRec?ri(1,4):ot?ri(1,6):close?ri(1,6):ri(7,22);
+  const base=Math.round(clamp((104+gauss()*8)*pace,84,136));
+  const myScore=won?base+(ot?8:0):Math.max(76,base-margin+(ot?8:0));
+  const oppScore=won?Math.max(74,myScore-margin):myScore+margin;
+  let pts=0,reb=0,ast=0,stl=0,blk=0;
+  if(!injured&&c.mins>0){
+    const boost=(won?.07:-.05)+(rd===3?.06:0)+(clRec&&won?.12:0)+(S.traits.clutch-3)*.02;
+    pts=Math.max(0,Math.round(c.ppg*(1+boost+gauss()*.22)));
+    reb=Math.max(0,Math.round(c.rpg*(1+gauss()*.26)));
+    ast=Math.max(0,Math.round(c.apg*(1+gauss()*.28)));
+    stl=Math.max(0,Math.round(c.spg*(1+gauss()*.45)));
+    blk=Math.max(0,Math.round(c.bpg*(1+gauss()*.45)));
+  }
+  let note='';
+  if(clRec){
+    note=clRec.text;
+  }else if(injured){
+    note=won?`Your teammates pull out Game ${gNum} while you recover on the bench.`:`Short-handed without you, the ${tShort(sr.opp)} take Game ${gNum}.`;
+  }else if(won){
+    if(pts>=40)note=`Playoff eruption! You drop ${pts} pts to carry the ${tShort(S.team)} in Game ${gNum}!`;
+    else if(pts>=10&&reb>=10&&ast>=10)note=`Playoff triple-double (${pts}/${reb}/${ast}) in a huge Game ${gNum} win!`;
+    else if(ot)note=`Overtime thriller! ${pts} pts, ${reb} reb, ${ast} ast to steal Game ${gNum}.`;
+    else if(pts>=30)note=`Big-time playoff performance: ${pts} pts, ${reb} reb, ${ast} ast.`;
+    else note=`${tShort(S.team)} take Game ${gNum} (${myScore}-${oppScore}).`;
+  }else{
+    if(ot)note=`Tough overtime loss in Game ${gNum} despite your ${pts} pts.`;
+    else if(pts>=35)note=`You pour in ${pts} pts, but the ${tShort(sr.opp)} take Game ${gNum}.`;
+    else note=`${tShort(sr.opp)} take Game ${gNum} (${oppScore}-${myScore}).`;
+  }
+  return{g:gNum,won,myScore,oppScore,ot,pts,reb,ast,stl,blk,note,clutch:!!clRec,injured};
+}
+function poFinishGame(won,clRec){
+  const P=S.poLive;if(!P||!P.series||P.series.done)return false;
+  const sr=P.series,c=S.cur;
+  const row=poBoxScore(won,clRec);
+  if(won)sr.w++;else sr.l++;
+  if(clRec)sr.tags.push(clRec.won?(clRec.shot?` · 🎯 your game-winner in Game ${row.g}`:` · 🛡️ your stop won Game ${row.g}`):` · 💔 lost Game ${row.g} on the final play`);
+  sr.games.push(row);
+  if(!row.injured&&c.mins>0){
+    P.totals.gp++;P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
+  }
+  if(sr.w===4||sr.l===4){
+    sr.done=true;sr.won=sr.w===4;
+    const rival=S.rival&&!S.rival.retired?S.rival:null;
+    P.path.push(`${PO_RN[P.round]}: ${sr.won?'beat':'lost to'} ${sr.vsR&&rival?`${rival.name} and the ${sr.opp}`:`the ${sr.opp}`} ${sr.w}-${sr.l}${sr.tags.join('')}`);
+    if(sr.won){
+      P.rounds=P.round+1;
+      if(sr.vsR)P.beatRival=P.round;
+      if(P.round===3){P.done=true;P.champTeam=S.team;}
+    }else{
+      if(sr.vsR)P.lostRival=P.round;
+      P.done=true;
+      // Finish simulating the remaining bracket without you to determine the NBA Champion
+      const L=S.L;
+      let winner=sr.opp;
+      if(P.round===0){
+        const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
+        const sf=[poSimNpcSeries(L,t[0],t[1]),poSimNpcSeries(L,t[2],t[3])];
+        const cf=poSimNpcSeries(L,sf[0],sf[1]);
+        winner=poSimNpcSeries(L,cf,P.otherChamp);
+      }else if(P.round===1){
+        const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
+        const cf=poSimNpcSeries(L,t[0],t[1]);
+        winner=poSimNpcSeries(L,cf,P.otherChamp);
+      }else if(P.round===2){
+        winner=poSimNpcSeries(L,sr.opp,P.otherChamp);
+      }
+      P.champTeam=winner;
+    }
+  }
+  return true;
+}
+function poPlayOne(skipClutch){
+  const P=S.poLive;if(!P||P.done||!P.series||P.series.done)return false;
+  const sr=P.series,c=S.cur;
+  if(!skipClutch&&((sr.w===3&&sr.l===3)||(P.round===3&&sr.w+sr.l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(P.round===3||R()<.55)){
+    const k=(c.clutch||[]).length;
+    S.pend=clutchPend({k,rd:P.round,opp:sr.opp,w:sr.w,l:sr.l,q:sr.q,vsR:sr.vsR,live:true});
+    return true;
+  }
+  return poFinishGame(R()<sr.q,null);
+}
+function poAdvanceRound(){
+  const P=S.poLive;if(!P||P.done||!P.series||!P.series.done||!P.series.won)return false;
+  const L=S.L,ms=P.seeds[P.myConf];
+  P.round++;
+  if(P.round===1){
+    // Semifinals: pair [0,1] and [2,3]
+    const otherHalf=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
+    const opp=P.mySlot===0?P.confTeams[1]:P.mySlot===1?P.confTeams[0]:P.mySlot===2?P.confTeams[3]:P.confTeams[2];
+    P.mySlot=P.mySlot<2?0:1;
+    P.confTeams=P.mySlot===0?[S.team,otherHalf]:[otherHalf,S.team];
+    poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  }else if(P.round===2){
+    const opp=P.mySlot===0?P.confTeams[1]:P.confTeams[0];
+    poSetupSeries(P,opp,ms.indexOf(opp)+1);
+  }else if(P.round===3){
+    poSetupSeries(P,P.otherChamp,P.otherChampSeed);
+  }
+  return true;
+}
+function poSimCurSeries(){
+  const P=S.poLive;if(!P||P.done||!P.series)return false;
+  let g=0;
+  while(!P.done&&!P.series.done&&!S.pend&&g++<10)poPlayOne(false);
+  return true;
+}
+function poSkipAll(){
+  const P=S.poLive;if(!P)return false;
+  let g=0;
+  while(!P.done&&g++<40){
+    if(P.series&&P.series.done&&P.series.won)poAdvanceRound();
+    else poPlayOne(true);
+  }
+  poFinalize();
+  return true;
+}
+function poFinalize(){
+  const P=S.poLive;if(!P)return false;
+  if(!P.done)return poSkipAll();
+  const c=S.cur,notes=c.notes.slice();
+  const rival=S.rival&&!S.rival.retired?S.rival:null;
+  if(P.lostRival>=0&&rival)notes.push(`😤 ${rival.name} ends your season`);
+  const br={seeds:P.seeds,champ:P.champTeam};
+  const poTotals=P.totals&&P.totals.gp?P.totals:null;
+  S.poLive=null;
+  finalizeSeason(br,P.rounds,P.path,P.beatRival,P.lostRival,notes,poTotals);
+  return true;
+}
+
+// the playoffs: interactive game-by-game in normal play (with Sim Series & Skip Playoffs),
+// or fast-simmed when using Next Decision / Whole Career / bulk autosim
+function seasonPlayoffs(fast){
+  const c=S.cur,L=S.L;if(!c)return;
+  const isFast=!!fast||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF);
+  if(!isFast&&!S.poLive&&!(c.clutch&&c.clutch.length)){
+    const live=poBuildLive();
+    if(live)return; // paused on interactive NABL Playoffs Hub!
+  }
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
-  let po='Missed playoffs',rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[],RN=['1st Round','2nd Round','Conf Finals','NBA Finals'];
+  let rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[];
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
-    const q=clamp(.5+(z[S.team]-z[oppT])*.11+(home?.03:-.03)+(t.clutch-3+(S.clutchExtra||0))*.015+(t.lead-3)*.008+(o>=85&&gp>60?.02:0)+(bsm()?.02:0),.12,.88);
+    const q=poWinChance(oppT,home);
     let w=0,l=0;const tags=[];
     while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
         if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
       else if(R()<q)w++;else l++;}
-    path.push(`${RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
+    path.push(`${PO_RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
     if(w<4){if(vsR){lostRival=rd;notes.push(`😤 ${rival.name} ends your season`);}return false;}if(vsR)beatRival=rd;rounds=rd+1;return true;}};
   if(c.rs0!=null&&R.set)R.set(c.rs0);
   let br;try{br=lgBracket(L,mySeries);}catch(e){if(!e||!e.pause)throw e;S.pend=clutchPend(e.ctx);return;}
-  S.cur=null;const champ=br.champ===S.team;if(rounds>=0)po=['Lost 1st Round','Lost 2nd Round','Lost Conf Finals','Lost NBA Finals','🏆 NBA CHAMPION'][rounds];
+  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,null);
+}
+
+function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
+  const c=S.cur,t=S.traits,L=S.L,{n,a,prevO,o,gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,inj,rv,h2h}=c,prev=n?S.nba[n-1]:null;
+  const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team;
+  let po='Missed playoffs';
+  S.cur=null;S.poLive=null;const champ=br.champ===S.team;if(rounds>=0)po=['Lost 1st Round','Lost 2nd Round','Lost Conf Finals','Lost NBA Finals','🏆 NBA CHAMPION'][rounds];
   for(const p of roster(L,br.champ))p.rings++;
   if(rival&&!sameTeam&&br.champ===rival.team)notes.push(`💍 ${rival.name} and the ${rival.team} win the title`);else if(!champ)notes.push(`🏆 The ${br.champ} win the title`);
-  if(beatRival>=0)notes.push(`⚔️ You knocked ${rival.name} out in the ${RN[beatRival]}. Changing of the guard`);
+  if(beatRival>=0)notes.push(`⚔️ You knocked ${rival.name} out in the ${PO_RN[beatRival]}. Changing of the guard`);
+  if(poTotals&&poTotals.gp)notes.push(`🔥 Playoff averages (${poTotals.gp} G): ${f1(poTotals.pts/poTotals.gp)} PPG · ${f1(poTotals.reb/poTotals.gp)} RPG · ${f1(poTotals.ast/poTotals.gp)} APG`);
   const gwN=c.clutch.filter(x=>x.won&&x.shot).length,fN=c.clutch.filter(x=>x.won&&x.shot&&x.fin).length;if(gwN){S.gw=(S.gw||0)+gwN;S.fgw=(S.fgw||0)+fN;S.hype+=4*gwN;}
   // awards: voted against every real player in the league
   const C=active(L).filter(p=>p.gp>0).map(p=>({p,name:p.name,team:p.team,ovr:p.ovr,gp:p.gp,mins:p.mins??28,ppg:p.ppg,rpg:p.rpg,apg:p.apg,spg:p.spg,bpg:p.bpg,tov:p.tov,fg:p.fg,wins:p.wins,star:p.star,d:p.d,dw:(p.aw&&p.aw.DPOY)||0,rook:p.yrs===0}));
@@ -1109,7 +1474,7 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   const gTxt=[gPa?`+${gPa} pt${gPa===1?'':'s'}`:'',gG?`+${gG} GTP`:''].filter(Boolean).join(', ');
   if(gres.length)notes.push(`🎯 Season goals: ${gres.filter(g=>g.ok).length} of ${gres.length}${gTxt?` (${gTxt})`:''}`);
   if(bp>0){S.bank+=bp;notes.push(`💰 +${bp} bonus pts to spend (${[...bpParts.map(q=>q[0]),...(gP?['goals']:[])].join(', ')}${ageF<1?`; age ${a}: ${Math.round(ageF*100)}% as you get older`:''})`);}
-  S.nba.push({asRank,dpRank,dpWin,bdg:c.bdg||[],gtp,yr:n+1,age:a,team:S.team,bench:S.bench===1,ovrIn:Math.round(dsp(prevO)),gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,po,aw,inj,ovr:Math.round(o),mvpRank,scRank,path,notes,rv,best,goals:gres,h2h,news:c.news,clutch:c.clutch});
+  S.nba.push({asRank,dpRank,dpWin,bdg:c.bdg||[],gtp,yr:n+1,age:a,team:S.team,bench:S.bench===1,ovrIn:Math.round(dsp(prevO)),gp,mins,ppg,rpg,apg,spg,bpg,fg,tp,ft,tov,wins,po,aw,inj,ovr:Math.round(o),mvpRank,scRank,path,notes,rv,best,goals:gres,h2h,news:c.news,clutch:c.clutch,poStats:poTotals});
   // history: milestones, the all-time lists, the GOAT debate, your rival and your protégé
   const c1=career(),hist=[];
   for(const m of[10000,20000,30000,40000])if(c0.pts<m&&c1.pts>=m)hist.push(`🎉 You pass ${m.toLocaleString()} career points`);
@@ -1141,7 +1506,8 @@ function seasonPlayoffs(){const c=S.cur,t=S.traits,L=S.L,z=L.z,{n,a,prevO,o,gp,m
   if(S.faAt==null)S.faAt=S.pick<=30?4:S.pick<=60?2:1;if(sea===S.faAt){const nx=sea+(a>=33?1:a>=30?2:a>=27?3:ri(3,5));S.faLen=nx-sea;S.queue.push({fa:1});S.faAt=nx;}if(S.evoPend)S.queue.push({evo:1});if(oo>=64&&a>=23&&S.nba[sea-1].wins<41&&sea!==S.faAt&&(S.faAt||0)>sea&&!S.farewell&&sea-(S.talkAt??-9)>=3&&!S.queue.some(q=>q.fa)&&R()<.45){S.queue.push({talk:1});S.talkAt=sea;}S.queue.push({sum:1});
   if(R()<.35)S.queue.push({lazy:1});
   makeGoals();
-  S.pend=nextQ();}
+  S.pend=nextQ();
+}
 function nextQ(){while(S.queue&&S.queue.length){const x=S.queue.shift(),p=x.lazy?eventPend():x.talk?talkPend():x.trade?tradePend():x.evo?evoPend():x.fa?(()=>{const f=faPend();S.lastFa=S.nba.length;return f;})():x.ret?retirePend():x.sum?summerNBA():x;if(p)return p;}return null;}
 
 function choose(i){const p=S.pend;if(!p)return;const nx0={...(S.next||{})},tm0=S.team,tag0=(p.opts[i]&&p.opts[i].desc)||'';S.lastResult=null;const yr=S.nba.length+1,bk0=S.bank,msg=p.opts[i].fn();
@@ -2159,7 +2525,10 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
       const baseNo=sit==='tie'&&!def?no.replace(/\s*(Season over|Ballgame)\.?\s*$/,''):no;
       const res=hit?ok:otWin?baseNo+' It goes to overtime, and you take over in OT to win it!':sit==='tie'&&!def?baseNo+' It goes to overtime, and they pull away.':no;
       (S.clLines=S.clLines||[]).push(hit?okL:noL);if(S.clLines.length>200)S.clLines.shift();
-      c.clutch.push({won,shot:hit&&!def,fin,label:l,text:res,title});S.lastResult={ok:won,text:res,n:1,cl:1};seasonPlayoffs();return `${title}: ${won?'you came through':'it slipped away'}`;}};});
+      const clRec={won,shot:hit&&!def,fin,label:l,text:res,title};
+      c.clutch.push(clRec);S.lastResult={ok:won,text:res,n:1,cl:1};
+      if(x.live&&S.poLive)poFinishGame(won,clRec);else seasonPlayoffs(true);
+      return `${title}: ${won?'you came through':'it slipped away'}`;}};});
   return{kind:'clutch',title,text,ctx:{me,them,my:tShort(S.team),op:tShort(x.opp),secs,sit,fin,g},opts,best};}
 
 // ---------- season goals: three targets every NBA season, from likely to stretch ----------
@@ -2667,6 +3036,15 @@ function resumeRun(){const ok=loadRun();render();if(ok)scrollTo(0,0);return ok;}
 function buildAnother(){if(canSave())clearRun();R=Math.random;S=newPlayer();render();scrollTo(0,0);}
 function quitRun(){leaveRun();render();scrollTo(0,0);}
 function abandonRun(){dropRun();render();scrollTo(0,0);}
+// interactive March Madness & NABL Playoffs actions (logged for deterministic save replay)
+function mmPlay(){if(mmPlayOne()){render();scrollTo(0,0);}}
+function mmSkip(){if(mmSkipAll()){mmFinalize();startSeq();render();scrollTo(0,0);}}
+function mmDone(){if(mmFinalize()){startSeq();render();scrollTo(0,0);}}
+function poPlay(){if(poPlayOne(false)){render();scrollTo(0,0);}}
+function poSimSeries(){if(poSimCurSeries()){render();scrollTo(0,0);}}
+function poNext(){if(poAdvanceRound()){render();scrollTo(0,0);}}
+function poSkip(){if(poSkipAll()){startSeq();render();scrollTo(0,0);}}
+function poDone(){if(poFinalize()){startSeq();render();scrollTo(0,0);}}
 // ---------- league screens ----------
 const tShort=t=>t.split(' ').slice(-1)[0];
 function clsSnap(){const c=classRank();if(!c)return null;const ix=new Map(S.cls.map((p,i)=>[p,i])),sn={};let r=0;for(const p of c.all){r++;sn[ix.get(p)]=r>=c.rank?r+1:r;}sn.me=c.rank;return sn;}
@@ -3177,6 +3555,151 @@ function seasonTable(rev){if(!S.nba.length)return'';const rows=S.nba.map(s=>`<tr
   <tr><td></td><td colspan="15" style="text-align:left;white-space:normal" class="sub">${s.po}${s.aw.length?' · <span class="gold">'+s.aw.join(' · ')+'</span>':''}${s.inj?' · <span class="bad">'+s.inj+'</span>':''}</td></tr>`);
   return`<div class="scroll" style="margin-top:10px"><table><tr><th>YR</th><th>TEAM</th><th>AGE</th><th>OVR</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>FG%</th><th>3P%</th><th>FT%</th><th>W-L</th></tr>${(rev?rows.reverse():rows).join('')}</table></div>`;}
 
+// ---------- interactive postseason UI: College March Madness & NABL Playoffs ----------
+function mmStepsHTML(m){
+  return`<div class="tsteps">${MM_SHORT.map((lbl,i)=>{
+    const g=m.games.find(x=>x.rd===i);
+    const cls=g?(g.won?'won':'lost'):(!m.done&&i===m.round?'cur':'');
+    return`<div class="tstep ${cls}"><b>${lbl}</b><span>${g?(g.won?'✓':'✕'):(!m.done&&i===m.round?'●':'·')}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function poStepsHTML(P){
+  const shorts=['1st Rd','2nd Rd','Conf F','Finals'];
+  return`<div class="tsteps t4">${shorts.map((lbl,i)=>{
+    const won=i<P.rounds;
+    const lost=P.done&&P.champTeam!==S.team&&i===P.round;
+    const cur=!P.done&&i===P.round;
+    const cls=won?'won':lost?'lost':cur?'cur':'';
+    return`<div class="tstep ${cls}"><b>${lbl}</b><span>${won?'✓':lost?'✕':cur?'●':'·'}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function gameLogRowHTML(g,label,oppLabel,isLatest){
+  const cls=isLatest?`card result ${g.won?'':'bad'}`:'glogrow';
+  const scoreBadge=`<span class="pill ${g.won?'gold':'bad'}" style="margin:0">${g.won?'W':'L'} ${g.myScore}–${g.oppScore}${g.ot?' OT':''}</span>`;
+  const statLine=g.injured
+    ?`<div class="sub" style="margin-top:4px">🩹 Out injured</div>`
+    :`<div class="hstats" style="margin-top:6px"><span><b>${g.pts}</b> PTS</span><span><b>${g.reb}</b> REB</span><span><b>${g.ast}</b> AST</span><span><b>${g.stl}</b> STL</span><span><b>${g.blk}</b> BLK</span></div>`;
+  if(isLatest){
+    return`<div class="${cls}">
+      <div class="sh">${g.won?'✅':'❌'} <span class="grow">${label} · vs ${oppLabel}</span>${scoreBadge}</div>
+      ${g.clutch?'<div class="ev gold" style="margin-top:0">🎯 <b>Clutch Final Possession</b></div>':''}
+      <div class="sub" style="color:var(--tx)">${esc(g.note)}</div>
+      ${statLine}
+    </div>`;
+  }
+  return`<div class="glogrow">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px">
+      <div class="grow"><b>${label}</b> <span class="muted">vs ${oppLabel}</span></div>
+      ${scoreBadge}
+    </div>
+    ${g.injured?'<div class="sub" style="font-size:.78rem">Out injured</div>':`<div class="sub" style="font-size:.78rem;margin-top:2px">${g.pts} pts · ${g.reb} reb · ${g.ast} ast · ${g.stl} stl · ${g.blk} blk</div>`}
+  </div>`;
+}
+
+function mmHTML(){
+  const m=S.mm;if(!m)return'';
+  const opp=m.opp,ctx=m.ctx,gp=m.totals.gp,winsInDance=m.games.filter(x=>x.won).length;
+  const latest=m.games.length?m.games[m.games.length-1]:null;
+  const earlier=m.games.length>1?m.games.slice(0,-1).reverse():[];
+  const banner=m.champ
+    ?`<div class="celebrate"><div class="cel-av">${avatar({...teamLook(S.look,S.school),face:1},S.age,74,1)}</div><div class="cel-t">🏆 NATIONAL CHAMPIONS!</div><div class="cel-s">#${m.seed} ${esc(S.school)} cuts down the nets!${gp?` You averaged ${f1(m.totals.pts/gp)} PPG, ${f1(m.totals.reb/gp)} RPG, ${f1(m.totals.ast/gp)} APG in the Big Dance.`:''}</div></div>`
+    :m.done
+      ?`<div class="card result bad"><div class="sh">🏀 <span class="grow">Tournament Run Over</span><b>#${m.seed} Seed · ${m.region}</b></div><div style="font-weight:800;font-size:1.1rem">Eliminated in the ${MM_ROUNDS[m.lostRound]||'Round of 64'}</div><div class="sub" style="margin-top:4px">${esc(S.school)} finished ${ctx.wins}-${ctx.losses} (${winsInDance}-${1} in the Big Dance).</div></div>`
+      :`<div class="clutch">
+          <div class="cl-top">🏀 MARCH MADNESS · ${MM_ROUNDS[m.round].toUpperCase()} · ${m.region.toUpperCase()} REGION</div>
+          <div class="board">
+            <div class="tm"><span class="gold">#${m.seed} SEED</span><div style="font-weight:800;font-size:1.05rem;margin-top:2px">${esc(S.school)}</div><small class="muted">${ctx.wins}-${ctx.losses}</small></div>
+            <div class="clock"><b style="animation:none;color:var(--gold);text-shadow:none;font-size:1.45rem">VS</b><small>${MM_SHORT[m.round]}</small></div>
+            <div class="tm"><span>#${opp.seed} SEED</span><div style="font-weight:800;font-size:1.05rem;margin-top:2px">${esc(opp.name)}</div><small class="muted">${opp.wins}-${opp.losses}</small></div>
+          </div>
+          <div class="cl-sit">${m.seed>=opp.seed+3?`✨ Cinderella spotlight! A win over #${opp.seed} ${esc(opp.name)} would shake up the bracket.`:m.round===5?'One game for college basketball immortality. Win and earn Big Shot Maker!':m.round===4?'One win away from the National Championship game.':'Single elimination — win or go home.'}</div>
+        </div>`;
+
+  const avgCard=gp?`<div class="card"><div class="sh">📊 <span class="grow">Your Big Dance Stats</span><b>${gp} game${gp===1?'':'s'} · ${winsInDance}-${gp-winsInDance}</b></div>
+    <div class="stat3"><div class="stat"><b>${f1(m.totals.pts/gp)}</b>PPG</div><div class="stat"><b>${f1(m.totals.reb/gp)}</b>RPG</div><div class="stat"><b>${f1(m.totals.ast/gp)}</b>APG</div></div>
+    <div class="stat3" style="margin-top:6px"><div class="stat"><b>${f1(m.totals.stl/gp)}</b>SPG</div><div class="stat"><b>${f1(m.totals.blk/gp)}</b>BPG</div><div class="stat"><b>+${winsInDance*2}</b>BONUS PTS</div></div></div>`:'';
+
+  const dockBtns=m.done
+    ?`<button onclick="mmDone()">${m.champ?'🏆 Cut Down the Nets · Continue':'Continue'} ▶</button>`
+    :`<button onclick="mmPlay()">🏀 Play ${MM_ROUNDS[m.round]}</button><button class="ghost" onclick="mmSkip()">⏭ ${gp?'Skip Rest of Big Dance':'Skip the Big Dance'}</button>`;
+
+  return`${hdr('The Big Dance')}
+    <div class="card" style="padding:10px 12px">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div><b>#${m.seed} ${esc(S.school)}</b> <span class="muted">· ${ctx.wins}-${ctx.losses} · ${m.region} Region</span></div>
+        <span class="pill gold" style="margin:0">OVR ${OV()}</span>
+      </div>
+      ${mmStepsHTML(m)}
+    </div>
+    ${banner}
+    ${latest?gameLogRowHTML(latest,latest.roundName,`#${latest.oppSeed} ${esc(latest.oppName)}`,true):''}
+    ${avgCard}
+    ${earlier.length?`<div class="card"><div class="sh">📜 <span class="grow">Earlier Tournament Games</span><b>${earlier.length}</b></div>${earlier.map(g=>gameLogRowHTML(g,g.roundName,`#${g.oppSeed} ${esc(g.oppName)}`,false)).join('')}</div>`:''}
+    ${dock(dockBtns)}`;
+}
+
+function poPips(n){
+  let s='<div class="popips">';
+  for(let i=0;i<4;i++)s+=`<i class="${i<n?'on':''}"></i>`;
+  return s+'</div>';
+}
+
+function poHTML(){
+  const P=S.poLive,c=S.cur;if(!P||!P.series||!c)return'';
+  const sr=P.series,gp=P.totals.gp;
+  const latest=sr.games.length?sr.games[sr.games.length-1]:null;
+  const earlier=sr.games.length>1?sr.games.slice(0,-1).reverse():[];
+  const gNum=sr.w+sr.l+1;
+  const rival=S.rival&&!S.rival.retired?S.rival:null;
+  const isChamp=P.done&&P.champTeam===S.team;
+  const statusTag=isChamp?'🏆 NBA CHAMPIONS':P.done?'SEASON OVER':sr.done&&sr.won?`SERIES WON ${sr.w}–${sr.l}`:gNum===7?'GAME 7 · WIN OR GO HOME':(sr.w===3||sr.l===3)?`GAME ${gNum} · ELIMINATION`:`BEST OF 7 · GAME ${gNum}`;
+
+  const celBanner=isChamp
+    ?`<div class="celebrate"><div class="cel-av">${avatar({...teamLook(S.look,S.team),face:1},S.age,74,1)}</div><div class="cel-t">🏆 NBA CHAMPIONS!</div><div class="cel-s">The ${esc(S.team)} defeat the ${esc(sr.opp)} ${sr.w}–${sr.l} to win the title!${gp?` Playoff averages: ${f1(P.totals.pts/gp)} PPG, ${f1(P.totals.reb/gp)} RPG, ${f1(P.totals.ast/gp)} APG.`:''}</div></div>`
+    :'';
+
+  const board=`<div class="clutch">
+    <div class="cl-top">${P.round===3?'🏆 NBA FINALS':`🏀 ${PO_RN[P.round].toUpperCase()} · ${P.myConf.toUpperCase()}`}</div>
+    <div class="board">
+      <div class="tm"><span class="gold">#${P.mySeed} ${esc(tShort(S.team))}</span><b>${sr.w}</b>${poPips(sr.w)}</div>
+      <div class="clock"><b style="animation:none;color:${gNum===7?'#ff5b4a':'var(--gold)'};text-shadow:none;font-size:1.35rem">${sr.vsR?'⚔️':'VS'}</b><small>${statusTag}</small></div>
+      <div class="tm"><span>#${sr.oppSeed} ${esc(tShort(sr.opp))}</span><b>${sr.l}</b>${poPips(sr.l)}</div>
+    </div>
+    <div class="cl-sit">${sr.vsR&&rival?`⚔️ Rivalry Series against <b>${esc(rival.name)}</b> and the ${esc(sr.opp)}!`:`${sr.home?`Home-court advantage for the ${esc(tShort(S.team))}`:`Road underdog against the #${sr.oppSeed} ${esc(sr.opp)}`}.`}${P.round===2&&!P.done?`<div class="note" style="margin-top:4px">Waiting in the NBA Finals: #${P.otherChampSeed} ${esc(P.otherChamp)}</div>`:''}</div>
+  </div>`;
+
+  const avgCard=gp?`<div class="card"><div class="sh">📊 <span class="grow">Your Playoff Averages</span><b>${gp} game${gp===1?'':'s'}</b></div>
+    <div class="stat3"><div class="stat"><b>${f1(P.totals.pts/gp)}</b>PPG</div><div class="stat"><b>${f1(P.totals.reb/gp)}</b>RPG</div><div class="stat"><b>${f1(P.totals.ast/gp)}</b>APG</div></div>
+    <div class="stat3" style="margin-top:6px"><div class="stat"><b>${f1(P.totals.stl/gp)}</b>SPG</div><div class="stat"><b>${f1(P.totals.blk/gp)}</b>BPG</div><div class="stat"><b>${c.wins}-${82-c.wins}</b>REG SEASON</div></div></div>`:'';
+
+  let dockBtns='';
+  if(P.done){
+    dockBtns=`<button onclick="poDone()">${isChamp?'🏆 Celebrate Title · Season Recap':'Finish Postseason'} ▶</button>`;
+  }else if(sr.done&&sr.won){
+    dockBtns=`<button onclick="poNext()">Next Round: ${PO_RN[P.round+1]} ▶</button><button class="ghost" onclick="poSkip()">⏭ Skip Rest of Playoffs</button>`;
+  }else{
+    const gLbl=gNum===7?'🏀 Play Game 7!':(sr.w===3||sr.l===3)?`🏀 Sim Game ${gNum} (Elimination)`:`🏀 Sim Game ${gNum}`;
+    dockBtns=`<button onclick="poPlay()">${gLbl}</button><div class="two"><button class="ghost" onclick="poSimSeries()">⏩ Sim Series</button><button class="ghost" onclick="poSkip()">⏭ Skip Playoffs</button></div>`;
+  }
+
+  return`${hdr('NABL Playoffs')}
+    <div class="card" style="padding:10px 12px">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div><b>Season ${c.n+1} · #${P.mySeed} ${esc(S.team)}</b> <span class="muted">(${c.wins}-${82-c.wins})</span></div>
+        <span class="pill gold" style="margin:0">OVR ${OV()}</span>
+      </div>
+      ${poStepsHTML(P)}
+    </div>
+    ${celBanner}
+    ${board}
+    ${latest?gameLogRowHTML(latest,`Game ${latest.g}`,esc(tShort(sr.opp)),true):''}
+    ${avgCard}
+    ${earlier.length?`<div class="card"><div class="sh">📋 <span class="grow">Series Log · ${PO_RN[P.round]}</span><b>${sr.w}-${sr.l}</b></div>${earlier.map(g=>gameLogRowHTML(g,`Game ${g.g}`,esc(tShort(sr.opp)),false)).join('')}</div>`:''}
+    ${P.path.length?`<div class="card"><div class="sh">🏆 <span class="grow">Playoff Path</span></div>${P.path.map(x=>`<div class="ev ${x.includes(': beat')?'good':'bad'}">${x.includes(': beat')?'✅':'❌'} ${x}</div>`).join('')}</div>`:''}
+    ${dock(dockBtns)}`;
+}
 // ---------- builder pieces ----------
 function gtpCard(full){const bank=gtpBank(),cost=perkCost();
   if(S.daily)return`<div class="card"><div class="sh">🪙 <span class="grow">Generational Talent Points</span><b>${bank}</b></div><div class="sub">Perks are off for the Daily Build so everyone plays on equal terms (your cart is set aside and comes back when you turn the Daily off). You still earn GTP, but no gems.</div></div>`;
@@ -3278,6 +3801,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     <div class="sub">${n>=5?'Every program in the country wants you. Take your pick.':n===4?'Plenty of big-time options.':n===3?'A few solid options.':'Slim pickings. Make the most of it.'}</div>
     ${S.offers.map((o,i)=>`<button class="opt" onclick="chooseSchool(${i})"><div class="grow"><div class="t">${o.name}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
     <div class="note">Stars come from skill (OVR) plus hype from big games, camps, mixtapes and Star Power.</div></div>${seasonList(S.hs)}`;}
+  else if(st==='college'&&S.mm)h=mmHTML();
   else if(st==='college'){const y=S.col.length;let dk='';h=`${hdr(S.school)}${playerCard(true)}${S.summerPend?summerCard():S.colNext?resultCard():''}${classCard()}`;
     if(S.summerPend){}
     else if(S.colNext)dk=`<button onclick="playSeason(simCol)">Play ${YR[y]} Season</button>`;
@@ -3297,6 +3821,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     <div style="margin-top:10px"> <span class="pill">Scout grade ${grade(S.scoutAtDraft)}</span>  <span class="pill">True ceiling ???</span> <span class="pill">Age ${S.age}</span></div></div>
     <div class="card reveal" style="animation-delay:${d0+.7}s"><div class="ev">⚔️ <span>Also in this class: <b>${S.rival.name}</b>, taken by the ${S.rival.team}. The media is already calling him your rival.</span></div></div>`+dock(`<button onclick="startNBA()">Start NBA Career</button>`);}
   else if(st==='nba'&&S.pend&&S.pend.kind==='clutch')h=hdr('Playoffs')+clutchHTML();
+  else if(st==='nba'&&S.poLive&&S.cur)h=poHTML();
   else if(st==='nba'){let dk='';const risk=!S.pend&&S.farewell===S.nba.length+1&&S.bank>=10&&ovr()>=63&&!(UI().auto&&UI().autoWhy)?`<div class="card result"><div class="ev gold">🏁 <b>This is your final season.</b></div><div class="sub">You have ${S.bank} unspent points. Spend them now: they are worth nothing after you retire.</div><button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button></div>`:!S.pend&&S.nba.length&&S.bank>0&&ovr()<63&&!(UI().auto&&UI().autoWhy)?`<div class="card result bad"><div class="ev bad">⚠️ <b>Your roster spot is at risk at ${OV()} OVR.</b></div><div class="sub">You have ${S.bank} unspent points. Spend them before the next season, or you could be cut.</div><button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button></div>`:'';h=S.pend?`${hdr('NBA Career')}${autoCard()}${resultCard()}${decisionCard()}${simmedCard()}${playerCard(true)}${legacyCard()}`:`${hdr('NBA Career')}${autoCard()}${risk}${simmedCard()}${playerCard(true)}${legacyCard()}${resultCard()}`;
     if(S.pend)dk=`<button disabled>Make your call above</button>`;else{h+=goalsCard();if(S.nba.length>=2&&!S.farewell&&(S.faAt||0)>S.nba.length&&S.lastFa!==S.nba.length&&!S.nba[S.nba.length-1].aw.includes('Champion')&&(S.tradeAskAt==null||S.nba.length-S.tradeAskAt>=2))h+=`<div class="card"><div class="row" style="gap:10px;flex-wrap:nowrap"><div class="grow sub" style="margin:0">Not happy with the ${esc(tShort(S.team))}? You can ask out (once every two seasons).</div><button class="ghost sm" onclick="askTrade();render();scrollTo(0,0)">📞 Request a trade</button></div></div>`;dk=`<button onclick="UI().auto=0;UI().autoWhy=null;playSeason(simNBA)">Sim Season ${S.nba.length+1}</button><div class="two"><button class="ghost" onclick="simAll()">Next Decision ⏩</button><button class="ghost" onclick="wholeCareer()">Whole Career ⏭</button></div>`;}
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
@@ -3310,7 +3835,7 @@ document.addEventListener('focusin',e=>{if(isField(e))document.body.classList.ad
 document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.classList.remove('kb');setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);document.body.style.minHeight='100.1vh';requestAnimationFrame(()=>document.body.style.minHeight='');},60);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
 const BIG=['clutch','fa','retire','farewell','trade'];
-function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else simNBA();}render();scrollTo(0,0);}
+function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
 // the Whole Career button: every season plays with its story windows, it stops at every decision (you always make your own calls),
 // then carries on by itself to the career recap. (simEnd stays the silent version the test tools use)
 function wholeCareer(){const u=UI();u.goOn=u.auto&&['cut','points'].includes(u.autoWhy)?1:0;u.auto=1;autoStep();}
@@ -3319,13 +3844,13 @@ function autoStep(){const u=UI();u.autoWhy=null;
     if(!u.goOn&&S.nba.length>=1&&ovr()<63&&S.bank>0){u.autoWhy='cut';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.farewell===S.nba.length+1&&S.bank>=10){u.autoWhy='points';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.bank>=60&&OV()<99&&S.nba.length-(u.ptsPauseAt??-9)>=3){u.ptsPauseAt=S.nba.length;u.autoWhy='points';render();scrollTo(0,0);return;}
-    u.goOn=0;playSeason(simNBA);return;}
+    u.goOn=0;playSeason(()=>simNBA(true));return;}
   if(S.stage!=='nba')u.auto=0;render();scrollTo(0,0);}
 function autoCard(){const u=UI();if(!u.auto||!['cut','points'].includes(u.autoWhy))return'';if(u.autoWhy==='points'&&S.bank<10)return`<div class="card flash"><div class="ev good">✅ Points spent. Tap Whole Career ⏭ to keep going.</div></div>`;
   return`<div class="card flash"><div class="ev gold">⏸ Career sim paused: ${u.autoWhy==='cut'?`your roster spot is at risk at ${OV()} OVR. Spend your ${S.bank} points to raise it`:`you have ${S.bank} bonus points to spend`}. Then tap Whole Career ⏭ to keep going.</div>${u.autoWhy==='cut'?`<button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button>`:''}</div>`;}
 function simmedCard(){const q=UI().simmed;if(!q||S.stage!=='nba')return'';const rows=S.nba.slice(q[0],q[1]);if(!rows.length)return'';
   return`<div class="card"><div class="sh">⏩ <span class="grow">While you simmed</span><b class="muted">${rows.length} season${rows.length>1?'s':''}</b></div>${rows.map(s=>`<div class="ev"><span><b>Season ${s.yr}</b> · ${esc(tShort(s.team))} ${s.wins}-${82-s.wins} · ${f1(s.ppg)} / ${f1(s.rpg)} / ${f1(s.apg)} · ${s.po||'Missed playoffs'}${s.ovrIn!=null&&s.ovr?` · OVR ${s.ovrIn} to ${Math.round(dsp(s.ovr))}`:''}${s.aw.length?` · <span class="gold">${s.aw.join(', ')}</span>`:''}</span></div>`).join('')}<div class="note">Full season cards are in your profile timeline.</div></div>`;}
-function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA();if(bigS(S.nba[S.nba.length-1]))break;}
+function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA(true);if(bigS(S.nba[S.nba.length-1]))break;}
   // a title or MVP season, or the last season of a career, always gets its story
   if(S.nba.length>n0&&(bigS(S.nba[S.nba.length-1])||S.stage==='end')&&!(S.pend&&['clutch','mid'].includes(S.pend.kind)))startSeq();else if(S.nba.length>n0)UI().simmed=[n0,S.nba.length];render();scrollTo(0,0);}
 function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g=x=>k[x]||0;
@@ -3415,7 +3940,7 @@ const SEQ={
   spend:{title:'Spend Your Points',html(st,ls){return playerCard(true,1);}},
 };
 function seqPiece(k){const st=S.stage==='offers'?'hs':S.stage==='end'?'nba':S.stage,ls=st==='nba'?S.nba[S.nba.length-1]:null,p=SEQ[k],h=p?p.html(st,ls):'';return h==null?'':h;}
-function startSeq(){const st=S.stage;UI().open=null;if(!['hs','offers','college','nba','end'].includes(st)||(st==='end'&&!S.nba.length)||(S.pend&&['clutch','mid'].includes(S.pend.kind)))return;const nb=st==='nba'||st==='end',l=nb?S.nba[S.nba.length-1]:null,k=[];
+function startSeq(){const st=S.stage;UI().open=null;if(!['hs','offers','college','nba','end'].includes(st)||(st==='end'&&!S.nba.length)||(S.pend&&['clutch','mid'].includes(S.pend.kind))||S.mm||S.poLive)return;const nb=st==='nba'||st==='end',l=nb?S.nba[S.nba.length-1]:null,k=[];
   if(l&&l.clutch&&l.clutch.length)k.push('clutch');k.push('season');k.push('badges');if(st==='college')k.push('draft');if(l&&l.goals&&l.goals.length)k.push('goals');if(l&&l.hist&&l.hist.length)k.push('history');
   if(!nb)k.push('class');if(S.summerPend&&st!=='end')k.push('summer');if(st==='nba'&&S.pend)k.push('decision');if(st==='nba')k.push('league');if(S.bank>0&&st!=='end')k.push('spend');if(st==='end'&&S.endWhy)k.push('ending');
   UI().seq={st,i:0,k:k.filter(x=>seqPiece(x))};}
@@ -3433,7 +3958,7 @@ function seqSkip(){if(UI().seq&&UI().seq.k.includes('summer'))UI().seenRes=S.las
 let FXprev=null,FXcur=null;
 let TAPGUARD=0;
 document.addEventListener('click',e=>{if(performance.now()<TAPGUARD&&e.target.closest&&e.target.closest('.opt,.dock button')){e.stopPropagation();e.preventDefault();}},true);
-function fxBefore(){FXcur={key:S.stage+'|'+(S.pend?S.pend.title:'')+'|'+(UI().seq?'q'+UI().seq.i:'')+'|'+(S.stage==='build'?UI().tab+'|'+(UI().menu==='open'?'':UI().menu||''):''),ovr:S.stage==='build'?null:OV(),seasons:S.hs.length+S.col.length+S.nba.length,stage:S.stage};}
+function fxBefore(){const m=S.mm,po=S.poLive;FXcur={key:S.stage+'|'+(S.pend?S.pend.title:'')+'|'+(m?'mm'+m.round+'_'+m.games.length:'')+'|'+(po?'po'+po.round+'_'+(po.series?po.series.games.length:0):'')+'|'+(UI().seq?'q'+UI().seq.i:'')+'|'+(S.stage==='build'?UI().tab+'|'+(UI().menu==='open'?'':UI().menu||''):''),ovr:S.stage==='build'?null:OV(),seasons:S.hs.length+S.col.length+S.nba.length,stage:S.stage,mmChamp:!!(m&&m.champ),poChamp:!!(po&&po.done&&po.champTeam===S.team)};}
 function confetti(n=70){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='confetti';const col=['#ff8a1f','#ffc84a','#ffffff','#5fd68a','#ffb15e','#6aa8ff'];
   for(let i=0;i<n;i++){const e=document.createElement('i');e.style.left=(Math.random()*100)+'vw';e.style.background=col[i%col.length];e.style.setProperty('--dx',(Math.random()*160-80)+'px');e.style.setProperty('--r',(Math.random()*900-450)+'deg');e.style.animationDuration=(1.6+Math.random()*1.6)+'s';e.style.animationDelay=(Math.random()*.5)+'s';if(i%3===0){e.style.width='10px';e.style.height='10px';e.style.borderRadius='50%';}c.appendChild(e);}
   document.body.appendChild(c);setTimeout(()=>c.remove(),4200);}
@@ -3445,6 +3970,7 @@ function fxAfter(){const p=FXprev,c=FXcur;FXprev=c;if(!p)return;const app=docume
   if(c.key!==p.key&&!document.documentElement.classList.contains('wt'))app.querySelectorAll('.seqcard .stat b').forEach((b,j)=>{const tx=b.textContent.trim();if(!/^[\d.,]+$/.test(tx))return;const z=+tx.replace(/,/g,''),dec=tx.includes('.'),t0=performance.now()+250+j*120,fmt=x=>dec?f1(x):Math.round(x).toLocaleString();b.textContent=fmt(0);const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700)),e=1-Math.pow(1-k,3);b.textContent=k>=1?tx:fmt(z*e);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);});
   if(c.key!==p.key){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');clearTimeout(fxAfter.t);fxAfter.t=setTimeout(()=>app.classList.remove('enter'),1200);}
   if(c.seasons>p.seasons){const s=app.querySelector('.season0');if(s)s.classList.add('newseason');const last=S.nba[S.nba.length-1];if(S.stage==='nba'&&last&&last.aw.some(a=>/MVP|Champion/.test(a)))confetti(90);}
+  if((c.mmChamp&&!p.mmChamp)||(c.poChamp&&!p.poChamp))confetti(110);
   if(c.stage!==p.stage){if(c.stage==='draft')confetti(80);if(c.stage==='end'){const cc=career(),[t]=tierOf(goatScore(cc),cc);if(/GOAT|Top 10|Hall/.test(t))confetti(/GOAT/.test(t)?160:100);}}
   if(c.ovr!=null&&p.ovr!=null&&c.ovr>p.ovr&&c.stage===p.stage&&!document.documentElement.classList.contains('wt')){const o=app.querySelector('.ovr');if(o){o.classList.add('bump');const b=o.querySelector('b');if(b){const a=p.ovr,z=c.ovr,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600);b.textContent=Math.round(a+(z-a)*k);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}}}}
 // reacts to what changed since the last screen, so game logic never has to know about sound
@@ -3452,9 +3978,12 @@ let SNDprev=null;
 // haptics on iPhone: the same beats as the sounds, never on plain taps or point ticks (no buzz storm while spending)
 function sndFx(...n){try{const sh=window.Shell;if(SND.P.haptics&&sh&&sh.native&&sh.haptic&&!globalThis.__witnessApi){const k=n.includes('fanfare')?'heavy':n.includes('bad')?'error':n.includes('good')?'success':n.includes('buzzer')?'medium':/coin|level/.test(n[0])||n.includes('cheer')?'light':null;if(k)sh.haptic(k);}}catch(e){}return SND.play(...n);}
 function sndReact(){if(typeof SND==='undefined')return;const u=UI(),r=S.lastResult,last=S.nba[S.nba.length-1],
-  cur={cl:!!(S.pend&&S.pend.kind==='clutch'),stage:S.stage,seasons:S.hs.length+S.col.length+S.nba.length,res:r,sp:S.stage==='build'?spent():null,bank:S.bank,perks:JSON.stringify(S.perks||{}),tab:u.tab,menu:u.menu,sk:u.skillsPicked,sq:u.seq?u.seq.i:-1,pend:!!(S.pend||S.summerPend)};
+  cur={cl:!!(S.pend&&S.pend.kind==='clutch'),stage:S.stage,seasons:S.hs.length+S.col.length+S.nba.length,res:r,sp:S.stage==='build'?spent():null,bank:S.bank,perks:JSON.stringify(S.perks||{}),tab:u.tab,menu:u.menu,sk:u.skillsPicked,sq:u.seq?u.seq.i:-1,pend:!!(S.pend||S.summerPend),mmG:S.mm?S.mm.games.length:0,mmC:!!(S.mm&&S.mm.champ),poG:S.poLive&&S.poLive.series?S.poLive.series.games.length:0,poR:S.poLive?S.poLive.round:-1,poC:!!(S.poLive&&S.poLive.done&&S.poLive.champTeam===S.team)};
   const p=SNDprev;SNDprev=cur;if(!p)return;
   if(cur.cl&&!p.cl)return sndFx('buzzer','cheer');
+  if((cur.mmC&&!p.mmC)||(cur.poC&&!p.poC))return sndFx('fanfare','cheer');
+  if(cur.mmG>p.mmG&&S.mm){const lg=S.mm.games[S.mm.games.length-1];return sndFx(lg&&lg.won?'good':'bad');}
+  if(cur.poG>p.poG&&cur.poR===p.poR&&S.poLive&&S.poLive.series){const lg=S.poLive.series.games[S.poLive.series.games.length-1];return sndFx(lg&&lg.won?'good':'bad');}
   if(cur.stage!==p.stage){if(cur.stage==='draft')return sndFx('buzzer','cheer');if(cur.stage==='end'){const c=career(),[t]=tierOf(goatScore(c),c);return /GOAT|Top 10|Hall/.test(t)?sndFx('fanfare','cheer'):/All-Star|Starter|Champion/.test(t)?sndFx('good','cheer'):sndFx('bad');}if(cur.stage==='nba')return sndFx('buzzer');return sndFx('swish');}
   if(cur.seasons>p.seasons){const aw=S.stage==='nba'&&last?last.aw:[];if(aw.some(a=>/MVP|Champion/.test(a)))return sndFx('swish','fanfare','cheer');if(aw.length)return sndFx('swish','cheer');return sndFx('swish');}
   if(r&&r!==p.res&&!r.n)return sndFx(r.ok?'good':'bad');
@@ -3479,7 +4008,7 @@ function convertRun(meta){const v=(meta&&meta.v)||'';if(v>=POINTS_V)return;const
 const SV={snap:'bag_run',meta:'bag_run_meta',log:'bag_run_log',ui:'bag_run_ui',build:'bag_build'};
 let SAVE_OFF=false,REPLAY=false,LOGD=0,RUNLOG=[],RUNID=0;
 const canSave=()=>!SAVE_OFF&&!REPLAY&&Store.ok()&&typeof location!=='undefined';
-const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur;
+const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur&&!S.mm&&!S.poLive;
 function lsSet(k,v){const ok=Store.set(k,v);if(!ok)console.warn('save failed: '+k);return ok;}
 function runMeta(){try{return JSON.parse(teamRename(Store.get(SV.meta))||'null');}catch{return null;}}
 const hasRun=()=>!!runMeta();
@@ -3506,7 +4035,7 @@ function afterAction(n,a){if(!canSave())return;if(S.stage==='build'){clearRun();
   if(snap&&writeSnap()!==false)return;
   RUNLOG.push([n,...a]);if(snap)saveFailed();if(!snap&&runSafe()&&RUNLOG.length>=40&&writeSnap()!==false)return;writeLog();}
 function autosave(){if(!canSave())return;if(S.stage==='build')lsSet(SV.build,JSON.stringify(S));else if(S.stage!=='end'&&RUNID)lsSet(SV.ui,JSON.stringify(S.ui||{}));}
-const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','choose','simAll','simEnd','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade'];
+const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','choose','simAll','simEnd','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade','mmPlay','mmSkip','mmDone','poPlay','poSimSeries','poNext','poSkip','poDone'];
 for(const n of LOGGED){const f=globalThis[n];if(typeof f!=='function')continue;
   globalThis[n]=function(...a){if(REPLAY||LOGD||!S.seed||S.stage==='build')return f.apply(this,a);LOGD++;let r;try{r=f.apply(this,a);}finally{LOGD--;}try{afterAction(n,a);}catch(e){console.warn(e);}return r;};}
 // a started career uses up the build it came from: drop that draft, or the next launch reopens the same player in the creator
@@ -4242,10 +4771,10 @@ if(globalThis.__witnessApi){document.documentElement.classList.add('wt');const W
     const order=['build','hs','offers','college','draft','nba','decision','end'],at=order.indexOf(scene||'build');if(at<=0)return;
     S.name='Test Prospect';applyArch(2);for(const k of SUBKEYS)S.attrs[k]=Math.min(90,S.attrs[k]+14);S.picked=['work','dur'];startCareer();S.bank=Math.max(0,S.bank);const sp=()=>{if(S.bank>0)smartSpend();};if(at===1){simHS();UI().seq=null;render();return;}
     for(let i=0;i<4;i++){simHS();sp();}if(at===2){UI().seq=null;render();return;}
-    chooseSchool(0);simCol();sp();if(at===3){UI().seq=null;render();return;}
+    chooseSchool(0);simCol();if(S.mm){mmSkipAll();mmFinalize();}sp();if(at===3){UI().seq=null;render();return;}
     declare();if(at===4){UI().seq=null;render();return;}
-    S.stage='nba';let g=0;while(g++<6){if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-1:0);else{sp();simNBA();}}
-    if(at===6){while(!S.pend&&S.stage==='nba'&&g++<30)simNBA();UI().seq=null;render();return;}
+    S.stage='nba';let g=0;while(g++<6){if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-1:0);else{sp();simNBA(true);}}
+    if(at===6){while(!S.pend&&S.stage==='nba'&&g++<30)simNBA(true);UI().seq=null;render();return;}
     if(at===5){if(S.pend)choose(0);UI().seq=null;render();return;}
     simEnd();UI().seq=null;render();},
   snapshot:()=>({ui:uiList(),stage:S.stage,name:S.name,pos:S.pos,ovr:OV(),bank:S.bank,age:S.age,hype:Math.round(S.hype),pick:S.pick??null,

@@ -360,3 +360,16 @@ html.adb.adsim #adStrip{display:grid;place-items:center;color:#8a7d70;font-size:
 .lbscore b{font-family:var(--fd);font-size:1.65rem;line-height:1;color:var(--gold)}
 .lbscore small{font-size:.64rem;letter-spacing:.1em;color:var(--tx3);font-weight:800}
 .lbsep{text-align:center;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin:8px 0 4px}
+/* interactive tournaments: March Madness & NABL Playoffs */
+.tsteps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.tsteps.t4{grid-template-columns:repeat(4,1fr)}
+.tstep{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:.72rem;color:var(--tx3);display:flex;flex-direction:column;gap:2px}
+.tstep b{font-family:var(--fc);font-size:.82rem;letter-spacing:.04em}
+.tstep.won{border-color:rgba(95,214,138,.45);background:rgba(95,214,138,.1);color:var(--green)}
+.tstep.lost{border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.12);color:var(--red)}
+.tstep.cur{border-color:rgba(255,138,31,.75);background:linear-gradient(180deg,#3a2412,#241709);color:var(--gold);box-shadow:0 0 12px rgba(255,138,31,.25)}
+.popips{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.popips i{width:9px;height:9px;border-radius:50%;background:#2b2f3c;border:1px solid rgba(255,255,255,.12)}
+.popips i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,200,74,.65)}
+.glogrow{padding:9px 0;border-top:1px solid var(--line)}
+.glogrow:first-of-type{border-top:0}
