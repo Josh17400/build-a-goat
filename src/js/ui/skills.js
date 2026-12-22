@@ -19,6 +19,16 @@ const STEP=1;
 function smartSpend(){let g=0;while(S.bank>0&&g++<600){const o0=ovr();let best=null,bs=-1;
     for(const k of SUBKEYS){const v=S.attrs[k],c=cost(v);if(v>=99||c>S.bank||atCap(k))continue;S.attrs[k]=Math.min(99,v+STEP);const d=ovr()-o0;S.attrs[k]=v;const s=d/c*(1+(75-v)/150);if(s>bs){bs=s;best=k;}}
     if(!best)break;S.bank-=cost(S.attrs[best]);S.attrs[best]=Math.min(99,S.attrs[best]+STEP);}spendBadges();render();}
+// Intentionally mid auto-spend used by Whole Career sim: spreads points unfocusedly across random/lower skills
+// instead of min-maxing OVR weights, so manual play always produces much stronger builds than auto-sim grinding.
+function midAutoSpend(){const target=Math.floor(S.bank*.25);let g=0;
+  while(S.bank>target&&g++<250){
+    const pool=SUBKEYS.filter(k=>S.attrs[k]<99&&cost(S.attrs[k])<=S.bank&&!atCap(k));
+    if(!pool.length)break;
+    // Pick among lower/mid skills at random rather than high-OVR-weight archetype skills
+    const k=R()<.55?pool.sort((a,b)=>S.attrs[a]-S.attrs[b])[ri(0,Math.min(7,pool.length-1))]:pick(pool);
+    S.bank-=cost(S.attrs[k]);S.attrs[k]=Math.min(99,S.attrs[k]+STEP);
+  }spendBadges();}
 const canUndo=k=>S.stage==='hs'&&!S.hs.length&&S.attrs0&&S.attrs[k]>S.attrs0[k];
 function unspend(k){UI().spMsg=null;if(!canUndo(k))return;S.attrs[k]-=STEP;S.bank+=cost(S.attrs[k]);S.bdg={};render();}
 const seasonsPlayed=()=>S.hs.length+S.col.length+S.nba.length;
@@ -35,5 +45,5 @@ function setH(d){S.height=clamp(S.height+d,H_MIN,H_MAX+(S.perks&&S.perks.growth?
 function toggleTrait(k){const i=S.picked.indexOf(k);if(i>=0)S.picked.splice(i,1);else if(S.picked.length<traitLimit())S.picked.push(k);render();}
 function startCareer(){syncPos();S.archId=archetype().id;S.name=(S.name||'').trim()||(pick(FIRST)+' '+pick(LAST));S.cls=null;S.L=null;if(S.daily){S.diff='pro';S.perks={};}const pc=perkCost();if(pc){setGtp(gtpBank()-pc);S.perksBought={...S.perks};}S.seed=S.daily?seedFrom('goat'+todayKey()):(Math.random()*4294967296)>>>0;R=makeRng(S.seed);
   for(const[k]of TRAITS)S.traits[k]=S.picked.includes(k)?(S.perks.maxed?5:ri(4,5)):ri(1,5);
-  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.clutchExtra=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch){if(S.traits.clutch>=5)S.clutchExtra=1;else S.traits.clutch++;}if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
+  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.clutchExtra=0;S.gf=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch){if(S.traits.clutch>=5)S.clutchExtra=1;else S.traits.clutch++;}if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
 

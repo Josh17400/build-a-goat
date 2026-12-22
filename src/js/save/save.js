@@ -13,7 +13,7 @@ function convertRun(meta){const v=(meta&&meta.v)||'';if(v>=POINTS_V)return;const
 const SV={snap:'bag_run',meta:'bag_run_meta',log:'bag_run_log',ui:'bag_run_ui',build:'bag_build'};
 let SAVE_OFF=false,REPLAY=false,LOGD=0,RUNLOG=[],RUNID=0;
 const canSave=()=>!SAVE_OFF&&!REPLAY&&Store.ok()&&typeof location!=='undefined';
-const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur&&!S.mm&&!S.poLive;
+const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur&&!S.mm&&!S.poLive&&!S.portal;
 function lsSet(k,v){const ok=Store.set(k,v);if(!ok)console.warn('save failed: '+k);return ok;}
 function runMeta(){try{return JSON.parse(teamRename(Store.get(SV.meta))||'null');}catch{return null;}}
 const hasRun=()=>!!runMeta();
@@ -40,7 +40,7 @@ function afterAction(n,a){if(!canSave())return;if(S.stage==='build'){clearRun();
   if(snap&&writeSnap()!==false)return;
   RUNLOG.push([n,...a]);if(snap)saveFailed();if(!snap&&runSafe()&&RUNLOG.length>=40&&writeSnap()!==false)return;writeLog();}
 function autosave(){if(!canSave())return;if(S.stage==='build')lsSet(SV.build,JSON.stringify(S));else if(S.stage!=='end'&&RUNID)lsSet(SV.ui,JSON.stringify(S.ui||{}));}
-const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','choose','simAll','simEnd','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade','mmPlay','mmSkip','mmDone','poPlay','poSimSeries','poNext','poSkip','poDone'];
+const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','openPortal','pickTransfer','cancelPortal','choose','simAll','simEnd','wholeCareer','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade','mmPlay','mmSkip','mmDone','poPlay','poSimSeries','poNext','poSkip','poDone'];
 for(const n of LOGGED){const f=globalThis[n];if(typeof f!=='function')continue;
   globalThis[n]=function(...a){if(REPLAY||LOGD||!S.seed||S.stage==='build')return f.apply(this,a);LOGD++;let r;try{r=f.apply(this,a);}finally{LOGD--;}try{afterAction(n,a);}catch(e){console.warn(e);}return r;};}
 // a started career uses up the build it came from: drop that draft, or the next launch reopens the same player in the creator

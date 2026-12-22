@@ -1,8 +1,8 @@
 function nextQ(){while(S.queue&&S.queue.length){const x=S.queue.shift(),p=x.lazy?eventPend():x.talk?talkPend():x.trade?tradePend():x.evo?evoPend():x.fa?(()=>{const f=faPend();S.lastFa=S.nba.length;return f;})():x.ret?retirePend():x.sum?summerNBA():x;if(p)return p;}return null;}
 
 function choose(i){const p=S.pend;if(!p)return;const nx0={...(S.next||{})},tm0=S.team,tag0=(p.opts[i]&&p.opts[i].desc)||'';S.lastResult=null;const yr=S.nba.length+1,bk0=S.bank,msg=p.opts[i].fn();
-  // NABL offseason: a summer choice that works out pays bonus points, more for riskier calls (safe 1, coin flips about 5)
-  if(p.kind==='summer'&&S.lastResult)S.sumRes=S.lastResult;if(p.kind==='summer'&&S.lastResult&&S.lastResult.ok){const b=Math.max(1,Math.round((/High/.test(tag0)?5:/Medium/.test(tag0)?3:1)*nablAgeF(S.age)));S.bank+=b;{const tot=S.bank-bk0;S.lastResult.text=ptsText(S.lastResult.text).replace(/\s*[·.,]?\s*\+\d+ pts?\b/g,'').replace(/[\s·.,:]+$/,'')+`. +${tot} pt${tot===1?'':'s'}`;}}if(msg&&!S.lastResult)S.lastResult={ok:true,text:msg,n:1};if(msg)(S.log=S.log||[]).push(`Year ${yr}: ${msg}`);
+  // NABL offseason: a summer choice that works out pays bonus points, more for riskier calls (safe 1, low 2, med 3, high 5)
+  if(p.kind==='summer'&&S.lastResult)S.sumRes=S.lastResult;if(p.kind==='summer'&&S.lastResult&&S.lastResult.ok){const b=Math.max(1,Math.round((/High/.test(tag0)?5:/Medium/.test(tag0)?3:/Low/.test(tag0)?2:1)*nablAgeF(S.age)));S.bank+=b;{const tot=S.bank-bk0;S.lastResult.text=ptsText(S.lastResult.text).replace(/\s*[·.,]?\s*\+\d+ pts?\b/g,'').replace(/[\s·.,:]+$/,'')+`. +${tot} pt${tot===1?'':'s'}`;}}if(msg&&!S.lastResult)S.lastResult={ok:true,text:msg,n:1};if(msg)(S.log=S.log||[]).push(`Year ${yr}: ${msg}`);
   if(msg&&S.stage==='nba'&&p.kind==='mid')S.midNote=msg;else if(msg&&S.stage==='nba'&&!['summer','clutch'].includes(p.kind))(S.offLog=S.offLog||[]).push(msg);if(S.stage==='nba'&&S.team!==tm0&&p.kind!=='mid'&&typeof makeGoals==='function'){if(p.kind==='trade')S.tradeAskAt=S.nba.length;makeGoals();if(S.goals)S.goals.moved=tShort(S.team);}
   if(S.goals&&S.rival&&S.rival.team===S.team)S.goals.list=S.goals.list.filter(g=>g.k!=='rvppg');
   if(S.pend===p)S.pend=S.stage==='nba'?nextQ():null;
@@ -21,7 +21,7 @@ function tradePend(){const f=faPend(),left=Math.max(1,(S.faAt||0)-S.nba.length);
   f.opts=f.opts.filter(o=>!/^🤝|Ring chase|Team up|Retire now/.test(o.label)).slice(0,3).map(o=>({...o,desc:(o.desc||'').replace('Max money, featured role','Featured role').replace('Bench role, minimum deal','Bench role'),why:o.why?{pro:o.why.pro,con:o.why.con.map(x=>x.replace('Contenders are picky about who they sign','Contenders give up less to get you'))}:o.why,label:o.label.replace(/^🏀/,'📞'),fn:()=>(o.fn()||'').replace('You signed with','You were traded to')}));
   f.opts.push({label:'🙅 Stay where you are',desc:'Pull back the request. The locker room is awkward for a while.',fn:()=>{addNext({team:-2});return 'You pulled back your trade request';}});return f;}
 function faPend(){const last=S.nba[S.nba.length-1],rv=S.rival&&!S.rival.retired&&S.rival.team!==S.team?S.rival:null,o=ovr(),want=eraWants();
-  const base=o+(last.ppg-14)*.3+clamp(eraValue()*1.5,-4,4)-(S.injuryProne?3:0)-Math.max(0,S.age-30)*1.5;
+  const da=declStart(S.traits),base=o+(last.ppg-14)*.3+clamp(eraValue()*1.5,-4,4)-(S.injuryProne?3:0)-Math.max(0,S.age-da)*1.5;
   const offer=(team,str,stay)=>{const lw=stay?last.wins:null;const need=R()<.45?want:pick(ATTRS)[0],fz=(gStr(need)-o)/8,fit=fz>=.6?'Great':fz>=-.4?'Good':'Poor';
     const ag=S.perks&&S.perks.agent?3:0,sc=base+ag+fz*2+gauss()*2.5-(str>=62?4:0)+(stay?3:0),lvl=sc>=76?'High':sc>=66?'Medium':'Low';
     const kind=lw!=null?(lw>=54?'Contender':lw>=40?(last.path&&last.path.length?'Playoff team':'Bubble team'):'Rebuilding'):str>=62?'Contender':str>=50?'Playoff team':'Rebuilding';
@@ -36,7 +36,7 @@ function faPend(){const last=S.nba[S.nba.length-1],rv=S.rival&&!S.rival.retired&
     if(last.ppg>=20)pro.push(`You scored ${f1(last.ppg)} a game last year`);else if(last.ppg<8)con.push(`Only ${f1(last.ppg)} points a game last year`);
     if(ev>=.4&&gStr(want)>=o+2&&eff(want)>=o-3)pro.push(`This era pays for ${catName(want)}, and that is your game`);else if(ev<=-.4&&gStr(want)<=o-4)con.push(`Teams right now want ${catName(want)}, not your strength`);
     if(fit==='Great'&&eff(need)>=o-4)pro.push(`You fill their biggest need: ${catName(need)}`);else if(fit==='Great')pro.push(`They need ${catName(need)}, and your best ${catName(need).toLowerCase()} skills help`);else if(fit==='Poor'&&eff(need)<o-6)con.push(`They need ${catName(need)}, and yours trails the rest of your game`);
-    if(S.age<=26)pro.push(`At ${S.age}, your prime is ahead of you`);else if(S.age>=31)con.push(`At ${S.age}, they worry about decline`);
+    if(S.age<=26)pro.push(`At ${S.age}, your prime is ahead of you`);else if(S.age>=31&&S.age<da&&(S.traits.ageless||0)>=4)pro.push('Ageless: teams know Father Time hasn’t caught you yet');else if(S.age>=31)con.push(`At ${S.age}, they worry about decline`);
     if(S.injuryProne)con.push('Your injury history worries them');
     if(stay)pro.push(lvl==='Low'?'Familiar: you know the system and the city':'Loyalty: they know you and want to keep you');
     if(str>=62&&!stay)con.push('Contenders are picky about who they sign');
@@ -97,8 +97,16 @@ function eventPend(){const last=S.nba[S.nba.length-1],o=ovr(),a=S.age,rv=S.rival
   if(a>=25&&a<=32)E.push({title:'🥋 Train With a Legend',text:'A retired legend offers to work with you this offseason.',opts:[
     {label:'🍑 Learn the post game',desc:'+4 Post Moves, +1 IQ.',fn:()=>{up('post',4);up('iq',1);return 'You learned the post game from a legend';}},
     {label:'🧘 Learn how he lasted 18 seasons',desc:'His recovery habits: you age a little slower.',fn:()=>{addNext({declAdj:-.3});return 'You learned how a legend took care of his body';}}]});
+  if(!S.gf&&o>=70)E.push({title:'💘 Courtside Spark',text:'A pop star sitting courtside loved your game and invites you to dinner after the buzzer.',opts:[
+    {label:'🌹 Shoot your shot',desc:'Start dating! +4 Consistency and +6 Hype from the power-couple buzz.',fn:()=>{S.gf=1;up('cons',4);S.hype+=6;return 'You started dating a courtside celebrity — confidence through the roof';}},
+    {label:'🏀 Married to the game',desc:'All hoops, zero distractions. +3 Basketball IQ.',fn:()=>{up('iq',3);return 'You turned down dinner to watch game film instead';}}]});
+  if(S.gf)E.push({title:'💔 Doghouse Drama',text:'You missed your girlfriend’s big red-carpet night because of a team Vegas trip — and paparazzi caught you eating nachos at 3 AM.',opts:[
+    {label:'💐 Own up and apologize big',desc:'Try to save the relationship (+3 Consistency if she forgives you, or a brutal breakup if not).',fn:()=>{if(R()<.62){up('cons',3);return 'She forgave you — relationship saved and you’re locked back in';}S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=4;return 'Too little, too late — she dumped you publicly and your head is spinning';}},
+    {label:'🎙️ Laugh it off on a podcast',desc:'Guaranteed breakup (-4 Consistency, -6 Hype), though you play angry next year.',fn:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-4);S.hype-=6;addNext({usage:1});return 'Instant breakup after the podcast clip — memes all season';}}]});
+  S.recent=S.recent||new Set(RECENT());
   const L=E.filter(e=>!(S.seenT||[]).includes(e.title));if(!L.length)return null;
-  const e=pick(L);(S.seenT=S.seenT||[]).push(e.title);return{kind:'event',...e};}
+  const Lf=L.filter(e=>!S.recent.has(e.title));
+  const e=pick(Lf.length?Lf:L);(S.seenT=S.seenT||[]).push(e.title);return{kind:'event',...e};}
 function retirePend(){const c=career(),sc=goatScore(c),[t]=tierOf(sc,c);
   return{kind:'retire',title:'🕰️ Is It Time?',live:1,text:`Age ${S.age}, OVR ${OV()}. Your body is telling you it might be time. Legacy right now: ${t} (GOAT Score ${sc}).${mileNote()}`,opts:[
     {label:'👋 Retire',desc:'Walk away on your own terms.',fn:()=>{S.retired='Retires';S.queue=[];finish();return null;}},

@@ -20,10 +20,14 @@ function quitRun(){leaveRun();render();scrollTo(0,0);}
 function abandonRun(){dropRun();render();scrollTo(0,0);}
 // interactive March Madness & NABL Playoffs actions (logged for deterministic save replay)
 function mmPlay(){if(mmPlayOne()){render();scrollTo(0,0);}}
-function mmSkip(){if(mmSkipAll()){mmFinalize();startSeq();render();scrollTo(0,0);}}
-function mmDone(){if(mmFinalize()){startSeq();render();scrollTo(0,0);}}
+function mmSkip(){if(mmSkipAll()){mmFinalize();UI().mmTab=null;startSeq();render();scrollTo(0,0);}}
+function mmDone(){if(mmFinalize()){UI().mmTab=null;startSeq();render();scrollTo(0,0);}}
 function poPlay(){if(poPlayOne(false)){render();scrollTo(0,0);}}
 function poSimSeries(){if(poSimCurSeries()){render();scrollTo(0,0);}}
 function poNext(){if(poAdvanceRound()){render();scrollTo(0,0);}}
 function poSkip(){if(poSkipAll()){startSeq();render();scrollTo(0,0);}}
 function poDone(){if(poFinalize()){startSeq();render();scrollTo(0,0);}}
+// college transfer portal actions (logged for deterministic save replay)
+function openPortal(){if(enterPortal()){render();scrollTo(0,0);}}
+function pickTransfer(i){if(transferTo(i)){render();scrollTo(0,0);}}
+function cancelPortal(){if(leavePortal()){render();scrollTo(0,0);}}

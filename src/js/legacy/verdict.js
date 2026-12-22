@@ -1,7 +1,9 @@
 // ---------- verdict ----------
-function career(){const c={gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,min:0};const cnt={};let peak=0,peakP=0;
-  for(const s of S.nba){c.gp+=s.gp;c.pts+=s.ppg*s.gp;c.reb+=s.rpg*s.gp;c.ast+=s.apg*s.gp;c.stl+=s.spg*s.gp;c.blk+=s.bpg*s.gp;c.min+=s.mins*s.gp;peak=Math.max(peak,s.ovr);peakP=Math.max(peakP,s.ppg);for(const a of s.aw)cnt[a]=(cnt[a]||0)+1;}
-  return{...c,cnt,peak,peakP,seasons:S.nba.length};}
+function career(){const c={gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,min:0},po={gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0,apps:0};const cnt={};let peak=0,peakP=0;
+  for(const s of S.nba){c.gp+=s.gp;c.pts+=s.ppg*s.gp;c.reb+=s.rpg*s.gp;c.ast+=s.apg*s.gp;c.stl+=s.spg*s.gp;c.blk+=s.bpg*s.gp;c.min+=s.mins*s.gp;peak=Math.max(peak,s.ovr);peakP=Math.max(peakP,s.ppg);for(const a of s.aw)cnt[a]=(cnt[a]||0)+1;
+    if(s.path&&s.path.length)po.apps++;
+    if(s.poStats&&s.poStats.gp){const p=s.poStats;po.gp+=p.gp;po.w+=p.w||0;po.l+=p.l||0;po.pts+=p.pts||0;po.reb+=p.reb||0;po.ast+=p.ast||0;po.stl+=p.stl||0;po.blk+=p.blk||0;}}
+  return{...c,po,cnt,peak,peakP,seasons:S.nba.length};}
 function goatScore(c){const k=c.cnt,g=x=>k[x]||0;
   return Math.round(g('Champion')*12+g('MVP')*18+g('Finals MVP')*8+g('All-NBA 1st')*7+g('All-NBA 2nd')*4+g('All-NBA 3rd')*2+g('All-Star')*3+g('DPOY')*5+g('ROY')*2+g('Scoring Title')*3+g('6MOY')+g('MIP')+g('Comeback Player')+c.pts/1000*2+Math.max(0,c.peak-80)*2+(S.gw||0)*2+(S.fgw||0)*3+(S.lastDance?8:0));}
 // how strong a group really is for you: your two best skills in it, as shown on screen

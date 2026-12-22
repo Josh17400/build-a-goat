@@ -41,6 +41,44 @@ function gameLogRowHTML(g,label,oppLabel,isLatest){
   </div>`;
 }
 
+function mmBracketHTML(m){
+  const br=m.bracket;if(!br||!br.regs)return'';
+  const u=UI(),tab=u.mmTab||(m.round>=4?'Final Four':m.region);
+  const shortCol=n=>n.replace(/\s+(University|College|State|Tech|Prep State|Flyers State|Rubber Tech|Crimson Tech)$/,'').slice(0,16);
+  const gm=(g)=>{
+    if(!g)return`<div class="brm tbd"><div class="brrow"><span>TBD</span><b>–</b></div><div class="brrow"><span>TBD</span><b>–</b></div></div>`;
+    const mine=!!(g.a.me||g.b.me);
+    const upset=g.done&&g.winner&&((g.winner.n===g.a.n&&g.a.s>=g.b.s+3)||(g.winner.n===g.b.n&&g.b.s>=g.a.s+3));
+    const row=(tm,sc)=>`<div class="brrow ${tm.me?'me':''} ${g.done&&g.winner&&g.winner.n===tm.n?'win':g.done?'out':''}"><span><small>#${tm.s}</small> ${esc(shortCol(tm.n))}${g.done&&g.winner&&g.winner.n===tm.n&&upset?' ⚡':''}</span><b>${g.done||g.sa||g.sb?sc:'–'}</b></div>`;
+    return`<div class="brm ${mine?'mine':''}">${row(g.a,g.sa)}${row(g.b,g.sb)}</div>`;
+  };
+  const tabs=[...MM_REGIONS,'Final Four'];
+  let body='';
+  if(tab==='Final Four'){
+    const champCard=br.champ?gm(br.champ):`<div class="brm tbd"><div class="brrow"><span>East/West Champ</span><b>–</b></div><div class="brrow"><span>South/Midwest Champ</span><b>–</b></div></div>`;
+    const sf0=br.f4[0]?gm(br.f4[0]):`<div class="brm tbd"><div class="brrow"><span>${br.regs.East.champ?`<small>#${br.regs.East.champ.s}</small> ${esc(shortCol(br.regs.East.champ.n))}`:'East Champ'}</span><b>–</b></div><div class="brrow"><span>${br.regs.West.champ?`<small>#${br.regs.West.champ.s}</small> ${esc(shortCol(br.regs.West.champ.n))}`:'West Champ'}</span><b>–</b></div></div>`;
+    const sf1=br.f4[1]?gm(br.f4[1]):`<div class="brm tbd"><div class="brrow"><span>${br.regs.South.champ?`<small>#${br.regs.South.champ.s}</small> ${esc(shortCol(br.regs.South.champ.n))}`:'South Champ'}</span><b>–</b></div><div class="brrow"><span>${br.regs.Midwest.champ?`<small>#${br.regs.Midwest.champ.s}</small> ${esc(shortCol(br.regs.Midwest.champ.n))}`:'Midwest Champ'}</span><b>–</b></div></div>`;
+    body=`<div class="brsec"><div class="brhd gold">🏆 Final Four &amp; National Championship</div>
+      <div class="brcols br2">
+        <div class="brrd"><div class="brrl">Final Four</div>${sf0}${sf1}</div>
+        <div class="brrd"><div class="brrl">Championship</div>${champCard}${br.champ&&br.champ.done?`<div class="ev gold" style="margin:4px 0 0;justify-content:center">🏆 #${br.champ.winner.s} ${esc(br.champ.winner.n)}</div>`:''}</div>
+      </div></div>`;
+  }else{
+    const rg=br.regs[tab];
+    body=`<div class="brsec"><div class="brhd">${tab} Region${tab===m.region?' <span class="gold">· Your Region</span>':''}${rg.champ?` <span class="muted">· Winner: #${rg.champ.s} ${esc(shortCol(rg.champ.n))}</span>`:''}</div>
+      <div class="brcols br4">
+        <div class="brrd"><div class="brrl">Round of 64</div>${rg.r0.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Round of 32</div>${rg.r1.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Sweet 16</div>${rg.r2.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Elite 8</div>${rg.r3.map(gm).join('')}</div>
+      </div></div>`;
+  }
+  return`<details class="card" ${u.mmBrOpen?'open':''} ontoggle="UI().mmBrOpen=this.open"><summary>🏀 Full 64-Team Bracket · 4 Regions &amp; Final Four</summary>
+    <div class="seg sm" style="margin:8px 0">${tabs.map(t=>`<button class="${tab===t?'on':''}" onclick="UI().mmTab='${t}';UI().mmBrOpen=true;render()">${t==='Final Four'?'Final 4':t}${t===m.region?' ★':''}</button>`).join('')}</div>
+    ${body}
+    <div class="note">⚡ marks a 3+ seed upset. Scroll sideways to see all 4 rounds of each region.</div></details>`;
+}
+
 function mmHTML(){
   const m=S.mm;if(!m)return'';
   const opp=m.opp,ctx=m.ctx,gp=m.totals.gp,winsInDance=m.games.filter(x=>x.won).length;
@@ -79,6 +117,7 @@ function mmHTML(){
     ${banner}
     ${latest?gameLogRowHTML(latest,latest.roundName,`#${latest.oppSeed} ${esc(latest.oppName)}`,true):''}
     ${avgCard}
+    ${mmBracketHTML(m)}
     ${earlier.length?`<div class="card"><div class="sh">📜 <span class="grow">Earlier Tournament Games</span><b>${earlier.length}</b></div>${earlier.map(g=>gameLogRowHTML(g,g.roundName,`#${g.oppSeed} ${esc(g.oppName)}`,false)).join('')}</div>`:''}
     ${dock(dockBtns)}`;
 }
@@ -87,6 +126,33 @@ function poPips(n){
   let s='<div class="popips">';
   for(let i=0;i<4;i++)s+=`<i class="${i<n?'on':''}"></i>`;
   return s+'</div>';
+}
+
+function poBracketHTML(P){
+  const b=P.bracket;if(!b)return'';
+  const seedOf=(cf,t)=>{const i=(P.seeds[cf]||[]).indexOf(t);return i>=0?i+1:'';};
+  const match=(m,cf)=>{
+    if(!m)return`<div class="brm tbd"><div class="brrow"><span>TBD</span><b>–</b></div><div class="brrow"><span>TBD</span><b>–</b></div></div>`;
+    const sA=cf?seedOf(cf,m.a):seedOf(CONF(m.a),m.a),sB=cf?seedOf(cf,m.b):seedOf(CONF(m.b),m.b);
+    const mine=m.a===S.team||m.b===S.team;
+    const upset=m.done&&m.winner&&((m.winner===m.a&&sA>=sB+3)||(m.winner===m.b&&sB>=sA+3));
+    const row=(tm,sd,w)=>`<div class="brrow ${tm===S.team?'me':''} ${m.done&&m.winner===tm?'win':m.done?'out':''}"><span><small>#${sd}</small> ${esc(tShort(tm))}${m.done&&m.winner===tm&&upset?' ⚡':''}</span><b>${w}</b></div>`;
+    return`<div class="brm ${mine?'mine':''}">${row(m.a,sA,m.wa)}${row(m.b,sB,m.wb)}</div>`;
+  };
+  const confSec=(cf)=>{
+    const c=b[cf];if(!c)return'';
+    const isMine=cf===P.myConf;
+    return`<div class="brsec"><div class="brhd">${cf}ern Conference${isMine?' <span class="gold">· Your side</span>':''}</div>
+      <div class="brcols">
+        <div class="brrd"><div class="brrl">1st Round</div>${c.r0.map(m=>match(m,cf)).join('')}</div>
+        <div class="brrd"><div class="brrl">2nd Round</div>${c.r1.map(m=>match(m,cf)).join('')}</div>
+        <div class="brrd"><div class="brrl">Conf Finals</div>${c.r2.map(m=>match(m,cf)).join('')}</div>
+      </div></div>`;
+  };
+  const finMatch=b.finals?match(b.finals,null):`<div class="brm tbd"><div class="brrow"><span>${P.myConf} Champ</span><b>–</b></div><div class="brrow"><span><small>#${P.otherChampSeed}</small> ${esc(tShort(P.otherChamp))}</span><b>–</b></div></div>`;
+  return`<details class="card" ${UI().brOpen?'open':''} ontoggle="UI().brOpen=this.open"><summary>🏆 Full Playoff Bracket · East &amp; West</summary>
+    <div class="pobr">${confSec(P.myConf)}<div class="brsec"><div class="brhd gold">🏆 NABL Finals</div>${finMatch}</div>${confSec(P.otherConf)}</div>
+    <div class="note">⚡ marks a 3+ seed upset. Scroll sideways on narrow screens to view all rounds.</div></details>`;
 }
 
 function poHTML(){
@@ -140,6 +206,7 @@ function poHTML(){
     ${latest?gameLogRowHTML(latest,`Game ${latest.g}`,esc(tShort(sr.opp)),true):''}
     ${avgCard}
     ${earlier.length?`<div class="card"><div class="sh">📋 <span class="grow">Series Log · ${PO_RN[P.round]}</span><b>${sr.w}-${sr.l}</b></div>${earlier.map(g=>gameLogRowHTML(g,`Game ${g.g}`,esc(tShort(sr.opp)),false)).join('')}</div>`:''}
+    ${poBracketHTML(P)}
     ${P.path.length?`<div class="card"><div class="sh">🏆 <span class="grow">Playoff Path</span></div>${P.path.map(x=>`<div class="ev ${x.includes(': beat')?'good':'bad'}">${x.includes(': beat')?'✅':'❌'} ${x}</div>`).join('')}</div>`:''}
     ${dock(dockBtns)}`;
 }

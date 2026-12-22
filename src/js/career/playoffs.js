@@ -9,8 +9,9 @@ function poWinChance(oppT,home){
 }
 function poSimNpcSeries(L,a,b){
   const W=L.lastWins,z=L.z,hi=W[a]>=W[b]?a:b,lo=hi===a?b:a;
-  const[w]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
-  return w===4?hi:lo;
+  const[w,l]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
+  const wa=a===hi?w:l,wb=a===hi?l:w;
+  return{a,b,wa,wb,winner:wa===4?a:b,loser:wa===4?b:a,done:true};
 }
 function poBuildLive(){
   const L=S.L,W=L.lastWins,z=L.z,seeds={};
@@ -18,11 +19,12 @@ function poBuildLive(){
   const myConf=CONF(S.team),mySeed=seeds[myConf].indexOf(S.team)+1;
   if(mySeed<=0)return null;
   const otherConf=myConf==='East'?'West':'East';
-  // Pre-sim opposite conference so we know the Finals opponent when you get there
+  // Pre-sim opposite conference with exact Best-of-7 scores for the visual bracket
   const os=seeds[otherConf];
-  let or=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
-  or=[poSimNpcSeries(L,or[0],or[1]),poSimNpcSeries(L,or[2],or[3])];
-  const otherChamp=poSimNpcSeries(L,or[0],or[1]);
+  const oR0=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
+  const oR1=[poSimNpcSeries(L,oR0[0].winner,oR0[1].winner),poSimNpcSeries(L,oR0[2].winner,oR0[3].winner)];
+  const oR2=[poSimNpcSeries(L,oR1[0].winner,oR1[1].winner)];
+  const otherChamp=oR2[0].winner;
   const otherChampSeed=os.indexOf(otherChamp)+1;
   // Build my conference's 4 first-round pairs
   const ms=seeds[myConf];
@@ -30,18 +32,28 @@ function poBuildLive(){
   const myPairIdx=pairs.findIndex(p=>p.includes(S.team));
   const myPair=pairs[myPairIdx];
   const opp=myPair[0]===S.team?myPair[1]:myPair[0];
-  // Sim the other 3 first-round series in my conference
-  const r0Winners=pairs.map((p,i)=>i===myPairIdx?S.team:poSimNpcSeries(L,p[0],p[1]));
+  // Sim the other 3 first-round series in my conference with scores
+  const mR0=pairs.map((p,i)=>i===myPairIdx?{a:p[0],b:p[1],wa:0,wb:0,winner:null,done:false,mine:true}:poSimNpcSeries(L,p[0],p[1]));
+  const r0Winners=mR0.map((s,i)=>i===myPairIdx?S.team:s.winner);
+  const bracket={[otherConf]:{r0:oR0,r1:oR1,r2:oR2},[myConf]:{r0:mR0,r1:[null,null],r2:[null]},finals:null};
   const P={
-    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,
+    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,bracket,
     round:0,rounds:0,mySlot:myPairIdx,confTeams:r0Winners,
     path:[],beatRival:-1,lostRival:-1,done:false,champTeam:null,
-    totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
+    totals:{gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0},
     series:null
   };
   poSetupSeries(P,opp,ms.indexOf(opp)+1);
   S.poLive=P;
   return P;
+}
+function poSyncBracket(P){
+  const b=P.bracket,sr=P.series;if(!b||!sr)return;
+  const setScore=(m)=>{if(!m)return;m.wa=m.a===S.team?sr.w:sr.l;m.wb=m.b===S.team?sr.w:sr.l;m.done=sr.done;if(sr.done)m.winner=sr.won?S.team:sr.opp;};
+  if(P.round===0)setScore(b[P.myConf].r0[P.mySlot]);
+  else if(P.round===1)setScore(b[P.myConf].r1[P.mySlot]);
+  else if(P.round===2)setScore(b[P.myConf].r2[0]);
+  else if(P.round===3)setScore(b.finals);
 }
 function poSetupSeries(P,opp,oppSeed){
   const L=S.L,W=L.lastWins,rival=S.rival&&!S.rival.retired?S.rival:null;
@@ -94,10 +106,12 @@ function poFinishGame(won,clRec){
   if(clRec)sr.tags.push(clRec.won?(clRec.shot?` · 🎯 your game-winner in Game ${row.g}`:` · 🛡️ your stop won Game ${row.g}`):` · 💔 lost Game ${row.g} on the final play`);
   sr.games.push(row);
   if(!row.injured&&c.mins>0){
-    P.totals.gp++;P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
+    P.totals.gp++;if(won)P.totals.w=(P.totals.w||0)+1;else P.totals.l=(P.totals.l||0)+1;
+    P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
   }
   if(sr.w===4||sr.l===4){
     sr.done=true;sr.won=sr.w===4;
+    poSyncBracket(P);
     const rival=S.rival&&!S.rival.retired?S.rival:null;
     P.path.push(`${PO_RN[P.round]}: ${sr.won?'beat':'lost to'} ${sr.vsR&&rival?`${rival.name} and the ${sr.opp}`:`the ${sr.opp}`} ${sr.w}-${sr.l}${sr.tags.join('')}`);
     if(sr.won){
@@ -108,23 +122,29 @@ function poFinishGame(won,clRec){
       if(sr.vsR)P.lostRival=P.round;
       P.done=true;
       // Finish simulating the remaining bracket without you to determine the NBA Champion
-      const L=S.L;
+      const L=S.L,mb=P.bracket&&P.bracket[P.myConf];
       let winner=sr.opp;
       if(P.round===0){
         const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
-        const sf=[poSimNpcSeries(L,t[0],t[1]),poSimNpcSeries(L,t[2],t[3])];
-        const cf=poSimNpcSeries(L,sf[0],sf[1]);
-        winner=poSimNpcSeries(L,cf,P.otherChamp);
+        const s0=poSimNpcSeries(L,t[0],t[1]),s1=poSimNpcSeries(L,t[2],t[3]);
+        const cf=poSimNpcSeries(L,s0.winner,s1.winner);
+        const fn=poSimNpcSeries(L,cf.winner,P.otherChamp);
+        if(mb){mb.r1=[s0,s1];mb.r2=[cf];P.bracket.finals=fn;}
+        winner=fn.winner;
       }else if(P.round===1){
         const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
         const cf=poSimNpcSeries(L,t[0],t[1]);
-        winner=poSimNpcSeries(L,cf,P.otherChamp);
+        const fn=poSimNpcSeries(L,cf.winner,P.otherChamp);
+        if(mb){mb.r2=[cf];P.bracket.finals=fn;}
+        winner=fn.winner;
       }else if(P.round===2){
-        winner=poSimNpcSeries(L,sr.opp,P.otherChamp);
+        const fn=poSimNpcSeries(L,sr.opp,P.otherChamp);
+        if(P.bracket)P.bracket.finals=fn;
+        winner=fn.winner;
       }
       P.champTeam=winner;
     }
-  }
+  }else{poSyncBracket(P);}
   return true;
 }
 function poPlayOne(skipClutch){
@@ -139,19 +159,24 @@ function poPlayOne(skipClutch){
 }
 function poAdvanceRound(){
   const P=S.poLive;if(!P||P.done||!P.series||!P.series.done||!P.series.won)return false;
-  const L=S.L,ms=P.seeds[P.myConf];
+  const L=S.L,ms=P.seeds[P.myConf],mb=P.bracket&&P.bracket[P.myConf];
   P.round++;
   if(P.round===1){
     // Semifinals: pair [0,1] and [2,3]
-    const otherHalf=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
+    const otherS=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
     const opp=P.mySlot===0?P.confTeams[1]:P.mySlot===1?P.confTeams[0]:P.mySlot===2?P.confTeams[3]:P.confTeams[2];
-    P.mySlot=P.mySlot<2?0:1;
-    P.confTeams=P.mySlot===0?[S.team,otherHalf]:[otherHalf,S.team];
+    const myS={a:S.team,b:opp,wa:0,wb:0,winner:null,done:false,mine:true};
+    const oldSlot=P.mySlot;
+    P.mySlot=oldSlot<2?0:1;
+    P.confTeams=P.mySlot===0?[S.team,otherS.winner]:[otherS.winner,S.team];
+    if(mb)mb.r1=P.mySlot===0?[myS,otherS]:[otherS,myS];
     poSetupSeries(P,opp,ms.indexOf(opp)+1);
   }else if(P.round===2){
     const opp=P.mySlot===0?P.confTeams[1]:P.confTeams[0];
+    if(mb)mb.r2=[{a:S.team,b:opp,wa:0,wb:0,winner:null,done:false,mine:true}];
     poSetupSeries(P,opp,ms.indexOf(opp)+1);
   }else if(P.round===3){
+    if(P.bracket)P.bracket.finals={a:S.team,b:P.otherChamp,wa:0,wb:0,winner:null,done:false,mine:true};
     poSetupSeries(P,P.otherChamp,P.otherChampSeed);
   }
   return true;
@@ -196,17 +221,28 @@ function seasonPlayoffs(fast){
   }
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
   let rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[];
+  const fastPo={gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0},fastInj=/🚑/.test(c.inj||'');
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
     const q=poWinChance(oppT,home);
     let w=0,l=0;const tags=[];
-    while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
-        if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
-      else if(R()<q)w++;else l++;}
+    while(w<4&&l<4){let gw;if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!fastInj&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
+        gw=pre.won;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l+1}`:` · 🛡️ your stop won Game ${w+l+1}`):` · 💔 lost Game ${w+l+1} on the final play`);}
+      else gw=R()<q;
+      if(gw)w++;else l++;
+      if(!fastInj&&c.mins>0){
+        fastPo.gp++;if(gw)fastPo.w++;else fastPo.l++;
+        const boost=(gw?.06:-.04)+(rd===3?.05:0)+((S.traits.clutch||3)-3)*.02;
+        fastPo.pts+=Math.max(0,Math.round(c.ppg*(1+boost+gauss()*.18)));
+        fastPo.reb+=Math.max(0,Math.round(c.rpg*(1+gauss()*.22)));
+        fastPo.ast+=Math.max(0,Math.round(c.apg*(1+gauss()*.24)));
+        fastPo.stl+=Math.max(0,Math.round(c.spg*(1+gauss()*.4)));
+        fastPo.blk+=Math.max(0,Math.round(c.bpg*(1+gauss()*.4)));
+      }}
     path.push(`${PO_RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
     if(w<4){if(vsR){lostRival=rd;notes.push(`😤 ${rival.name} ends your season`);}return false;}if(vsR)beatRival=rd;rounds=rd+1;return true;}};
   if(c.rs0!=null&&R.set)R.set(c.rs0);
   let br;try{br=lgBracket(L,mySeries);}catch(e){if(!e||!e.pause)throw e;S.pend=clutchPend(e.ctx);return;}
-  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,null);
+  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,fastPo.gp?fastPo:null);
 }
 
 function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
@@ -314,8 +350,8 @@ function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}
   if((sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<(a>=38?.65:.3))||(a>=42&&oo<66&&R()<.5)||a>=48){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:`At ${a}, Father Time finally catches up. Time to hang them up.`;S.pend=null;finish();return;}
   if(S.comeback&&S.comeback.yr===n+1)S.queue.push(rehabPend());
-  if((a>=33&&oo<66&&R()<.5)||(a>=36&&R()<.3))S.queue.push({ret:1});
-  else if(a>=34&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}
+  if((a>=33&&oo<66&&R()<.5)||(a>=(t.ageless>=4?39:36)&&R()<.3))S.queue.push({ret:1});
+  else if(a>=(t.ageless>=4?38:34)&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}
   if(S.faAt==null)S.faAt=S.pick<=30?4:S.pick<=60?2:1;if(sea===S.faAt){const nx=sea+(a>=33?1:a>=30?2:a>=27?3:ri(3,5));S.faLen=nx-sea;S.queue.push({fa:1});S.faAt=nx;}if(S.evoPend)S.queue.push({evo:1});if(oo>=64&&a>=23&&S.nba[sea-1].wins<41&&sea!==S.faAt&&(S.faAt||0)>sea&&!S.farewell&&sea-(S.talkAt??-9)>=3&&!S.queue.some(q=>q.fa)&&R()<.45){S.queue.push({talk:1});S.talkAt=sea;}S.queue.push({sum:1});
   if(R()<.35)S.queue.push({lazy:1});
   makeGoals();

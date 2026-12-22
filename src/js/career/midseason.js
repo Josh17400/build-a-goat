@@ -38,7 +38,7 @@ function midPend(n){if(n<1||S.retired||!S.L||(S.offStops||0)>=4)return null;cons
   if(o>=80)add('closer',2,'🎬 Closing Time','Coach wants the ball in your hands every fourth quarter.',[
     o2('🔥 Take over late','Your shots, your moments.',()=>{addNext({usage:2});S.hype+=2;return 'You took over every fourth quarter';}),
     o2('🧠 Trust the system','Make the right play, even if it is not yours.',()=>{addNext({team:1.5});return 'You trusted the system late in games';})]);
-  if(a>=30)add('legs',3,'🕰️ Heavy Legs','Midseason, and your legs feel heavier than last year.',[
+  if(a>=declStart(t))add('legs',3,'🕰️ Heavy Legs','Midseason, and your legs feel heavier than last year.',[
     o2('📉 Cut your minutes','About 4 fewer minutes a night, less wear on your body.',()=>{addNext({mins:-4,declAdj:-.3});return 'You cut your minutes to save your legs';}),
     o2('💪 Push through','The team needs you. Your body pays for it.',()=>{addNext({team:1,declAdj:.2});return 'You pushed through the heavy legs';})]);
   if(!M.length){S.midSeen=[];return null;}

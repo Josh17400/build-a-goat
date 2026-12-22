@@ -720,7 +720,7 @@ test('leaderboards: dev preview supports global, friend search/requests, and pri
   ok(g.lbHTML().includes('My Squad') && g.lbHTML().includes(code), 'private league renders with invite code');
 });
 
-test('returning players see the one-time What\'s New 1.0.3 screen once, while brand-new installs skip it after intro', () => {
+test('returning players see the one-time What\'s New 1.0.4 screen once, while brand-new installs skip it after intro', () => {
   const dev = device();
   // Brand-new player finishes intro -> does not get What's New immediately
   let win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',endIntro,closeWhatsNew,whatsNewSeen};', page([], { storage: dev }));
@@ -728,12 +728,12 @@ test('returning players see the one-time What\'s New 1.0.3 screen once, while br
   eq(!!win.__g.UI().whatsNew, false, 'new player does not see What\'s New before intro');
   win.__g.endIntro();
   eq(win.__g.whatsNewSeen(), true, 'completing intro marks What\'s New seen for fresh installs');
-  // Returning player from 1.0.2 (has bag_intro=1, no bag_whatsnew)
-  dev.removeItem('bag_whatsnew');
+  // Returning player from 1.0.3 (has bag_intro=1, old bag_whatsnew='1.0.3')
+  dev.setItem('bag_whatsnew', '1.0.3');
   const screens = [];
   win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',closeWhatsNew,whatsNewSeen};', page(screens, { storage: dev }));
-  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.0.3 on launch');
-  ok(screens[screens.length - 1].includes('Update 1.0.3') && screens[screens.length - 1].includes('Leaderboards'), 'What\'s New screen rendered');
+  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.0.4 on launch');
+  ok(screens[screens.length - 1].includes('Update 1.0.4') && screens[screens.length - 1].includes('March Madness'), 'What\'s New 1.0.4 screen rendered');
   win.__g.closeWhatsNew(false);
   eq(win.__g.whatsNewSeen(), true, 'dismissing saves bag_whatsnew');
   // Next launch does not show it again
@@ -748,13 +748,25 @@ test('college March Madness: play game-by-game, skip option, box scores, and sav
   // Advance to college freshman year and set up a tournament-qualifying Blue Blood team
   g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
   const s = g.getS();
-  s.tier = 'blue'; s.teamStr = 92; s.banned = false; s.hurt = 0;
-  for (const k of Object.keys(s.attrs)) s.attrs[k] = 88;
-  g.writeSnap();
-  g.simCol();
+  s.tier = 'blue'; s.teamStr = 95; s.banned = false; s.hurt = 0;
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 90;
+  for (let tries = 0; !s.mm && tries < 5; tries++) {
+    s.col = []; s.banned = false; s.hurt = 0;
+    g.writeSnap();
+    g.simCol();
+  }
   ok(s.mm && s.mm.seed >= 1 && s.mm.seed <= 16, 'March Madness started with seed #' + (s.mm && s.mm.seed));
+  // Verify full 64-team bracket (4 regions x 16 unique teams = 64 unique schools)
+  const br = s.mm.bracket;
+  ok(br && br.regs && br.regs.East && br.regs.West && br.regs.South && br.regs.Midwest, '64-team bracket created all 4 regions');
+  const allTeams = new Set();
+  for (const rg of ['East', 'West', 'South', 'Midwest']) {
+    eq(br.regs[rg].r0.length, 8, rg + ' region has 8 R64 matchups (16 teams)');
+    for (const gm of br.regs[rg].r0) { allTeams.add(gm.a.n); allTeams.add(gm.b.n); }
+  }
+  eq(allTeams.size, 64, '64 unique college programs in the Big Dance bracket');
   const html0 = g.mmHTML();
-  ok(html0.includes('Play Round of 64') && html0.includes('Skip the Big Dance'), 'shows game-by-game play and skip buttons');
+  ok(html0.includes('Play Round of 64') && html0.includes('Skip the Big Dance') && html0.includes('Full 64-Team Bracket'), 'shows game-by-game play, skip, and 64-team bracket');
   g.mmPlay();
   eq(s.mm.games.length, 1, 'played 1 game in the Big Dance');
   const g0 = s.mm.games[0];
@@ -794,6 +806,187 @@ test('interactive NABL playoffs: game-by-game sim, Sim Series, Skip Playoffs, an
   eq(g.getS().poLive, null, 'Skip Playoffs finishes postseason cleanly');
   eq(g.getS().nba.length, 1, 'NBA season finalized after playoffs');
   ok(g.getS().nba[0].path.length >= 1, 'playoff series path recorded on season card');
+});
+
+test('Ageless trait delays decline until age 38/39 without increasing overall ceiling', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',TRAITS,declStart,toggleTrait,simNBA,ovr,buildHTML};', page([], { storage: dev }));
+  const g = win.__g;
+  ok(g.TRAITS.some(([k]) => k === 'ageless'), 'Ageless trait is registered in TRAITS');
+  // Check declStart thresholds
+  eq(g.declStart({ ageless: 1 }), 30, '1/5 Ageless declines at 30');
+  eq(g.declStart({ ageless: 2 }), 30, '2/5 Ageless declines at 30');
+  eq(g.declStart({ ageless: 3 }), 31, '3/5 Ageless declines at 31');
+  eq(g.declStart({ ageless: 4 }), 38, '4/5 Ageless holds off decline until 38');
+  eq(g.declStart({ ageless: 5 }), 39, '5/5 Ageless holds off decline until 39');
+  // Verify Ageless can be picked in creator and does NOT increase ceiling vs non-Ageless
+  g.toggleTrait('ageless');
+  ok(g.getS().picked.includes('ageless'), 'Ageless can be locked in creator');
+  g.play(() => g.getS().stage === 'nba');
+  const s = g.getS();
+  s.traits.ageless = 5; s.traits.dur = 5; s.traits.work = 3; s.injuryProne = false;
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 90;
+  // Simulate age 36 & 37 seasons (zero age decline at 5/5 Ageless)
+  const oPeak = g.ovr();
+  s.age = 35; s.nba.push({ yr: 1, age: 35, ppg: 25, wins: 50, mins: 34, aw: [], path: [], team: s.team });
+  s.pend = null; s.midAt = s.nba.length; s.next = { inj: -1 };
+  g.simNBA(true); // plays age 36
+  ok(g.ovr() >= oPeak - 0.1, '5/5 Ageless has no age decline at 36 (' + oPeak.toFixed(1) + ' -> ' + g.ovr().toFixed(1) + ')');
+  s.pend = null; s.midAt = s.nba.length; s.age = 37; s.next = { inj: -1 };
+  g.simNBA(true); // plays age 38
+  ok(g.ovr() >= oPeak - 0.1, '5/5 Ageless still has no age decline at 38 (' + oPeak.toFixed(1) + ' -> ' + g.ovr().toFixed(1) + ')');
+  // Now age 39+ begins declining naturally
+  const oAt38 = g.ovr();
+  s.pend = null; s.midAt = s.nba.length; s.age = 38; s.next = { inj: -1 };
+  g.simNBA(true); // plays age 39
+  ok(g.ovr() < oAt38, '5/5 Ageless begins declining at age 39 (' + oAt38.toFixed(1) + ' -> ' + g.ovr().toFixed(1) + ')');
+  // Verify ceiling formula does not include ageless
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'js', 'ui', 'skills.js'), 'utf8');
+  ok(!/S\.ceiling[^;\n]*ageless/.test(src), 'Ageless does not add to S.ceiling');
+});
+
+test('offseason summer decisions: High > Medium > Safe rewards with no inverted safe options', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',summerHS,summerCol,summerNBA};', page([], { storage: dev }));
+  const g = win.__g;
+  g.play(() => g.getS().stage === 'nba');
+  const s = g.getS();
+  // Measure guaranteed bank gain of every option when forced to succeed (R = () => 0)
+  const sample = (fn) => {
+    const res = { safe: [], med: [], high: [] };
+    for (let i = 0; i < 40; i++) {
+      const p = fn();
+      for (const o of p.opts) {
+        const tier = /Safe/.test(o.desc) ? 'safe' : /High risk/.test(o.desc) ? 'high' : 'med';
+        if (/Load management|growth|recovery & sleep|anti-aging/i.test(o.label)) continue; // non-point special payoffs
+        res[tier].push({ label: o.label, desc: o.desc });
+      }
+    }
+    return res;
+  };
+  for (const [name, fn] of [['HS', g.summerHS], ['Col', g.summerCol], ['NBA', g.summerNBA]]) {
+    const out = sample(fn);
+    const pts = (x) => { const m = x.desc.match(/\+(\d+)\s*pt/); return m ? +m[1] : null; };
+    const maxSafe = Math.max(...out.safe.map(pts).filter(Boolean));
+    const minMed = Math.min(...out.med.map(pts).filter(Boolean));
+    const minHigh = Math.min(...out.high.map(pts).filter(Boolean));
+    ok(minMed > maxSafe, name + ': every Medium option (' + minMed + '+ pts) beats every Safe option (max ' + maxSafe + ' pts)');
+    ok(minHigh >= minMed, name + ': High options (' + minHigh + '+ pts) pay at least as much as Medium (' + minMed + '+ pts)');
+  }
+});
+
+test('Whole Career button sims the entire remaining NABL career straight to retirement with mid auto-spend', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',wholeCareer,midAutoSpend,smartSpend,ovr};', page([], { storage: dev }));
+  const g = win.__g;
+  g.play(() => g.getS().stage === 'nba');
+  const s = g.getS();
+  // Compare midAutoSpend vs smartSpend on the same 100-pt bank: midAutoSpend must be noticeably less optimal
+  const snapAttrs = { ...s.attrs };
+  s.bank = 100; g.smartSpend(); const oSmart = g.ovr();
+  s.attrs = { ...snapAttrs }; s.bank = 100; g.midAutoSpend(); const oMid = g.ovr();
+  ok(oMid < oSmart, 'midAutoSpend (' + oMid.toFixed(1) + ') is less optimal than smartSpend (' + oSmart.toFixed(1) + ')');
+  // Now verify Whole Career finishes the career in one tap even with >60 banked points
+  s.bank = 90;
+  g.wholeCareer();
+  eq(g.getS().stage, 'end', 'Whole Career finishes the entire career in one tap');
+  ok(g.getS().nba.length >= 2, 'played through multiple pro seasons (' + g.getS().nba.length + ')');
+  eq(g.getS().poLive, null, 'no leftover playoff state');
+  eq(g.getS().pend, null, 'no leftover pending decision');
+});
+
+test('random events: expanded pools (+30 good / +30 bad) with strict zero-repeat within a career', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',hsEvents,colEvents,roll,flavor};', page([], { storage: dev }));
+  const g = win.__g;
+  g.play(() => g.getS().stage === 'nba');
+  const s = g.getS();
+  const hs = g.hsEvents(), col = g.colEvents(1);
+  ok(hs.length >= 55, 'HS event pool expanded to ' + hs.length + ' events');
+  ok(col.length >= 50, 'College event pool expanded to ' + col.length + ' events');
+  // Roll 20 HS events in one career: non-injury events should never repeat
+  s.seenE = {}; s.lastEv = null;
+  const hsSeen = new Set(); let hsDups = 0;
+  for (let i = 0; i < 20; i++) {
+    const out = g.roll(g.hsEvents(), null, 'hs');
+    const txt = out[1];
+    if (!/🤕|🚑/.test(txt)) {
+      if (hsSeen.has(txt)) hsDups++;
+      hsSeen.add(txt);
+    }
+  }
+  eq(hsDups, 0, 'zero repeated non-injury HS events across 20 rolls');
+  // Roll 20 NABL flavor stories in one career: zero repeats
+  s.seenF = [];
+  const flSeen = new Set(); let flDups = 0;
+  for (let i = 0; i < 20; i++) {
+    const f = g.flavor({ ppg: 25, rpg: 11, apg: 8, bpg: 2, tp: 0.4, path: ['1st Round: beat the Hawks 4-2'] });
+    const norm = f.replace(/\d+/g, '#').replace(/the [A-Z][A-Za-z0-9 .'-]+/g, 'the TEAM');
+    if (flSeen.has(norm)) flDups++;
+    flSeen.add(norm);
+  }
+  eq(flDups, 0, 'zero repeated NABL flavor stories across 20 seasons');
+});
+
+test('College Transfer Portal, Full Playoff Bracket, and Career Playoff Totals on Profile & Plaque', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',openPortal,pickTransfer,cancelPortal,simCol,mmSkip,simNBA,poHTML,poSkip,career,profStats,plaqueHTML,goatScore,tierOf};', page([], { storage: dev }));
+  const g = win.__g;
+  // 1. College Transfer Portal
+  g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
+  const s = g.getS();
+  const origSchool = s.school;
+  g.simCol();
+  if (s.mm) g.mmSkip();
+  g.openPortal();
+  ok(Array.isArray(s.portal) && s.portal.length >= 3, 'Transfer Portal generated ' + (s.portal && s.portal.length) + ' offers');
+  ok(s.portal.every(o => o.name !== origSchool), 'portal excludes current school');
+  const dest = s.portal[0].name;
+  g.pickTransfer(0);
+  eq(s.school, dest, 'transferred cleanly to ' + dest);
+  eq(s.portal, null, 'portal cleared after transfer');
+  ok(s.summerPend && s.colNext, 'transfer queues college summer decision and next season');
+  // 2. Full Visual Playoff Bracket + Career Playoff Totals
+  g.play(() => g.getS().stage === 'nba');
+  const s2 = g.getS();
+  for (const k of Object.keys(s2.attrs)) s2.attrs[k] = 92;
+  for (const p of s2.L.P) if (p.team === s2.team) p.ovr = Math.max(p.ovr, 86);
+  g.simNBA(false);
+  ok(s2.poLive && s2.poLive.bracket && s2.poLive.bracket.East && s2.poLive.bracket.West, 'poLive builds full East & West bracket');
+  const poH = g.poHTML();
+  ok(poH.includes('Full Playoff Bracket') && poH.includes('Eastern Conference') && poH.includes('Western Conference'), 'visual playoff bracket renders both conferences');
+  g.poSkip();
+  const c = g.career();
+  ok(c.po && c.po.gp >= 4 && c.po.pts > 0, 'career() aggregates playoff totals (' + c.po.gp + ' G, ' + c.po.pts + ' PTS)');
+  ok(g.profStats().includes('Career Playoff Totals') && g.profStats().includes('NABL Playoffs'), 'Profile Stats renders Career Playoff Totals & averages');
+  const sc = g.goatScore(c), [tier] = g.tierOf(sc, c);
+  ok(g.plaqueHTML(c, sc, tier).includes('Playoffs ('), 'GOAT Plaque renders career playoff line');
+});
+
+test('funny girlfriend arc: good events can gain a girlfriend with buffs, bad events can lose her with penalties', () => {
+  const dev = device();
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',hsEvents,colEvents,profOver};', page([], { storage: dev }));
+  const g = win.__g;
+  g.play(() => g.getS().stage === 'hs');
+  const s = g.getS();
+  s.gf = 0;
+  // Find a gain-girlfriend event and execute it
+  const hs = g.hsEvents();
+  const gainEv = hs.find(e => e.w > 0 && /girlfriend|official|dating/i.test(e.f.toString()) && /S\.gf=1/.test(e.f.toString()));
+  ok(gainEv, 'gain-girlfriend HS event exists');
+  const b0 = s.bank;
+  const out1 = gainEv.f();
+  eq(s.gf, 1, 'S.gf set to 1 after getting girlfriend');
+  ok(out1[0] === 1 && s.bank > b0, 'gaining girlfriend gives positive buff');
+  ok(g.profOver().includes('Dating'), 'Profile Overview shows Dating status');
+  // Now find a lose-girlfriend event and execute it
+  const hs2 = g.hsEvents();
+  const loseEv = hs2.find(e => e.w > 0 && /S\.gf=0/.test(e.f.toString()));
+  ok(loseEv, 'lose-girlfriend HS event unlocks when dating');
+  const cons0 = s.attrs.cons;
+  const out2 = loseEv.f();
+  eq(s.gf, 0, 'S.gf reset to 0 after breakup');
+  ok(out2[0] === -1 && s.attrs.cons <= cons0, 'losing girlfriend applies negative effect');
 });
 
 (async () => {

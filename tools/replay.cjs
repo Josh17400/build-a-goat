@@ -77,12 +77,12 @@ const HARNESS = String.raw`
         else{if(k==='spend')spendSome();pc()<.12?seqSkip():seqNext();}}
       else if(st==='hs'){if(S.summerPend)chooseSummer(pi(S.summerPend.opts.length));else if(S.bank>0&&pc()<.5)spendSome();else playSeason(simHS);}
       else if(st==='offers')chooseSchool(pi(S.offers.length));
-      else if(st==='college'){if(S.mm){if(S.mm.done)mmDone();else if(pc()<.3)mmSkip();else mmPlay();}else if(S.summerPend)chooseSummer(pi(S.summerPend.opts.length));else if(!S.col.length)playSeason(simCol);else if(S.mustDeclare||pc()<.4)declare();else returnSchool();}
+      else if(st==='college'){if(S.mm){if(S.mm.done)mmDone();else if(pc()<.3)mmSkip();else mmPlay();}else if(S.portal){if(pc()<.2)cancelPortal();else pickTransfer(pi(S.portal.length));}else if(S.summerPend)chooseSummer(pi(S.summerPend.opts.length));else if(!S.col.length||S.colNext)playSeason(simCol);else if(S.mustDeclare||pc()<.4)declare();else if(pc()<.35)openPortal();else returnSchool();}
       else if(st==='draft')startNBA();
       else if(st==='nba'){if(S.pend)choose(pi(S.pend.opts.length));else if(S.poLive){if(S.poLive.done)poDone();else if(S.poLive.series&&S.poLive.series.done&&S.poLive.series.won)poNext();else if(pc()<.25)poSkip();else if(pc()<.45)poSimSeries();else poPlay();}else if(S.bank>0&&pc()<.5)spendSome();else if(pc()<.08)simAll();else if(pc()<.05)wholeCareer();else playSeason(simNBA);}
       else throw new Error('replay: unknown stage '+st);
       render();
-      if(steps%23===11&&!UI().seq&&!S.pend&&!S.summerPend&&!S.mm&&!S.poLive)tour();
+      if(steps%23===11&&!UI().seq&&!S.pend&&!S.summerPend&&!S.mm&&!S.poLive&&!S.portal)tour();
       // every few steps: fingerprint what is saved right now, then close and reopen the run from that save
       if(steps%7===3&&S.stage!=='end'){io.mark();resumeRun();render();}
     }

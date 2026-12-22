@@ -1,10 +1,26 @@
-// ---------- college March Madness ("The Big Dance") ----------
+// ---------- college March Madness ("The Big Dance"): full 64-team bracket ----------
 const MM_ROUNDS=['Round of 64','Round of 32','Sweet 16','Elite 8','Final Four','National Championship'];
 const MM_SHORT=['R64','R32','S16','E8','F4','Title'];
+const MM_REGIONS=['East','West','South','Midwest'];
+const MM_SEED_PAIRS=[[1,16],[8,9],[5,12],[4,13],[6,11],[3,14],[7,10],[2,15]];
 const MM_EXTRA={
-  blue:['Duke Hill University','Kansas Valley','Villanova Prep State','Kentucky Blue','UCLA Pacific','Northwood Chapel'],
-  power:['Ohio Valley State','Texas Metro','Michigan Bay','Florida Coast','Arizona Mesa','Indiana Crossroads','Illinois Prairie','Oregon Cascade','Georgia Piedmont','Tennessee Ridge','Maryland Harbor','Wisconsin Lakes'],
-  mid:['Gonzaga Creek','Wichita Plains','Butler Metro','Davidson Pines','Loyola Harbor','Murray Valley','Drake Central','Belmont Heights','Creighton West','San Diego Bay','Dayton Flyers State','Vermont Green']
+  blue:[
+    'Duke Hill University','Kansas Valley','Villanova Prep State','Kentucky Blue','UCLA Pacific','Northwood Chapel',
+    'UConn Harbor','Purdue Foundry','Houston Bayou','Gonzaga Creek','Baylor Brazos','Syracuse Ridge',
+    'Michigan State Pines','Indiana Crossroads'
+  ],
+  power:[
+    'Ohio Valley State','Texas Metro','Michigan Bay','Florida Coast','Arizona Mesa','Illinois Prairie',
+    'Oregon Cascade','Georgia Piedmont','Tennessee Ridge','Maryland Harbor','Wisconsin Lakes','Auburn Plains',
+    'Alabama Crimson Tech','Arkansas Ozark','Virginia Cavalier','Clemson Foothills','Marquette Metro','Creighton West',
+    'Xavier Crossroads','Iowa Heartland','Oklahoma Red River','Colorado Summit'
+  ],
+  mid:[
+    'Wichita Plains','Butler Metro','Davidson Pines','Loyola Harbor','Murray Valley','Drake Central',
+    'Belmont Heights','San Diego Bay','Dayton Flyers State','Vermont Green','VCU River City','Memphis Bluff',
+    'Saint Mary’s Coast','Nevada Sierra','Boise Foothills','Yale Elm College','Princeton Ivy','Liberty Ridge',
+    'Grand Canyon Mesa','Charleston Harbor','Furman Valley','Oral Roberts Plains','Colgate Hills','Akron Rubber Tech'
+  ]
 };
 function mmSeed(wins,o){
   const s=wins*2+(S.tier==='blue'?8:S.tier==='power'?3:-5)+(o-65)*.25;
@@ -13,40 +29,99 @@ function mmSeed(wins,o){
   if(s>=42)return 9;if(s>=39)return 10;if(s>=36)return 11;if(s>=33)return 12;
   if(s>=30)return 13;if(s>=27)return 14;if(s>=24)return 15;return 16;
 }
-function mmOppSeed(mySeed,rd){
-  if(rd===0)return 17-mySeed;
-  if(rd===1){
-    const pod=[[1,16,8,9],[4,13,5,12],[3,14,6,11],[2,15,7,10]].find(p=>p.includes(mySeed))||[1,16,8,9];
-    const half=pod.indexOf(mySeed)<2?pod.slice(2):pod.slice(0,2);
-    return R()<.62?half[0]:half[1];
-  }
-  if(rd===2)return R()<.72?pick([1,2,3,4,5]):pick([6,7,8,9,10,11]);
-  if(rd===3)return R()<.78?pick([1,2,3,4]):pick([5,6,7,8,9]);
-  if(rd===4)return R()<.82?pick([1,2,3]):pick([4,5,6,7,8]);
-  return R()<.85?pick([1,2]):pick([3,4,5,6]);
-}
-function mmPickOpp(seed,used){
+function mmMakeTeam(seed,used){
   const tier=seed<=4?'blue':seed<=10?'power':'mid';
-  const pool=[...(SCHOOLS[tier]||[]),...(MM_EXTRA[tier]||[])].filter(n=>n!==S.school&&!used.includes(n));
-  const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid,...MM_EXTRA.blue,...MM_EXTRA.power,...MM_EXTRA.mid].filter(n=>n!==S.school&&!used.includes(n));
-  const name=pick(pool.length?pool:fallback);
-  const str=clamp(86-seed*1.9+gauss()*2.2,52,88);
-  const wins=clamp(Math.round(33-seed*0.7+gauss()*2),18,34);
-  return{name,seed,tier,str,wins,losses:35-wins};
+  const pool=[...(SCHOOLS[tier]||[]),...(MM_EXTRA[tier]||[])].filter(n=>n!==S.school&&!used.has(n));
+  const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid,...MM_EXTRA.blue,...MM_EXTRA.power,...MM_EXTRA.mid].filter(n=>n!==S.school&&!used.has(n));
+  const n=pool.length?pick(pool):fallback.length?pick(fallback):`State #${used.size+1}`;
+  used.add(n);
+  const r=Math.round(clamp(86-seed*1.9+gauss()*2.2,52,88));
+  const w=clamp(Math.round(33-seed*0.7+gauss()*2),18,34);
+  return{n,s:seed,r,w};
+}
+function mmSimNpc(a,b){
+  const q=clamp(.50+(b.s-a.s)*.024+(a.r-b.r)*.013,.07,.93);
+  const aWon=R()<q;
+  const close=R()<.34,ot=close&&R()<.2,margin=ot?ri(1,5):close?ri(1,6):ri(7,19);
+  const base=Math.round(clamp(70+((a.r+b.r)/2-65)*.2+gauss()*5,55,90));
+  const hi=base+(ot?6:0),lo=Math.max(46,hi-margin);
+  return{a,b,sa:aWon?hi:lo,sb:aWon?lo:hi,ot,winner:aWon?a:b,done:true};
+}
+function mmOppFromTeam(t){return{name:t.n,seed:t.s,str:t.r,wins:t.w,losses:35-t.w};}
+function mmBuildBracket(mySeed,myRegion,ctx){
+  const used=new Set([S.school]);
+  const regs={};
+  let mySlot=0,firstOpp=null;
+  for(const rg of MM_REGIONS){
+    const bySeed={};
+    for(let sd=1;sd<=16;sd++){
+      bySeed[sd]=(rg===myRegion&&sd===mySeed)?{n:S.school,s:mySeed,r:Math.round(S.teamStr),w:ctx.wins,me:1}:mmMakeTeam(sd,used);
+    }
+    if(rg===myRegion){
+      const r0=MM_SEED_PAIRS.map(([s1,s2],idx)=>{
+        const t1=bySeed[s1],t2=bySeed[s2];
+        if(t1.me||t2.me){mySlot=idx;firstOpp=t1.me?t2:t1;return{a:t1,b:t2,sa:0,sb:0,winner:null,done:false,mine:true};}
+        return mmSimNpc(t1,t2);
+      });
+      regs[rg]={r0,r1:[null,null,null,null],r2:[null,null],r3:[null],champ:null};
+    }else{
+      const r0=MM_SEED_PAIRS.map(([s1,s2])=>mmSimNpc(bySeed[s1],bySeed[s2]));
+      const r1=[0,2,4,6].map(i=>mmSimNpc(r0[i].winner,r0[i+1].winner));
+      const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+      const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+      regs[rg]={r0,r1,r2,r3,champ:r3[0].winner};
+    }
+  }
+  // Final Four pairings: [East vs West], [South vs Midwest]
+  const mySfIdx=(myRegion==='East'||myRegion==='West')?0:1;
+  const f4=[null,null];
+  if(mySfIdx===0)f4[1]=mmSimNpc(regs.South.champ,regs.Midwest.champ);
+  else f4[0]=mmSimNpc(regs.East.champ,regs.West.champ);
+  return{regs,f4,champ:null,mySlot,mySfIdx,firstOpp};
 }
 function mmStart(ctx){
   const seed=mmSeed(ctx.wins,ctx.o);
-  const region=pick(['East','West','South','Midwest']);
-  const oppSeed=mmOppSeed(seed,0);
-  const opp=mmPickOpp(oppSeed,[]);
+  const region=pick(MM_REGIONS);
+  const br=mmBuildBracket(seed,region,ctx);
+  const opp=mmOppFromTeam(br.firstOpp);
   S.mm={
     seed,region,round:0,done:false,champ:false,lostRound:-1,
-    used:[opp.name],opp,games:[],
+    bracket:{regs:br.regs,f4:br.f4,champ:null},mySlot:br.mySlot,mySfIdx:br.mySfIdx,
+    opp,games:[],
     totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
     ctx
   };
   // Bulk headless sims resolve immediately so autosim stays synchronous
   if(typeof SAVE_OFF!=='undefined'&&SAVE_OFF){mmSkipAll();mmFinalize();}
+}
+function mmFinishRestOfBracket(m,myWinner){
+  const br=m.bracket,rg=br.regs[m.region],rd=m.round;
+  if(rd===0){
+    const r0=rg.r0;
+    const r1=[0,2,4,6].map(i=>mmSimNpc(r0[i].winner,r0[i+1].winner));
+    const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r1=r1;rg.r2=r2;rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===1){
+    const r1=rg.r1;
+    const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r2=r2;rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===2){
+    const r2=rg.r2;
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===3){
+    rg.champ=myWinner;
+  }
+  if(rd<=3){
+    const pairReg=m.region==='East'?'West':m.region==='West'?'East':m.region==='South'?'Midwest':'South';
+    const sf=m.region==='East'||m.region==='South'?mmSimNpc(rg.champ,br.regs[pairReg].champ):mmSimNpc(br.regs[pairReg].champ,rg.champ);
+    br.f4[m.mySfIdx]=sf;
+  }
+  if(rd<=4){
+    br.champ=mmSimNpc(br.f4[0].winner,br.f4[1].winner);
+  }
 }
 function mmPlayOne(){
   const m=S.mm;if(!m||m.done)return false;
@@ -89,16 +164,54 @@ function mmPlayOne(){
   }
   m.games.push({rd,roundName:MM_ROUNDS[rd],oppName:opp.name,oppSeed:opp.seed,won,myScore,oppScore,ot,pts,reb,ast,stl,blk,note});
   m.totals.gp++;m.totals.pts+=pts;m.totals.reb+=reb;m.totals.ast+=ast;m.totals.stl+=stl;m.totals.blk+=blk;
+  // Record result into the full 64-team bracket
+  const br=m.bracket,rg=br&&br.regs[m.region];
+  const curGm=br?(rd<=3?rg['r'+rd][rd===3?0:m.mySlot]:rd===4?br.f4[m.mySfIdx]:br.champ):null;
+  let winTm=null;
+  if(curGm){
+    const aIsMe=!!curGm.a.me;
+    curGm.sa=aIsMe?myScore:oppScore;curGm.sb=aIsMe?oppScore:myScore;curGm.ot=ot;curGm.done=true;
+    curGm.winner=won?(aIsMe?curGm.a:curGm.b):(aIsMe?curGm.b:curGm.a);
+    winTm=curGm.winner;
+  }
   if(!won){
     m.done=true;m.champ=false;m.lostRound=rd;
+    if(br)mmFinishRestOfBracket(m,winTm);
   }else if(rd>=5){
     m.done=true;m.champ=true;
   }else{
     m.round=rd+1;
-    const ns=mmOppSeed(m.seed,m.round);
-    const no=mmPickOpp(ns,m.used);
-    m.used.push(no.name);
-    m.opp=no;
+    if(br){
+      if(m.round<=3){
+        const prevArr=rg['r'+rd],nextSlot=Math.floor(m.mySlot/2),nextArr=[];
+        for(let i=0;i<prevArr.length;i+=2){
+          const t1=prevArr[i].winner,t2=prevArr[i+1].winner;
+          if(Math.floor(i/2)===nextSlot){
+            nextArr.push({a:t1,b:t2,sa:0,sb:0,winner:null,done:false,mine:true});
+            m.opp=mmOppFromTeam(t1.me?t2:t1);
+          }else{
+            nextArr.push(mmSimNpc(t1,t2));
+          }
+        }
+        rg['r'+m.round]=nextArr;
+        m.mySlot=nextSlot;
+      }else if(m.round===4){
+        rg.champ=winTm;
+        const pairReg=m.region==='East'?'West':m.region==='West'?'East':m.region==='South'?'Midwest':'South';
+        const pairChamp=br.regs[pairReg].champ;
+        const sf=m.region==='East'||m.region==='South'
+          ?{a:winTm,b:pairChamp,sa:0,sb:0,winner:null,done:false,mine:true}
+          :{a:pairChamp,b:winTm,sa:0,sb:0,winner:null,done:false,mine:true};
+        br.f4[m.mySfIdx]=sf;
+        m.opp=mmOppFromTeam(pairChamp);
+      }else if(m.round===5){
+        const otherChamp=br.f4[1-m.mySfIdx].winner;
+        br.champ=m.mySfIdx===0
+          ?{a:winTm,b:otherChamp,sa:0,sb:0,winner:null,done:false,mine:true}
+          :{a:otherChamp,b:winTm,sa:0,sb:0,winner:null,done:false,mine:true};
+        m.opp=mmOppFromTeam(otherChamp);
+      }
+    }
   }
   return true;
 }
@@ -137,6 +250,7 @@ function mmFinalize(){
   const hm=ctx.hurt?.6:1,hurtTxt=ctx.hurt?` · ${ri(3,8)} games (injured)`:'';
   S.hurt=0;S.banned=false;
   S.col.push({
+    school:S.school,
     bdg:ctx.bch,
     st:{ppg:ctx.ppg*hm,rpg:ctx.rpg*hm,apg:ctx.apg*hm,spg:ctx.spg*hm,bpg:ctx.bpg*hm},
     title:`${YR[ctx.y]} at ${S.school} · age ${S.age}`,

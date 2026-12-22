@@ -8,12 +8,12 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
   return`<div class="intro"><div class="row" style="justify-content:space-between"><div class="dots">${INTRO.map((x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>${last?'':'<button class="ghost sm" onclick="endIntro()">Skip</button>'}</div>
   <div class="introbig">${icon(ic)}</div><h1 style="text-align:center">${t}</h1><div class="sub" style="text-align:center;font-size:1rem">${d}</div></div>`+dock(`${i?'<div class="two"><button class="ghost" onclick="UI().intro--;render()">Back</button>':''}<button onclick="${last?'endIntro()':'UI().intro++;render()'}">${last?(S.stage==='build'?'Let’s build':'Back to your career'):'Next'}</button>${i?'</div>':''}`);}
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
-const WHATS_NEW_V='1.0.3';
+const WHATS_NEW_V='1.0.4';
 const WHATS_NEW_ITEMS=[
-  ['globe','Global, Friends & Private Leaderboards','Compete worldwide with your Apple Game Center profile, find friends by name or Friend Code, and create private leagues to battle your squad on Pro and Hall of Fame.'],
-  ['clock','No More Forced Retirements on Stars','Elite veterans are no longer forced out at age 40 or season 20. Father Time now ramps up sharply after 38 so your career ends naturally when your game fades.'],
-  ['gtp','GTP Store Fixes & Rebalance','Every perk works as promised — Elite Trainer, Cold-Blooded (even past 5/5), Super Agent, Third Locked Trait with Randomize, and Era Re-spins — with rebalanced prices for deeper progression.'],
-  ['sliders','Cleaner Back / Next Creator Flow','Step cleanly through Setup, Look, Body, Skills, and Traits with Back and Next buttons so nothing gets skipped by accident.']];
+  ['trophy','March Madness & College Transfer Portal','Qualify for the 6-round Big Dance and play game-by-game with live box scores (or skip anytime), plus enter the Transfer Portal between college seasons to jump to a new program.'],
+  ['ball','Interactive NABL Playoffs & Full Bracket','Play every Best-of-7 series game-by-game, Sim Series, or Skip Playoffs — with a full East & West visual bracket and career playoff totals tracked on your Profile and GOAT Plaque.'],
+  ['clock','New Ageless Trait & 60 New Events','Fight Father Time with the new Ageless trait (delays decline into your late 30s without boosting ceiling), plus 60 fresh good & bad random events with much stronger repeat protection.'],
+  ['sliders','Rebalanced Offseasons & Whole Career Sim','High-risk summer gambles now pay real jackpots above safe options, and Whole Career fast-sims straight to your career recap in one tap.']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}

@@ -20,6 +20,10 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     ${S.offers.map((o,i)=>`<button class="opt" onclick="chooseSchool(${i})"><div class="grow"><div class="t">${o.name}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
     <div class="note">Stars come from skill (OVR) plus hype from big games, camps, mixtapes and Star Power.</div></div>${seasonList(S.hs)}`;}
   else if(st==='college'&&S.mm)h=mmHTML();
+  else if(st==='college'&&S.portal){h=`${hdr('Transfer Portal')}${playerCard(true)}<div class="card flash"><div class="sh">🔄 <span class="grow">College Transfer Portal</span><b>${S.portal.length} offers</b></div>
+    <div class="sub">Leaving <b>${esc(S.school)}</b> (${TIER[S.tier].lbl})? Pick a new program for your ${YR[S.col.length]||'next'} season — chase a title at a Blue Blood or command the offense at a new home.</div>
+    ${S.portal.map((o,i)=>`<button class="opt" onclick="pickTransfer(${i})"><div class="grow"><div class="t">${esc(o.name)}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
+    </div>${seasonList(S.col)}`+dock(`<button class="ghost" onclick="cancelPortal()">◀ Stay at ${esc(S.school)}</button>`);}
   else if(st==='college'){const y=S.col.length;let dk='';h=`${hdr(S.school)}${playerCard(true)}${S.summerPend?summerCard():S.colNext?resultCard():''}${classCard()}`;
     if(S.summerPend){}
     else if(S.colNext)dk=`<button onclick="playSeason(simCol)">Play ${YR[y]} Season</button>`;
@@ -28,7 +32,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
       h+=`<div class="card flash"><div class="sh">📋 <span class="grow">Draft decision</span><b>Age ${draftAge()} on draft night</b></div><div style="font-size:1.25rem;font-weight:800">${pickTxt(a)} – ${pickTxt(b)}</div><div class="sub">Projected range if you declare now</div>
       ${a>30?`<div class="ev bad">⚠️ Outside the first round${b>=61?', and you could go undrafted':''}. ${S.mustDeclare?'You are out of eligibility, so the combine is your last shot.':'Another year could help.'}</div>`:''}
       <details><summary>How draft stock works</summary><div class="sub">Scouts love youth: ${ab.startsWith('+')?`you get a ${ab} youth bonus`:`you take a ${ab.slice(1)} age penalty`} at age ${draftAge()}. Each year you stay you can improve, but scouts knock you for age, so your stock can drop even after a great year. The combine can still move you a few spots.</div></details></div>`;
-      dk=`<div class="two"><button onclick="declare()">Declare for the Draft</button>${S.mustDeclare?'<button class="ghost" disabled>Out of eligibility</button>':`<button class="ghost" onclick="returnSchool()">Return for ${YR[y]} Year</button>`}</div>`;}
+      dk=S.mustDeclare?`<div class="two"><button onclick="declare()">Declare for the Draft</button><button class="ghost" disabled>Out of eligibility</button></div>`:`<div class="two"><button onclick="declare()">Declare for the Draft</button><button class="ghost" onclick="returnSchool()">Return for ${YR[y]} Year</button></div><button class="ghost sm" onclick="openPortal()">🔄 Enter Transfer Portal</button>`;}
     h+=(S.colNext?'':resultCard())+seasonList(S.col)+dock(dk);}
   else if(st==='draft'){const p=S.pick,cb=S.combine,d0=S.board.length*.3;
     h=`${hdr('Draft Night')}<div class="card"><div class="sh">📏 <span class="grow">Combine</span></div><div class="stat4">${[['VERT',cb.vert+'"'],['SPRINT',cb.sprint+'s'],['BENCH',cb.bench],['WINGSPAN',ht(cb.wing)]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div>
@@ -54,9 +58,18 @@ document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.cla
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
 const BIG=['clutch','fa','retire','farewell','trade'];
 function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
-// the Whole Career button: every season plays with its story windows, it stops at every decision (you always make your own calls),
-// then carries on by itself to the career recap. (simEnd stays the silent version the test tools use)
-function wholeCareer(){const u=UI();u.goOn=u.auto&&['cut','points'].includes(u.autoWhy)?1:0;u.auto=1;autoStep();}
+// Whole Career: fast-sims the rest of the pro career to retirement with intentionally mid auto-spend
+// and routine safe choices so one tap reaches the career recap without letting players cheese optimal grinds.
+function wholeCareer(){const u=UI();u.auto=0;u.autoWhy=null;u.seq=null;u.simmed=null;u.spend=false;
+  const r0=render;render=()=>{};let g=0;
+  try{while(S.stage==='nba'&&g++<200){
+    if(S.pend){const p=S.pend,k=p.kind;
+      const idx=k==='retire'||k==='farewell'?Math.min(1,p.opts.length-1):0;
+      choose(idx);}
+    else if(S.poLive)poSkipAll();
+    else{if(S.bank>0)midAutoSpend();simNBA(true);}
+  }}finally{render=r0;}
+  u.seq=null;u.auto=0;u.autoWhy=null;render();scrollTo(0,0);}
 function autoStep(){const u=UI();u.autoWhy=null;
   if(u.auto&&S.stage==='nba'){if(S.pend){u.autoWhy='call';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.nba.length>=1&&ovr()<63&&S.bank>0){u.autoWhy='cut';render();scrollTo(0,0);return;}

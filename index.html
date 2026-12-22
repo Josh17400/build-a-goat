@@ -390,6 +390,26 @@ html.adb.adsim #adStrip{display:grid;place-items:center;color:#8a7d70;font-size:
 .popips i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,200,74,.65)}
 .glogrow{padding:9px 0;border-top:1px solid var(--line)}
 .glogrow:first-of-type{border-top:0}
+/* visual playoff bracket */
+.pobr{margin-top:8px;display:flex;flex-direction:column;gap:12px}
+.brsec{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.brhd{font-family:var(--fc);font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin-bottom:8px}
+.brcols{display:grid;grid-template-columns:repeat(3,minmax(138px,1fr));gap:8px;overflow-x:auto;padding-bottom:2px}
+.brcols.br4{grid-template-columns:repeat(4,minmax(138px,1fr))}
+.brcols.br2{grid-template-columns:repeat(2,minmax(150px,1fr))}
+.brrd{display:flex;flex-direction:column;justify-content:space-around;gap:6px}
+.brrl{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);text-align:center}
+.brm{background:var(--card);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.brm.mine{border-color:rgba(255,138,31,.65);box-shadow:0 0 12px rgba(255,138,31,.18)}
+.brm.tbd{opacity:.6}
+.brrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;font-size:.78rem;border-top:1px solid rgba(255,255,255,.04)}
+.brrow:first-child{border-top:0}
+.brrow small{color:var(--tx3);font-weight:700;margin-right:3px}
+.brrow.win{color:var(--tx);font-weight:700}
+.brrow.win b{color:var(--green)}
+.brrow.out{color:var(--tx3)}
+.brrow.me{background:rgba(255,138,31,.12);color:var(--gold);font-weight:800}
+.brrow.me b{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -445,7 +465,7 @@ const HMOD={hook:1,fade:.5,lat:-.9,oreb:2,dreb:2,intD:1.5,blk:2.4,dunk:1.8,post:
 const FRAMES={Lean:{speed:6,vert:5,stam:5,lat:4,hook:-2,str:-9,post:-4,intD:-3,oreb:-3,dreb:-2,inj:-.03,decl:-.1,mins:1,d:'Quick, bouncy and tireless, but you get pushed around inside',hid:['Healthier','Ages slowly','Extra minutes']},
   Balanced:{cons:3,iq:2,inj:0,dev:.025,d:'No glaring weakness. Steady and easy to coach',hid:['Faster development','Steadier nights']},
   Strong:{str:9,post:5,intD:4,oreb:4,dreb:3,close:2,hook:3,speed:-5,vert:-4,stam:-3,lat:-4,inj:.04,decl:.15,ppg:1,d:'Bully ball inside, but slower and heavier on the joints',hid:['Draws contact (+points)','Ages faster','More injuries']}};
-const TRAITS=[['work','Work Ethic','You develop faster and age slower'],['dur','Durability','Fewer and lighter injuries'],['clutch','Clutch Gene','You win more playoff series'],['coach','Coachability','You get more out of college'],['star','Star Power','Hype, All-Star votes, draft buzz'],['motor','Motor','You hustle every possession: more rebounds, steals and minutes'],['lead','Leadership','You make teammates better: more wins and playoff series'],['killer','Killer Instinct','Scorer’s mentality: more shots and points, fewer assists'],['late','Late Bloomer','Raw early, but a higher ceiling and a later peak (a gamble)'],['lock','Lockdown Mindset','You take defense personally: steals, blocks, DPOY votes'],['touch','Shooter’s Touch','Soft hands: better 3P%, FT% and FG%']];
+const TRAITS=[['work','Work Ethic','You develop faster and age slower'],['dur','Durability','Fewer and lighter injuries'],['clutch','Clutch Gene','You win more playoff series'],['coach','Coachability','You get more out of college'],['star','Star Power','Hype, All-Star votes, draft buzz'],['motor','Motor','You hustle every possession: more rebounds, steals and minutes'],['lead','Leadership','You make teammates better: more wins and playoff series'],['killer','Killer Instinct','Scorer’s mentality: more shots and points, fewer assists'],['late','Late Bloomer','Raw early, but a higher ceiling and a later peak (a gamble)'],['lock','Lockdown Mindset','You take defense personally: steals, blocks, DPOY votes'],['touch','Shooter’s Touch','Soft hands: better 3P%, FT% and FG%'],['ageless','Ageless','Fights Father Time: delays decline until your late 30s (no ceiling boost)']];
 // START_A: where every skill starts in the creator (and the creator's minimum). MIN_A: the floor penalties can push a skill down to
 const START_A=40,MIN_A=30, BUILD_MAX=90, H_MIN=70, H_MAX=87;
 // ---------- difficulty & Generational Talent Points (GTP) ----------
@@ -687,13 +707,15 @@ function develop(rate,fl){if(S.natO==null)S.natO=ovr();const o=S.natO;if(S.perks
 // why the OVR moved this season, from VISIBLE causes only (age, traits, college program, injuries) plus a deliberately noisy scout
 // read of the remaining room. Never names frame effects or hidden numbers; the true ceiling stays an end-screen reveal.
 function scoutNoise(){return(((S.seed||7)*2654435761>>>0)%11)-5;}
-function growWhy(o0,st,x){const o1=OV(),d=o1-o0,t=S.traits,age=S.age,r=[],dp=S.devPts||0;S.devPts=0;x=x||{};
-  if(st==='nba')r.push(age<=23?(d<0&&x.hurt?'the injury set you back':d<0?'young: a dip before the jump':dp>0?'young and still improving':'young: the jump can still come'):age<=27?(d<0?'a setback year':dp>0?'in your prime years':'prime years, holding steady'):age<=29?(dp>8?'prime years: still adding to your game':dp>0?'prime years: small gains':'prime years: you hold steady'):dp>0&&d>=0?(age>=34?'still holding off Father Time':'still playing at your peak'):d<=-4?'age is catching up fast':'age starts to catch up');
+function declStart(t){const ag=(t&&t.ageless)||0;return ag>=5?39:ag===4?38:ag===3?31:30;}
+function growWhy(o0,st,x){const o1=OV(),d=o1-o0,t=S.traits,age=S.age,r=[],dp=S.devPts||0,da=declStart(t);S.devPts=0;x=x||{};
+  if(st==='nba')r.push(age<=23?(d<0&&x.hurt?'the injury set you back':d<0?'young: a dip before the jump':dp>0?'young and still improving':'young: the jump can still come'):age<=27?(d<0?'a setback year':dp>0?'in your prime years':'prime years, holding steady'):age<=29?(dp>8?'prime years: still adding to your game':dp>0?'prime years: small gains':'prime years: you hold steady'):age<da&&d>=0?(t.ageless>=4?'fighting off Father Time':'still playing at your peak'):dp>0&&d>=0?(age>=34?'still holding off Father Time':'still playing at your peak'):d<=-4?'age is catching up fast':'age starts to catch up');
   else r.push(st==='hs'?'high school development':`${TIER[S.tier].lbl} program`);if(st!=='nba'&&S.perks&&S.perks.dev)r.push('Elite trainer +40%');
-  const late30=st==='nba'&&age>=30;if(t.work>=4&&(dp>0||late30))r.push(late30?`Work Ethic ${t.work}/5 slows the decline`:`Work Ethic ${t.work}/5 speeds you up`);else if(t.work<=2)r.push(late30?`Work Ethic ${t.work}/5 speeds the decline`:`Work Ethic ${t.work}/5 holds you back`);
+  const late30=st==='nba'&&age>=da;if(t.work>=4&&(dp>0||late30))r.push(late30?`Work Ethic ${t.work}/5 slows the decline`:`Work Ethic ${t.work}/5 speeds you up`);else if(t.work<=2)r.push(late30?`Work Ethic ${t.work}/5 speeds the decline`:`Work Ethic ${t.work}/5 holds you back`);
+  if(st==='nba'&&age>=30&&age<da&&t.ageless>=4)r.push(`Ageless ${t.ageless}/5 keeps Father Time at bay`);
   if(t.late>=4&&age<=23)r.push('Late Bloomer: your jump comes later');
   if(st==='college'&&t.coach>=4)r.push('Coachability pays off');
-  if(st==='nba'&&age>=30&&t.dur<=2)r.push('low Durability speeds the decline');
+  if(st==='nba'&&age>=da&&t.dur<=2)r.push('low Durability speeds the decline');
   if(x.hurt)r.push('the injury cost you reps');
   if(st!=='nba'){const room=S.ceiling-(S.natO??ovr())+scoutNoise();r.push(room>8?'scouts see lots of room to grow':room>3?'scouts see some room left':st==='hs'||age<=20?'scouts say the rest is up to your work':'scouts think you are close to your peak');}
   const a=archetype();let evo='';if(S.archId&&a.id!==S.archId){const pair=S.archId+'>'+a.id,lockId=S.idLock&&Object.keys(ARCHS).find(k=>ARCHS[k].n===S.idLock);if(lockId===a.id)S.idLock=null;if(st==='nba'&&lockId!==a.id&&!S.farewell&&S.age<33&&!(S.evoDone||[]).includes(pair)&&S.nba.length-(S.evoAt??-9)>=4){(S.evoDone=S.evoDone||[]).push(pair);S.evoAt=S.nba.length;S.evoPend={from:lockId||S.archId,to:a.id};evo=` · 🔄 Your game is changing: you now play like a${/^[AEIOU]/.test(a.n)?'n':''} ${a.n}. Your call this summer`;}else evo=` · 🔄 Your game has evolved: you now play like a${/^[AEIOU]/.test(a.n)?'n':''} ${a.n}`;}S.archId=a.id;
@@ -710,7 +732,7 @@ function hsEvents(){const t=S.traits;return[
   {w:S.summerNote?0:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1;return[1,'💪 You live in the gym all summer. +12 pts, ceiling up']}},
   {w:6,f:()=>{S.hype+=7;addBank(1);return[1,'⭐ You torch an elite national camp. +6 pts, big hype']}},
   {w:7,f:()=>{const g=ri(1,3);S.height+=g;let m=`📏 Growth spurt! You shoot up ${g}" (now ${ht(S.height)})`;if(R()<.5){S.attrs.handle=Math.max(MIN_A,S.attrs.handle-4);S.attrs.three=Math.max(MIN_A,S.attrs.three-3);up('oreb',2);up('blk',2);m+=' — but your handle and jumper get clunky';return[0,m];}return[1,m+' and keep your coordination']}},
-  {w:9-t.dur,f:()=>injuryHS()},
+  {w:9-t.dur,repeatable:true,f:()=>injuryHS()},
   {w:4,f:()=>{S.hype-=6;addBank(-1);return[-1,'📚 Your grades slip and you sit out three games. -3 pts']}},
   {w:3+(5-t.coach),f:()=>{S.hype-=3;addBank(-1);return[-1,'😤 You clash with your coach, and your minutes get cut. -3 pts']}},
   {tag:'perf',w:8,f:()=>{addBank(1);return[0,'🏀 Quiet, steady year. +6 pts']}},
@@ -740,6 +762,36 @@ function hsEvents(){const t=S.traits;return[
   {w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🦵 You get shin splints from overtraining. -2 Speed']}},
   {tag:'perf',w:4,f:()=>{S.hype+=2;addBank(1);return[1,'🤝 You team up with a future D1 point guard. Easy buckets all year. +6 pts']}},
   {w:es('three')>=55?4:1,f:()=>{up('three',3);S.hype+=2;return[1,'🎯 You win the state 3-point contest. +3 Three-Point']}},
+  // 10 new HS good events
+  {w:4,f:()=>{up('three',4);up('cons',3);return[1,'🔑 The janitor gives you a gym key — 6 AM shooting sessions every day. +4 Three-Point, +3 Consistency']}},
+  {tag:'perf',w:ovr()>=54?4:1,f:()=>{S.hype+=8;S.bank+=9;return[1,'🎥 A pro scout sits courtside for your 35-point triple-double. +9 pts, big hype']}},
+  {tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=6;return[1,'🔥 You erupt for 24 points in a single quarter against the #1 team in the state. +6 pts']}},
+  {w:4,f:()=>{S.hype+=6;S.bank+=6;return[1,'👟 A shoe brand invites you to their exclusive high school elite showcase. +6 pts']}},
+  {w:4,f:()=>{up('iq',4);up('pass',3);return[1,'🧠 You memorize the varsity playbook in two days — coach puts the ball in your hands. +4 IQ, +3 Passing']}},
+  {tag:'perf',w:4,f:()=>{up('perD',4);up('lat',4);S.hype+=5;return[1,'🛡️ You lock up the #1 recruit in the state to 2-for-14 shooting. +4 Perimeter D, +4 Lateral Quickness']}},
+  {w:4,f:()=>{up('vert',4);S.hype+=5;return[1,'🛫 You throw down a windmill dunk in warmups that shuts the whole gym down. +4 Vertical']}},
+  {tag:'perf',w:4,f:()=>{up('stl',3);S.bank+=6;S.hype+=5;return[1,'🥇 You win MVP of the holiday classic on a game-winning steal. +3 Steal, +6 pts']}},
+  {w:4,f:()=>{up('speed',4);up('stam',3);return[1,'⚡ You work with the track sprint coach on footwork all spring. +4 Speed, +3 Stamina']}},
+  {w:3,f:()=>{S.ceiling+=1;S.bank+=6;return[1,'🏀 A former pro from your hometown runs private 1-on-1 sessions with you. +6 pts, ceiling up']}},
+  // 10 new HS bad events
+  {w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);S.hype-=2;return[-1,'👟 Your shoe blows out mid-drive on TV and you tweak your ankle. -2 Speed']}},
+  {tag:'perf',w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);S.hype-=4;return[-1,'😤 Two quick technicals in the district final send you to the locker room early. -2 Consistency']}},
+  {w:3,f:()=>{S.hype-=4;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A scouting blog labels you "all flash, no defense" — your stock dips. -2 Perimeter D']}},
+  {w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🚌 A blizzard strands your team bus before the holiday showcase and you miss the scouts. -3 pts']}},
+  {tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🥶 You go 0-for-11 in front of three Blue Blood head coaches. -2 Consistency']}},
+  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);addBank(-1);return[-1,'🤒 A bad flu rips through the locker room right before playoffs. -2 Stamina, -3 pts']}},
+  {w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=2;return[-1,'💔 A brutal breakup right before conference play has your head out of the game. -3 Consistency']}},
+  {w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🪑 Your coach installs a slow-down offense that cuts your touches in half. -3 pts']}},
+  {w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.attrs.str=Math.max(MIN_A,S.attrs.str-2);return[-1,'🏋️ Bad lifting form tweaks your lower back for a month. -2 Vertical, -2 Strength']}},
+  {tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🗣️ Trash talk before the rivalry game backfires when they beat you by 30. -2 Consistency']}},
+  // funny girlfriend arc (HS)
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('cons',3);S.hype+=4;return[1,'💘 You drain the homecoming game-winner and the cheer captain asks for your number — you’ve got a girlfriend! +3 Consistency']}},
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);up('cons',3);return[1,'💘 You tutor a classmate before finals and end up dating — she keeps you locked in and on time to every practice. +3 IQ, +3 Consistency']}},
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('stam',3);S.hype+=4;return[1,'💘 Your pep-rally dunk steals the show and your crush slides into your DMs — official! +3 Stamina']}},
+  {w:S.gf?4:0,f:()=>{up('ft',4);up('cons',3);return[1,'❤️ Your girlfriend brings a giant cutout of your face to every home game — you don’t miss a free throw all month. +4 Free Throw, +3 Consistency']}},
+  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=3;return[-1,'💔 You forget your girlfriend’s birthday during a 6-hour pickup run — she dumps you on the spot. -3 Consistency']}},
+  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.ft=Math.max(MIN_A,S.attrs.ft-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);return[-1,'💔 You air-ball two free throws in front of your girlfriend’s whole family and she ghosts you the next morning. -3 Free Throw, -3 Consistency']}},
+  {w:!S.gf?3:0,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.hype-=3;return[-1,'😬 You try a flashy 360 dunk to impress your crush in the bleachers and get rim-stuffed into next week. -2 Vertical']}},
 ];}
 function injuryHS(){const r=R()*(1+(3-S.traits.dur)*.15);
   if(r>.92){S.injuryProne=true;S.ceiling-=3;S.attrs.speed=Math.max(MIN_A,S.attrs.speed-5);S.attrs.vert=Math.max(MIN_A,S.attrs.vert-5);S.hype-=8;S.hurt=1;addBank(-2);return[-1,`🚑 ${capF(pick(INJ.major))} — you miss most of the season. Your ceiling drops, -6 pts`];}
@@ -749,7 +801,7 @@ function colEvents(y){const t=S.traits;return[
   {tag:'perf',w:ovr()>=62?8:0,f:()=>{S.hype+=6;addBank(3);return[1,'📈 You put up a 40-point game on national TV. +18 pts']}},
   {w:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1.5;return[1,'💪 You rebuild your jumper over the summer. +12 pts, ceiling up']}},
   {w:4+t.coach,f:()=>{up('iq',4);addBank(1);return[1,'🧠 Coach turns you into a film junkie. +4 IQ, +6 pts']}},
-  {w:9-t.dur,f:()=>injuryCol()},
+  {w:9-t.dur,repeatable:true,f:()=>injuryCol()},
   {w:3+(5-t.coach),f:()=>{S.hype-=4;addBank(-1);return[-1,'😤 You get benched for two games after a blowup with the staff. -3 pts']}},
   {w:y>=3?8:1,f:()=>{S.hype-=6;return[-1,'🧓 Scouts start whispering: "What more is there to develop?"']}},
   {tag:'perf',w:6,f:()=>{addBank(1);return[0,'🏀 Steady, efficient year. +6 pts']}},
@@ -777,6 +829,36 @@ function colEvents(y){const t=S.traits;return[
   {w:y>=2?4:0,f:()=>{S.hype+=5;addBank(1);return[1,'📋 NBA scouts pack the gym every night. Draft buzz grows. +6 pts']}},
   {w:3,f:()=>{S.hype-=2;return[-1,'😷 You get food poisoning the night before the big tournament game']}},
   {w:3,f:()=>{S.hype+=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[0,'🎮 You become the cover athlete of a college hoops video game. Big hype, more distractions']}},
+  // 10 new College good events
+  {tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=9;return[1,'🏟️ You silence a hostile 20,000-seat rival arena with a 35-point masterpiece. +9 pts']}},
+  {tag:'perf',w:4,f:()=>{up('perD',4);up('stl',3);S.hype+=5;return[1,'🛡️ You hold the conference’s leading scorer to 4 points — scouts rave. +4 Perimeter D, +3 Steal']}},
+  {tag:'perf',w:4,f:()=>{up('dreb',4);up('oreb',3);S.hype+=5;return[1,'🔥 You drop a 20-point, 15-rebound monster game on Senior Night. +4 Def. Rebound, +3 Off. Rebound']}},
+  {tag:'perf',w:es('three')>=55?4:2,f:()=>{up('three',5);S.hype+=6;return[1,'🎯 You drill 9 threes in a single half to tie the school record. +5 Three-Point']}},
+  {w:4,f:()=>{up('iq',4);up('pass',3);S.traits.lead=Math.min(5,S.traits.lead+1);return[1,'🧠 You lead players-only film sessions and become a coach on the floor. +4 IQ, +3 Passing, +1 Leadership']}},
+  {tag:'perf',w:4,f:()=>{up('intD',4);up('blk',3);S.hype+=6;return[1,'🏆 You are named Conference Defensive Player of the Year. +4 Interior D, +3 Block']}},
+  {w:4,f:()=>{S.hype+=8;S.bank+=6;return[1,'📺 A Hall of Fame analyst calls you "the most pro-ready player in college hoops." +6 pts']}},
+  {w:4,f:()=>{up('stam',4);up('str',3);if(S.traits.work<5)S.traits.work++;return[1,'💪 You finish first in every conditioning test — coaches love your motor. +4 Stamina, +3 Strength']}},
+  {tag:'perf',w:4,f:()=>{up('vert',4);up('dunk',3);S.hype+=6;return[1,'🛫 Your putback dunk over a 7-footer wins College Play of the Year. +4 Vertical, +3 Dunk']}},
+  {w:4,f:()=>{S.bank+=6;S.hype+=4;up('cons',3);return[1,'🎓 You organize an off-campus workout week that bonds the whole roster. +6 pts, +3 Consistency']}},
+  // 10 new College bad events
+  {w:3,f:()=>{S.hype-=5;S.attrs.lat=Math.max(MIN_A,S.attrs.lat-2);return[-1,'📰 A leaked scouting report questions your lateral quickness. -2 Lateral Quickness']}},
+  {tag:'perf',w:3,f:()=>{S.hype-=4;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'😬 You commit a costly flagrant foul on national TV and sit two games. -2 Consistency']}},
+  {tag:'perf',w:3,f:()=>{S.attrs.mid=Math.max(MIN_A,S.attrs.mid-3);S.hype-=3;return[-1,'🥶 You shoot 28% from the field over a brutal three-week road trip. -3 Mid-Range']}},
+  {w:3,f:()=>{S.hype-=4;S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);return[-1,'🗣️ A locker-room argument with the starting guard leaks to the campus paper. -2 Passing']}},
+  {w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-3);S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🤕 Nagging knee tendonitis saps your bounce down the stretch. -3 Vertical, -2 Speed']}},
+  {w:3,f:()=>{S.hype-=5;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A viral lowlight reel of your defensive lapses circulates among pro scouts. -2 Perimeter D']}},
+  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🎓 Brutal midterms week leaves you playing on three hours of sleep. -2 Stamina, -2 Consistency']}},
+  {tag:'perf',w:3,f:()=>{S.hype-=3;S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'🪑 Foul trouble sends you to the bench early in three straight marquee games. -2 IQ']}},
+  {w:3,f:()=>{addBank(-1);S.hype-=2;return[-1,'🚫 Your co-star transfers mid-year, leaving you facing double-teams every trip. -3 pts']}},
+  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'✈️ A brutal cross-country travel stretch wears down your legs in February. -3 Stamina, -2 Consistency']}},
+  // funny girlfriend arc (College)
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('speed',4);up('stam',3);S.hype+=4;return[1,'💘 You hit a clutch three on TV and start dating the school’s star track sprinter — she drags you to sprint drills! +4 Speed, +3 Stamina']}},
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('str',3);up('cons',3);return[1,'💘 You meet your girlfriend at a campus charity game — she gets you eating real food instead of midnight dorm pizza. +3 Strength, +3 Consistency']}},
+  {w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);S.hype+=5;return[1,'💘 Your postgame interview charm wins over the student section and a campus reporter asks you out — power couple! +3 IQ']}},
+  {w:S.gf?4:0,f:()=>{up('three',4);up('cons',3);return[1,'❤️ Your girlfriend rebounds for you at midnight before rivalry week — unstoppable chemistry! +4 Three-Point, +3 Consistency']}},
+  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-4);S.hype-=5;return[-1,'💔 You get caught liking a rival cheerleader’s photos at 2 AM — your girlfriend dumps you and campus social media roasts you all week. -4 Consistency']}},
+  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'💔 You skip your anniversary dinner to play video games with the bench squad — she packs up before halftime. -3 Consistency, -2 IQ']}},
+  {w:!S.gf?3:0,f:()=>{S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);S.hype-=3;return[-1,'😬 You flex at your crush courtside right before firing a no-look pass straight into the third row. -2 Passing']}},
 ];}
 function injuryCol(){const r=R()*(1+(3-S.traits.dur)*.15);
   if(r>.9){S.injuryProne=true;S.ceiling-=3;S.attrs.speed=Math.max(MIN_A,S.attrs.speed-5);S.attrs.vert=Math.max(MIN_A,S.attrs.vert-5);S.hype-=8;S.hurt=1;S.redshirt=true;return[-1,`🚑 ${capF(pick(INJ.major))} — you are out for most of the year. You get a medical redshirt (extra year of eligibility)`];}
@@ -784,8 +866,13 @@ function injuryCol(){const r=R()*(1+(3-S.traits.dur)*.15);
 function shortNote(t){if(!S.bankShort)return t;const lost=(+((t.match(/-(\d+) pts/)||[0,0])[1]))-S.bankShort;S.bankShort=0;return t+(lost>0?` (you only had ${lost} pts left, the rest came out of your skills)`:' (no bonus points left, so it cost you skill instead)');}
 const RECENT=()=>Store.list('bag_recent');
 // after a career: remember which events and moments it showed, so the next careers lead with fresh ones
-function rememberSeen(){try{const rec=[...Object.keys(S.seenE||{}),...(S.seenF||[]),...RECENT()];Store.setJson('bag_recent',[...new Set(rec)].slice(0,70));}catch{}}
-function roll(list,avoid){S.seenE=S.seenE||{};S.recent=S.recent||new Set(RECENT());const key=i=>list.length+':'+i,wt=(e,i)=>e.w<=0||S.lastEv===key(i)||(avoid&&e.tag===avoid)?0:Math.max(.5,e.w)/(S.seenE[key(i)]?60:1)/(S.recent.has(key(i))?2.5:1);
+function rememberSeen(){try{const rec=[...Object.keys(S.seenE||{}),...(S.seenF||[]),...(S.seenT||[]),...RECENT()];Store.setJson('bag_recent',[...new Set(rec)].slice(0,200));}catch{}}
+function roll(list,avoid,ns){S.seenE=S.seenE||{};S.recent=S.recent||new Set(RECENT());const pfx=ns||String(list.length),key=i=>pfx+':'+i;
+  // Strictly avoid repeating any event already seen in this career (except repeatable injuries if needed),
+  // and strongly suppress events seen in recent careers (12x penalty) so runs feel fresh.
+  const can=(e,i,strict)=>e.w>0&&S.lastEv!==key(i)&&!(avoid&&e.tag===avoid)&&(!strict||!S.seenE[key(i)]||e.repeatable);
+  const hasStrict=list.some((e,i)=>can(e,i,true));
+  const wt=(e,i)=>!can(e,i,hasStrict)?0:Math.max(.5,e.w)/(S.seenE[key(i)]?120:1)/(S.recent.has(key(i))?12:1);
   const tot=list.reduce((s,e,i)=>s+wt(e,i),0);let r=R()*tot;for(const[i,e]of list.entries()){const w=wt(e,i);if(!w)continue;r-=w;if(r<=0){S.lastEv=key(i);S.lastTag=e.tag;S.seenE[key(i)]=(S.seenE[key(i)]||0)+1;S.bankShort=0;const out=e.f();out[1]=shortNote(out[1]);return out;}}const fb=list.find(e=>e.w>0)||list[0];S.bankShort=0;const out=fb.f();out[1]=shortNote(out[1]);return out;}
 
 // ---------- high school ----------
@@ -793,7 +880,7 @@ const YR=['Freshman','Sophomore','Junior','Senior','Super Senior'];
 function hsHype(){S.hype+=(S.traits.star-3)*1.5;}
 function simHS(){syncPos();if(S.summerPend)chooseSummer(safeIdx(S.summerPend));S.lastResult=null;S.clsStart=clsSnap();const r0=classRank()?.rank;hsHype();const i=S.hs.length;S.age=14+i;const o0=OV(),p0=i?S.hs[i-1].st.ppg:0;
   develop((.10+(FRAMES[S.frame].dev||0)*.4)*(1+(S.traits.work-3)*.15)*(1-(S.traits.late-3)*.18),HS_FL*(1+(S.traits.work-3)*.1));const bch=updBadges('season'),bfx=badgeFx();
-  S.lastTag=null;const ev=[roll(hsEvents())];if(R()<.35)ev.push(roll(hsEvents(),S.lastTag));if(S.summerNote){ev.unshift(S.summerNote);S.summerNote=null;}
+  S.lastTag=null;const ev=[roll(hsEvents(),null,'hs')];if(R()<.35)ev.push(roll(hsEvents(),S.lastTag,'hs'));if(S.summerNote){ev.unshift(S.summerNote);S.summerNote=null;}
   const o=ovr(),ppg=clamp(6+(o-40)*.75+i*1.5+bfx.pts+gauss()*1.2,2,42),rpg=clamp((3+(eff('reb')-40)*.13+Math.max(0,S.height-72)*.35+i*.25)*(1+bfx.reb)+gauss()*.45,1.2,20),apg=clamp((1+(eff('pla')-40)*.12)*(1+bfx.ast)+gauss()*.6,.3,12),spg=clamp(.5+(es('stl')-40)*.035+(es('speed')-50)*.01+(S.traits.motor-3)*.08+(S.traits.lock-3)*.08+(es('lat')-50)*.004+bfx.stl*1.5+gauss()*.25,.1,5),bpg=clamp(.15+(es('blk')-40)*.045+(S.height-78)*.05+(S.traits.lock-3)*.08+bfx.blk*1.5+gauss()*.25,.1,6);
   ev.push(growWhy(o0,'hs',{hurt:S.hurt}));for(const x of badgeLines(bch))ev.push([x.startsWith('📉')?-1:1,x]);if(ppg>=18&&!S.hurt)S.hype+=Math.min(6,(ppg-16)*.45);S.hype=Math.max(0,S.hype);const hm=S.hurt?.6:1,hurtTxt=S.hurt?` · ${ri(4,9)} games (injured)`:'';S.hurt=0;
   S.hs.push({bdg:bch,st:{ppg:ppg*hm,rpg:rpg*hm,apg:apg*hm,spg:spg*hm,bpg:bpg*hm},title:`${YR[i]} Year · age ${S.age}`,line:`${f1(ppg*hm)} PPG · ${f1(rpg*hm)} RPG · ${f1(apg*hm)} APG · ${f1(spg*hm)} SPG · ${f1(bpg*hm)} BPG${hurtTxt}`,ev,stars:stars()});
@@ -818,7 +905,7 @@ const pickTxt=p=>p>=61?'Undrafted':p<=30?`1st Rd (#${p})`:`2nd Rd (#${p})`;
 function simCol(){syncPos();S.clsStart=clsSnap();S.colNext=false;S.lastResult=null;const y=S.col.length,T=TIER[S.tier];S.age=18+y;const o0=OV();
   develop((.30+(FRAMES[S.frame].dev||0)*.6)*T.dev*(1+(S.traits.coach-3)*.1)*(1+(S.traits.work-3)*.15)*(1-(S.traits.late-3)*.16),COL_FL*(1+(S.traits.work-3)*.1));const bch=updBadges('season'),bfx=badgeFx();
   S.hype+=T.hype*(1+(S.traits.star-3)*.2);
-  S.lastTag=null;const ev=[roll(colEvents(y+1))];if(R()<.3)ev.push(roll(colEvents(y+1),S.lastTag));if(S.summerNote){ev.unshift(S.summerNote);S.summerNote=null;}
+  S.lastTag=null;const ev=[roll(colEvents(y+1),null,'col')];if(R()<.3)ev.push(roll(colEvents(y+1),S.lastTag,'col'));if(S.summerNote){ev.unshift(S.summerNote);S.summerNote=null;}
   {const cp=Math.round(10*T.dev*(1+(S.traits.coach-3)*.15)*(S.hurt?.6:1));S.bank+=cp;ev.push([1,`🏫 ${T.lbl} program: +${cp} pt${cp===1?'':'s'} from practice and coaching`]);}ev.push(growWhy(o0,'college',{hurt:S.hurt}));for(const x of badgeLines(bch))ev.push([x.startsWith('📉')?-1:1,x]);const o=ovr(),mins=clamp(16+(o-50)*1.0+T.min+y*2,8,36),mf=mins/36*(S.tier==='mid'?1.12:1);
   const ppg=clamp((6+(o-50)*.6+(eff('sho')+eff('fin')-120)*.08+(es('offb')-50)*.02+bfx.pts/1.4)*mf*1.4+gauss()*1.5,1,35),rpg=clamp((2.5+(eff('reb')-40)*.17+Math.max(0,S.height-73)*.3)*mf*(1+bfx.reb)+gauss()*.6,1,16),apg=clamp((1+(eff('pla')-40)*.14)*mf*(1+bfx.ast)+gauss()*.5,.2,10),spg=clamp((.45+(es('stl')-40)*.05+(es('speed')-50)*.01)*mf*(1+(S.traits.motor-3)*.05+(S.traits.lock-3)*.05)*(1+bfx.stl)+gauss()*.2,.1,4),bpg=clamp((.1+(es('blk')-40)*.05+(S.height-80)*.03)*mf*(1+(S.traits.lock-3)*.05)*(1+bfx.blk)+gauss()*.2,.1,5);
   const wins=clamp(Math.round(17+(S.teamStr-60)*.25+(o-60)*.35+gauss()*4),6,34),losses=35-wins;
@@ -832,20 +919,54 @@ function simCol(){syncPos();S.clsStart=clsSnap();S.colNext=false;S.lastResult=nu
   const mm=S.banned?'🚫 Postseason ban':'Missed the tournament';
   {const cg=earnGtp((acc.includes('🏅 National Player of the Year')?3:0)+(acc.includes('🎖️ All-American')?1:0),'College');if(cg>0)acc.push(`🪙 +${cg} GTP`);}
   S.hype=Math.max(0,S.hype);const hm=S.hurt?.6:1,hurtTxt=S.hurt?` · ${ri(3,8)} games (injured)`:'';S.hurt=0;
-  S.banned=false;S.col.push({bdg:bch,st:{ppg:ppg*hm,rpg:rpg*hm,apg:apg*hm,spg:spg*hm,bpg:bpg*hm},title:`${YR[y]} at ${S.school} · age ${S.age}`,line:`${f1(ppg*hm)} PPG · ${f1(rpg*hm)} RPG · ${f1(apg*hm)} APG · ${f1(spg*hm)} SPG · ${f1(bpg*hm)} BPG · ${wins}-${losses} · ${mm}${hurtTxt}`,ev,acc,proj:projRange()});
+  S.banned=false;S.col.push({school:S.school,bdg:bch,st:{ppg:ppg*hm,rpg:rpg*hm,apg:apg*hm,spg:spg*hm,bpg:bpg*hm},title:`${YR[y]} at ${S.school} · age ${S.age}`,line:`${f1(ppg*hm)} PPG · ${f1(rpg*hm)} RPG · ${f1(apg*hm)} APG · ${f1(spg*hm)} SPG · ${f1(bpg*hm)} BPG · ${wins}-${losses} · ${mm}${hurtTxt}`,ev,acc,proj:projRange()});
   const maxY=S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;}
-function enterDraft(){S.lastResult=null;S.summerNote=null;S.projD=projRange();S.combine=runCombine();const miss=gauss()*2.5,g=scoutGrade()+miss+S.combine.adj;S.scoutMiss=gauss()*5;S.ceiling+=gauss()*4-S.scoutMiss*.5;S.scoutAtDraft=g;S.pick=pickFor(g);S.ovrAtDraft=OV();
+function enterDraft(){S.portal=null;S.lastResult=null;S.summerNote=null;S.projD=projRange();S.combine=runCombine();const miss=gauss()*2.5,g=scoutGrade()+miss+S.combine.adj;S.scoutMiss=gauss()*5;S.ceiling+=gauss()*4-S.scoutMiss*.5;S.scoutAtDraft=g;S.pick=pickFor(g);S.ovrAtDraft=OV();
   S.age=draftAge();leagueDraft();S.stage='draft';}
 function turnPro(){S.stage='nba';makeGoals();}
-function stayInSchool(){S.summerPend=summerCol();S.colNext=true;}
+function stayInSchool(){S.portal=null;S.summerPend=summerCol();S.colNext=true;}
+// ---------- college transfer portal ----------
+function makePortalOffers(){
+  const o=ovr(),last=S.col[S.col.length-1],ppg=last&&last.st?last.st.ppg:10;
+  // Strong college play opens Blue Blood doors; anyone can find Power or featured Mid-Major landing spots
+  const tiers=o>=68||ppg>=17?['blue','blue','power','power','mid']:o>=60||ppg>=12?['blue','power','power','mid']:['power','power','mid','mid'];
+  const used=new Set([S.school]);
+  const perks=PERKS0.slice();
+  return tiers.map(t=>{
+    const pool=(SCHOOLS[t]||[]).filter(n=>!used.has(n));
+    const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid].filter(n=>!used.has(n));
+    const name=pick(pool.length?pool:fallback);used.add(name);
+    const perk=(perks.length?perks:PERKS0.slice()).splice(ri(0,Math.max(0,perks.length-1)),1)[0];
+    return{name,tier:t,perk};
+  });
+}
+function enterPortal(){if(S.stage!=='college'||S.mustDeclare||!S.col.length||S.colNext||S.summerPend)return false;S.portal=makePortalOffers();return true;}
+function transferTo(i){if(!S.portal||!S.portal[i])return false;const old=S.school,o=S.portal[i];o.perk[2]();S.school=o.name;S.tier=o.tier;S.teamStr=TIER[o.tier].str;S.hype+=o.tier==='blue'?4:o.tier==='power'?2:1;S.portal=null;S.lastResult={ok:true,n:1,text:`🔄 You entered the Transfer Portal and committed to ${o.name} (${TIER[o.tier].lbl})! ${o.perk[0]}: ${o.perk[1]}`};S.summerPend=summerCol();S.colNext=true;return true;}
+function leavePortal(){if(!S.portal)return false;S.portal=null;return true;}
 
-// ---------- college March Madness ("The Big Dance") ----------
+// ---------- college March Madness ("The Big Dance"): full 64-team bracket ----------
 const MM_ROUNDS=['Round of 64','Round of 32','Sweet 16','Elite 8','Final Four','National Championship'];
 const MM_SHORT=['R64','R32','S16','E8','F4','Title'];
+const MM_REGIONS=['East','West','South','Midwest'];
+const MM_SEED_PAIRS=[[1,16],[8,9],[5,12],[4,13],[6,11],[3,14],[7,10],[2,15]];
 const MM_EXTRA={
-  blue:['Duke Hill University','Kansas Valley','Villanova Prep State','Kentucky Blue','UCLA Pacific','Northwood Chapel'],
-  power:['Ohio Valley State','Texas Metro','Michigan Bay','Florida Coast','Arizona Mesa','Indiana Crossroads','Illinois Prairie','Oregon Cascade','Georgia Piedmont','Tennessee Ridge','Maryland Harbor','Wisconsin Lakes'],
-  mid:['Gonzaga Creek','Wichita Plains','Butler Metro','Davidson Pines','Loyola Harbor','Murray Valley','Drake Central','Belmont Heights','Creighton West','San Diego Bay','Dayton Flyers State','Vermont Green']
+  blue:[
+    'Duke Hill University','Kansas Valley','Villanova Prep State','Kentucky Blue','UCLA Pacific','Northwood Chapel',
+    'UConn Harbor','Purdue Foundry','Houston Bayou','Gonzaga Creek','Baylor Brazos','Syracuse Ridge',
+    'Michigan State Pines','Indiana Crossroads'
+  ],
+  power:[
+    'Ohio Valley State','Texas Metro','Michigan Bay','Florida Coast','Arizona Mesa','Illinois Prairie',
+    'Oregon Cascade','Georgia Piedmont','Tennessee Ridge','Maryland Harbor','Wisconsin Lakes','Auburn Plains',
+    'Alabama Crimson Tech','Arkansas Ozark','Virginia Cavalier','Clemson Foothills','Marquette Metro','Creighton West',
+    'Xavier Crossroads','Iowa Heartland','Oklahoma Red River','Colorado Summit'
+  ],
+  mid:[
+    'Wichita Plains','Butler Metro','Davidson Pines','Loyola Harbor','Murray Valley','Drake Central',
+    'Belmont Heights','San Diego Bay','Dayton Flyers State','Vermont Green','VCU River City','Memphis Bluff',
+    'Saint Mary’s Coast','Nevada Sierra','Boise Foothills','Yale Elm College','Princeton Ivy','Liberty Ridge',
+    'Grand Canyon Mesa','Charleston Harbor','Furman Valley','Oral Roberts Plains','Colgate Hills','Akron Rubber Tech'
+  ]
 };
 function mmSeed(wins,o){
   const s=wins*2+(S.tier==='blue'?8:S.tier==='power'?3:-5)+(o-65)*.25;
@@ -854,40 +975,99 @@ function mmSeed(wins,o){
   if(s>=42)return 9;if(s>=39)return 10;if(s>=36)return 11;if(s>=33)return 12;
   if(s>=30)return 13;if(s>=27)return 14;if(s>=24)return 15;return 16;
 }
-function mmOppSeed(mySeed,rd){
-  if(rd===0)return 17-mySeed;
-  if(rd===1){
-    const pod=[[1,16,8,9],[4,13,5,12],[3,14,6,11],[2,15,7,10]].find(p=>p.includes(mySeed))||[1,16,8,9];
-    const half=pod.indexOf(mySeed)<2?pod.slice(2):pod.slice(0,2);
-    return R()<.62?half[0]:half[1];
-  }
-  if(rd===2)return R()<.72?pick([1,2,3,4,5]):pick([6,7,8,9,10,11]);
-  if(rd===3)return R()<.78?pick([1,2,3,4]):pick([5,6,7,8,9]);
-  if(rd===4)return R()<.82?pick([1,2,3]):pick([4,5,6,7,8]);
-  return R()<.85?pick([1,2]):pick([3,4,5,6]);
-}
-function mmPickOpp(seed,used){
+function mmMakeTeam(seed,used){
   const tier=seed<=4?'blue':seed<=10?'power':'mid';
-  const pool=[...(SCHOOLS[tier]||[]),...(MM_EXTRA[tier]||[])].filter(n=>n!==S.school&&!used.includes(n));
-  const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid,...MM_EXTRA.blue,...MM_EXTRA.power,...MM_EXTRA.mid].filter(n=>n!==S.school&&!used.includes(n));
-  const name=pick(pool.length?pool:fallback);
-  const str=clamp(86-seed*1.9+gauss()*2.2,52,88);
-  const wins=clamp(Math.round(33-seed*0.7+gauss()*2),18,34);
-  return{name,seed,tier,str,wins,losses:35-wins};
+  const pool=[...(SCHOOLS[tier]||[]),...(MM_EXTRA[tier]||[])].filter(n=>n!==S.school&&!used.has(n));
+  const fallback=[...SCHOOLS.blue,...SCHOOLS.power,...SCHOOLS.mid,...MM_EXTRA.blue,...MM_EXTRA.power,...MM_EXTRA.mid].filter(n=>n!==S.school&&!used.has(n));
+  const n=pool.length?pick(pool):fallback.length?pick(fallback):`State #${used.size+1}`;
+  used.add(n);
+  const r=Math.round(clamp(86-seed*1.9+gauss()*2.2,52,88));
+  const w=clamp(Math.round(33-seed*0.7+gauss()*2),18,34);
+  return{n,s:seed,r,w};
+}
+function mmSimNpc(a,b){
+  const q=clamp(.50+(b.s-a.s)*.024+(a.r-b.r)*.013,.07,.93);
+  const aWon=R()<q;
+  const close=R()<.34,ot=close&&R()<.2,margin=ot?ri(1,5):close?ri(1,6):ri(7,19);
+  const base=Math.round(clamp(70+((a.r+b.r)/2-65)*.2+gauss()*5,55,90));
+  const hi=base+(ot?6:0),lo=Math.max(46,hi-margin);
+  return{a,b,sa:aWon?hi:lo,sb:aWon?lo:hi,ot,winner:aWon?a:b,done:true};
+}
+function mmOppFromTeam(t){return{name:t.n,seed:t.s,str:t.r,wins:t.w,losses:35-t.w};}
+function mmBuildBracket(mySeed,myRegion,ctx){
+  const used=new Set([S.school]);
+  const regs={};
+  let mySlot=0,firstOpp=null;
+  for(const rg of MM_REGIONS){
+    const bySeed={};
+    for(let sd=1;sd<=16;sd++){
+      bySeed[sd]=(rg===myRegion&&sd===mySeed)?{n:S.school,s:mySeed,r:Math.round(S.teamStr),w:ctx.wins,me:1}:mmMakeTeam(sd,used);
+    }
+    if(rg===myRegion){
+      const r0=MM_SEED_PAIRS.map(([s1,s2],idx)=>{
+        const t1=bySeed[s1],t2=bySeed[s2];
+        if(t1.me||t2.me){mySlot=idx;firstOpp=t1.me?t2:t1;return{a:t1,b:t2,sa:0,sb:0,winner:null,done:false,mine:true};}
+        return mmSimNpc(t1,t2);
+      });
+      regs[rg]={r0,r1:[null,null,null,null],r2:[null,null],r3:[null],champ:null};
+    }else{
+      const r0=MM_SEED_PAIRS.map(([s1,s2])=>mmSimNpc(bySeed[s1],bySeed[s2]));
+      const r1=[0,2,4,6].map(i=>mmSimNpc(r0[i].winner,r0[i+1].winner));
+      const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+      const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+      regs[rg]={r0,r1,r2,r3,champ:r3[0].winner};
+    }
+  }
+  // Final Four pairings: [East vs West], [South vs Midwest]
+  const mySfIdx=(myRegion==='East'||myRegion==='West')?0:1;
+  const f4=[null,null];
+  if(mySfIdx===0)f4[1]=mmSimNpc(regs.South.champ,regs.Midwest.champ);
+  else f4[0]=mmSimNpc(regs.East.champ,regs.West.champ);
+  return{regs,f4,champ:null,mySlot,mySfIdx,firstOpp};
 }
 function mmStart(ctx){
   const seed=mmSeed(ctx.wins,ctx.o);
-  const region=pick(['East','West','South','Midwest']);
-  const oppSeed=mmOppSeed(seed,0);
-  const opp=mmPickOpp(oppSeed,[]);
+  const region=pick(MM_REGIONS);
+  const br=mmBuildBracket(seed,region,ctx);
+  const opp=mmOppFromTeam(br.firstOpp);
   S.mm={
     seed,region,round:0,done:false,champ:false,lostRound:-1,
-    used:[opp.name],opp,games:[],
+    bracket:{regs:br.regs,f4:br.f4,champ:null},mySlot:br.mySlot,mySfIdx:br.mySfIdx,
+    opp,games:[],
     totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
     ctx
   };
   // Bulk headless sims resolve immediately so autosim stays synchronous
   if(typeof SAVE_OFF!=='undefined'&&SAVE_OFF){mmSkipAll();mmFinalize();}
+}
+function mmFinishRestOfBracket(m,myWinner){
+  const br=m.bracket,rg=br.regs[m.region],rd=m.round;
+  if(rd===0){
+    const r0=rg.r0;
+    const r1=[0,2,4,6].map(i=>mmSimNpc(r0[i].winner,r0[i+1].winner));
+    const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r1=r1;rg.r2=r2;rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===1){
+    const r1=rg.r1;
+    const r2=[0,2].map(i=>mmSimNpc(r1[i].winner,r1[i+1].winner));
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r2=r2;rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===2){
+    const r2=rg.r2;
+    const r3=[mmSimNpc(r2[0].winner,r2[1].winner)];
+    rg.r3=r3;rg.champ=r3[0].winner;
+  }else if(rd===3){
+    rg.champ=myWinner;
+  }
+  if(rd<=3){
+    const pairReg=m.region==='East'?'West':m.region==='West'?'East':m.region==='South'?'Midwest':'South';
+    const sf=m.region==='East'||m.region==='South'?mmSimNpc(rg.champ,br.regs[pairReg].champ):mmSimNpc(br.regs[pairReg].champ,rg.champ);
+    br.f4[m.mySfIdx]=sf;
+  }
+  if(rd<=4){
+    br.champ=mmSimNpc(br.f4[0].winner,br.f4[1].winner);
+  }
 }
 function mmPlayOne(){
   const m=S.mm;if(!m||m.done)return false;
@@ -930,16 +1110,54 @@ function mmPlayOne(){
   }
   m.games.push({rd,roundName:MM_ROUNDS[rd],oppName:opp.name,oppSeed:opp.seed,won,myScore,oppScore,ot,pts,reb,ast,stl,blk,note});
   m.totals.gp++;m.totals.pts+=pts;m.totals.reb+=reb;m.totals.ast+=ast;m.totals.stl+=stl;m.totals.blk+=blk;
+  // Record result into the full 64-team bracket
+  const br=m.bracket,rg=br&&br.regs[m.region];
+  const curGm=br?(rd<=3?rg['r'+rd][rd===3?0:m.mySlot]:rd===4?br.f4[m.mySfIdx]:br.champ):null;
+  let winTm=null;
+  if(curGm){
+    const aIsMe=!!curGm.a.me;
+    curGm.sa=aIsMe?myScore:oppScore;curGm.sb=aIsMe?oppScore:myScore;curGm.ot=ot;curGm.done=true;
+    curGm.winner=won?(aIsMe?curGm.a:curGm.b):(aIsMe?curGm.b:curGm.a);
+    winTm=curGm.winner;
+  }
   if(!won){
     m.done=true;m.champ=false;m.lostRound=rd;
+    if(br)mmFinishRestOfBracket(m,winTm);
   }else if(rd>=5){
     m.done=true;m.champ=true;
   }else{
     m.round=rd+1;
-    const ns=mmOppSeed(m.seed,m.round);
-    const no=mmPickOpp(ns,m.used);
-    m.used.push(no.name);
-    m.opp=no;
+    if(br){
+      if(m.round<=3){
+        const prevArr=rg['r'+rd],nextSlot=Math.floor(m.mySlot/2),nextArr=[];
+        for(let i=0;i<prevArr.length;i+=2){
+          const t1=prevArr[i].winner,t2=prevArr[i+1].winner;
+          if(Math.floor(i/2)===nextSlot){
+            nextArr.push({a:t1,b:t2,sa:0,sb:0,winner:null,done:false,mine:true});
+            m.opp=mmOppFromTeam(t1.me?t2:t1);
+          }else{
+            nextArr.push(mmSimNpc(t1,t2));
+          }
+        }
+        rg['r'+m.round]=nextArr;
+        m.mySlot=nextSlot;
+      }else if(m.round===4){
+        rg.champ=winTm;
+        const pairReg=m.region==='East'?'West':m.region==='West'?'East':m.region==='South'?'Midwest':'South';
+        const pairChamp=br.regs[pairReg].champ;
+        const sf=m.region==='East'||m.region==='South'
+          ?{a:winTm,b:pairChamp,sa:0,sb:0,winner:null,done:false,mine:true}
+          :{a:pairChamp,b:winTm,sa:0,sb:0,winner:null,done:false,mine:true};
+        br.f4[m.mySfIdx]=sf;
+        m.opp=mmOppFromTeam(pairChamp);
+      }else if(m.round===5){
+        const otherChamp=br.f4[1-m.mySfIdx].winner;
+        br.champ=m.mySfIdx===0
+          ?{a:winTm,b:otherChamp,sa:0,sb:0,winner:null,done:false,mine:true}
+          :{a:otherChamp,b:winTm,sa:0,sb:0,winner:null,done:false,mine:true};
+        m.opp=mmOppFromTeam(otherChamp);
+      }
+    }
   }
   return true;
 }
@@ -978,6 +1196,7 @@ function mmFinalize(){
   const hm=ctx.hurt?.6:1,hurtTxt=ctx.hurt?` · ${ri(3,8)} games (injured)`:'';
   S.hurt=0;S.banned=false;
   S.col.push({
+    school:S.school,
     bdg:ctx.bch,
     st:{ppg:ctx.ppg*hm,rpg:ctx.rpg*hm,apg:ctx.apg*hm,spg:ctx.spg*hm,bpg:ctx.bpg*hm},
     title:`${YR[ctx.y]} at ${S.school} · age ${S.age}`,
@@ -1131,7 +1350,7 @@ function midPend(n){if(n<1||S.retired||!S.L||(S.offStops||0)>=4)return null;cons
   if(o>=80)add('closer',2,'🎬 Closing Time','Coach wants the ball in your hands every fourth quarter.',[
     o2('🔥 Take over late','Your shots, your moments.',()=>{addNext({usage:2});S.hype+=2;return 'You took over every fourth quarter';}),
     o2('🧠 Trust the system','Make the right play, even if it is not yours.',()=>{addNext({team:1.5});return 'You trusted the system late in games';})]);
-  if(a>=30)add('legs',3,'🕰️ Heavy Legs','Midseason, and your legs feel heavier than last year.',[
+  if(a>=declStart(t))add('legs',3,'🕰️ Heavy Legs','Midseason, and your legs feel heavier than last year.',[
     o2('📉 Cut your minutes','About 4 fewer minutes a night, less wear on your body.',()=>{addNext({mins:-4,declAdj:-.3});return 'You cut your minutes to save your legs';}),
     o2('💪 Push through','The team needs you. Your body pays for it.',()=>{addNext({team:1,declAdj:.2});return 'You pushed through the heavy legs';})]);
   if(!M.length){S.midSeen=[];return null;}
@@ -1149,8 +1368,9 @@ function simNBA(fast){syncPos();if(!R.get)R=makeRng((Math.random()*4294967296)>>
   const t=S.traits,a=S.age,X=S.next||{};S.next={};const prevO=ovr(),notes=[],news=[];{const sr=S.sumRes||(S.lastResult&&!S.lastResult.n?S.lastResult:null);if(sr)notes.push((sr.ok?'✅ Summer: ':'❌ Summer: ')+sr.text);S.sumRes=null;}S.lastResult=null;for(const m of S.offLog||[])notes.push('✍️ Offseason: '+m.replace(EMO_RE,'').trim());S.offLog=[];if(S.midNote){notes.push('🏀 Midseason: '+S.midNote.replace(EMO_RE,'').trim());S.midNote=null;}
   if(n)eraShift(n,news,notes);
   if(X.boost)growPts(ovr()+X.boost);
+  const da=declStart(t);
   if(a<=27+(t.late>=4?2:0)){const bad=(prev&&/🚑/.test(prev.inj||''))||(X.gp||0)>=25;develop(clamp((.22+(FRAMES[S.frame].dev||0)+(t.work-3)*.03)*(a<=23?1-(t.late-3)*.15:.8+(t.late-3)*.08),.05,.4)*(a<=29?1:Math.max(.15,1-(a-29)*.15)),bad||a>25?0:(a<=23?NBA_FL:NBA_FL*.7)*(1+(t.work-3)*.1));}
-  else if(a>=30){const late=a>38?1+(a-38)*.55:1,adj=Math.max(a>38?.35:.15,1+(X.declAdj||0)+(FRAMES[S.frame].decl||0));const d=(S.perks&&S.perks.iron?(a>38?.88:.8):1)*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*late*adj+(a>38?(a-38)*1.5:0)+gauss()*.4;declineTo(ovr()-Math.max(0,d));}
+  else if(a>=da){const adj=Math.max(a>38?.35:.15,1+(X.declAdj||0)+(FRAMES[S.frame].decl||0)),iron=S.perks&&S.perks.iron?(a>38?.88:.8):1;let d;if(da>=38){const dy=a-da+1;d=iron*dy*.95*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(dy>=3?1.65:1)*(dy>=5?1+(dy-4)*.45:1)*adj+(dy>=4?(dy-3)*1.2:0)+gauss()*.4;d=Math.max(.35,d);}else{const late=a>38?1+(a-38)*.55:1;d=iron*(a-29)*.55*(1+(3-t.dur)*.12)*(1-(t.work-3)*.08)*(a>=34?1.8:1)*late*adj+(a>38?(a-38)*1.5:0)+gauss()*.4;}declineTo(ovr()-Math.max(0,d));}
   if(a<30)growPts(ovr()+clamp(gauss()*.8,-1,1.5));
   S.teamStr=clamp(S.teamStr+gauss()*4+(n<4&&S.pick<=10?2:0)+(50-S.teamStr)*.12+(X.team||0),20,85);
   // injury
@@ -1196,8 +1416,9 @@ function poWinChance(oppT,home){
 }
 function poSimNpcSeries(L,a,b){
   const W=L.lastWins,z=L.z,hi=W[a]>=W[b]?a:b,lo=hi===a?b:a;
-  const[w]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
-  return w===4?hi:lo;
+  const[w,l]=bo7(clamp(.5+(z[hi]-z[lo])*.11+.03,.2,.85));
+  const wa=a===hi?w:l,wb=a===hi?l:w;
+  return{a,b,wa,wb,winner:wa===4?a:b,loser:wa===4?b:a,done:true};
 }
 function poBuildLive(){
   const L=S.L,W=L.lastWins,z=L.z,seeds={};
@@ -1205,11 +1426,12 @@ function poBuildLive(){
   const myConf=CONF(S.team),mySeed=seeds[myConf].indexOf(S.team)+1;
   if(mySeed<=0)return null;
   const otherConf=myConf==='East'?'West':'East';
-  // Pre-sim opposite conference so we know the Finals opponent when you get there
+  // Pre-sim opposite conference with exact Best-of-7 scores for the visual bracket
   const os=seeds[otherConf];
-  let or=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
-  or=[poSimNpcSeries(L,or[0],or[1]),poSimNpcSeries(L,or[2],or[3])];
-  const otherChamp=poSimNpcSeries(L,or[0],or[1]);
+  const oR0=[[os[0],os[7]],[os[3],os[4]],[os[1],os[6]],[os[2],os[5]]].map(([a,b])=>poSimNpcSeries(L,a,b));
+  const oR1=[poSimNpcSeries(L,oR0[0].winner,oR0[1].winner),poSimNpcSeries(L,oR0[2].winner,oR0[3].winner)];
+  const oR2=[poSimNpcSeries(L,oR1[0].winner,oR1[1].winner)];
+  const otherChamp=oR2[0].winner;
   const otherChampSeed=os.indexOf(otherChamp)+1;
   // Build my conference's 4 first-round pairs
   const ms=seeds[myConf];
@@ -1217,18 +1439,28 @@ function poBuildLive(){
   const myPairIdx=pairs.findIndex(p=>p.includes(S.team));
   const myPair=pairs[myPairIdx];
   const opp=myPair[0]===S.team?myPair[1]:myPair[0];
-  // Sim the other 3 first-round series in my conference
-  const r0Winners=pairs.map((p,i)=>i===myPairIdx?S.team:poSimNpcSeries(L,p[0],p[1]));
+  // Sim the other 3 first-round series in my conference with scores
+  const mR0=pairs.map((p,i)=>i===myPairIdx?{a:p[0],b:p[1],wa:0,wb:0,winner:null,done:false,mine:true}:poSimNpcSeries(L,p[0],p[1]));
+  const r0Winners=mR0.map((s,i)=>i===myPairIdx?S.team:s.winner);
+  const bracket={[otherConf]:{r0:oR0,r1:oR1,r2:oR2},[myConf]:{r0:mR0,r1:[null,null],r2:[null]},finals:null};
   const P={
-    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,
+    seeds,myConf,mySeed,otherConf,otherChamp,otherChampSeed,bracket,
     round:0,rounds:0,mySlot:myPairIdx,confTeams:r0Winners,
     path:[],beatRival:-1,lostRival:-1,done:false,champTeam:null,
-    totals:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0},
+    totals:{gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0},
     series:null
   };
   poSetupSeries(P,opp,ms.indexOf(opp)+1);
   S.poLive=P;
   return P;
+}
+function poSyncBracket(P){
+  const b=P.bracket,sr=P.series;if(!b||!sr)return;
+  const setScore=(m)=>{if(!m)return;m.wa=m.a===S.team?sr.w:sr.l;m.wb=m.b===S.team?sr.w:sr.l;m.done=sr.done;if(sr.done)m.winner=sr.won?S.team:sr.opp;};
+  if(P.round===0)setScore(b[P.myConf].r0[P.mySlot]);
+  else if(P.round===1)setScore(b[P.myConf].r1[P.mySlot]);
+  else if(P.round===2)setScore(b[P.myConf].r2[0]);
+  else if(P.round===3)setScore(b.finals);
 }
 function poSetupSeries(P,opp,oppSeed){
   const L=S.L,W=L.lastWins,rival=S.rival&&!S.rival.retired?S.rival:null;
@@ -1281,10 +1513,12 @@ function poFinishGame(won,clRec){
   if(clRec)sr.tags.push(clRec.won?(clRec.shot?` · 🎯 your game-winner in Game ${row.g}`:` · 🛡️ your stop won Game ${row.g}`):` · 💔 lost Game ${row.g} on the final play`);
   sr.games.push(row);
   if(!row.injured&&c.mins>0){
-    P.totals.gp++;P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
+    P.totals.gp++;if(won)P.totals.w=(P.totals.w||0)+1;else P.totals.l=(P.totals.l||0)+1;
+    P.totals.pts+=row.pts;P.totals.reb+=row.reb;P.totals.ast+=row.ast;P.totals.stl+=row.stl;P.totals.blk+=row.blk;
   }
   if(sr.w===4||sr.l===4){
     sr.done=true;sr.won=sr.w===4;
+    poSyncBracket(P);
     const rival=S.rival&&!S.rival.retired?S.rival:null;
     P.path.push(`${PO_RN[P.round]}: ${sr.won?'beat':'lost to'} ${sr.vsR&&rival?`${rival.name} and the ${sr.opp}`:`the ${sr.opp}`} ${sr.w}-${sr.l}${sr.tags.join('')}`);
     if(sr.won){
@@ -1295,23 +1529,29 @@ function poFinishGame(won,clRec){
       if(sr.vsR)P.lostRival=P.round;
       P.done=true;
       // Finish simulating the remaining bracket without you to determine the NBA Champion
-      const L=S.L;
+      const L=S.L,mb=P.bracket&&P.bracket[P.myConf];
       let winner=sr.opp;
       if(P.round===0){
         const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
-        const sf=[poSimNpcSeries(L,t[0],t[1]),poSimNpcSeries(L,t[2],t[3])];
-        const cf=poSimNpcSeries(L,sf[0],sf[1]);
-        winner=poSimNpcSeries(L,cf,P.otherChamp);
+        const s0=poSimNpcSeries(L,t[0],t[1]),s1=poSimNpcSeries(L,t[2],t[3]);
+        const cf=poSimNpcSeries(L,s0.winner,s1.winner);
+        const fn=poSimNpcSeries(L,cf.winner,P.otherChamp);
+        if(mb){mb.r1=[s0,s1];mb.r2=[cf];P.bracket.finals=fn;}
+        winner=fn.winner;
       }else if(P.round===1){
         const t=P.confTeams.slice();t[P.mySlot]=sr.opp;
         const cf=poSimNpcSeries(L,t[0],t[1]);
-        winner=poSimNpcSeries(L,cf,P.otherChamp);
+        const fn=poSimNpcSeries(L,cf.winner,P.otherChamp);
+        if(mb){mb.r2=[cf];P.bracket.finals=fn;}
+        winner=fn.winner;
       }else if(P.round===2){
-        winner=poSimNpcSeries(L,sr.opp,P.otherChamp);
+        const fn=poSimNpcSeries(L,sr.opp,P.otherChamp);
+        if(P.bracket)P.bracket.finals=fn;
+        winner=fn.winner;
       }
       P.champTeam=winner;
     }
-  }
+  }else{poSyncBracket(P);}
   return true;
 }
 function poPlayOne(skipClutch){
@@ -1326,19 +1566,24 @@ function poPlayOne(skipClutch){
 }
 function poAdvanceRound(){
   const P=S.poLive;if(!P||P.done||!P.series||!P.series.done||!P.series.won)return false;
-  const L=S.L,ms=P.seeds[P.myConf];
+  const L=S.L,ms=P.seeds[P.myConf],mb=P.bracket&&P.bracket[P.myConf];
   P.round++;
   if(P.round===1){
     // Semifinals: pair [0,1] and [2,3]
-    const otherHalf=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
+    const otherS=P.mySlot<2?poSimNpcSeries(L,P.confTeams[2],P.confTeams[3]):poSimNpcSeries(L,P.confTeams[0],P.confTeams[1]);
     const opp=P.mySlot===0?P.confTeams[1]:P.mySlot===1?P.confTeams[0]:P.mySlot===2?P.confTeams[3]:P.confTeams[2];
-    P.mySlot=P.mySlot<2?0:1;
-    P.confTeams=P.mySlot===0?[S.team,otherHalf]:[otherHalf,S.team];
+    const myS={a:S.team,b:opp,wa:0,wb:0,winner:null,done:false,mine:true};
+    const oldSlot=P.mySlot;
+    P.mySlot=oldSlot<2?0:1;
+    P.confTeams=P.mySlot===0?[S.team,otherS.winner]:[otherS.winner,S.team];
+    if(mb)mb.r1=P.mySlot===0?[myS,otherS]:[otherS,myS];
     poSetupSeries(P,opp,ms.indexOf(opp)+1);
   }else if(P.round===2){
     const opp=P.mySlot===0?P.confTeams[1]:P.confTeams[0];
+    if(mb)mb.r2=[{a:S.team,b:opp,wa:0,wb:0,winner:null,done:false,mine:true}];
     poSetupSeries(P,opp,ms.indexOf(opp)+1);
   }else if(P.round===3){
+    if(P.bracket)P.bracket.finals={a:S.team,b:P.otherChamp,wa:0,wb:0,winner:null,done:false,mine:true};
     poSetupSeries(P,P.otherChamp,P.otherChampSeed);
   }
   return true;
@@ -1383,17 +1628,28 @@ function seasonPlayoffs(fast){
   }
   const rival=S.rival&&!S.rival.retired?S.rival:null,sameTeam=rival&&rival.team===S.team,notes=c.notes.slice();
   let rounds=-1,beatRival=-1,lostRival=-1,ci=0;const path=[];
+  const fastPo={gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0},fastInj=/🚑/.test(c.inj||'');
   const mySeries={team:S.team,play:(oppT,rd,home)=>{if(rounds<0)rounds=0;const vsR=rival&&!sameTeam&&oppT===rival.team;
     const q=poWinChance(oppT,home);
     let w=0,l=0;const tags=[];
-    while(w<4&&l<4){if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!/🚑/.test(c.inj||'')&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
-        if(pre.won)w++;else l++;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l}`:` · 🛡️ your stop won Game ${w+l}`):` · 💔 lost Game ${w+l} on the final play`);}
-      else if(R()<q)w++;else l++;}
+    while(w<4&&l<4){let gw;if(((w===3&&l===3)||(rd===3&&w+l===5))&&(c.mins>=26||c.ppg>=14)&&!fastInj&&(rd===3||R()<.55)){const k=ci++,pre=c.clutch[k];if(!pre)throw{pause:1,ctx:{k,rd,opp:oppT,w,l,q,vsR}};
+        gw=pre.won;tags.push(pre.won?(pre.shot?` · 🎯 your game-winner in Game ${w+l+1}`:` · 🛡️ your stop won Game ${w+l+1}`):` · 💔 lost Game ${w+l+1} on the final play`);}
+      else gw=R()<q;
+      if(gw)w++;else l++;
+      if(!fastInj&&c.mins>0){
+        fastPo.gp++;if(gw)fastPo.w++;else fastPo.l++;
+        const boost=(gw?.06:-.04)+(rd===3?.05:0)+((S.traits.clutch||3)-3)*.02;
+        fastPo.pts+=Math.max(0,Math.round(c.ppg*(1+boost+gauss()*.18)));
+        fastPo.reb+=Math.max(0,Math.round(c.rpg*(1+gauss()*.22)));
+        fastPo.ast+=Math.max(0,Math.round(c.apg*(1+gauss()*.24)));
+        fastPo.stl+=Math.max(0,Math.round(c.spg*(1+gauss()*.4)));
+        fastPo.blk+=Math.max(0,Math.round(c.bpg*(1+gauss()*.4)));
+      }}
     path.push(`${PO_RN[rd]}: ${w===4?'beat':'lost to'} ${vsR?`${rival.name} and the ${oppT}`:`the ${oppT}`} ${w}-${l}${tags.join('')}`);
     if(w<4){if(vsR){lostRival=rd;notes.push(`😤 ${rival.name} ends your season`);}return false;}if(vsR)beatRival=rd;rounds=rd+1;return true;}};
   if(c.rs0!=null&&R.set)R.set(c.rs0);
   let br;try{br=lgBracket(L,mySeries);}catch(e){if(!e||!e.pause)throw e;S.pend=clutchPend(e.ctx);return;}
-  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,null);
+  finalizeSeason(br,rounds,path,beatRival,lostRival,notes,fastPo.gp?fastPo:null);
 }
 
 function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
@@ -1501,8 +1757,8 @@ function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}
   if((sea>=2&&oo<55)||(sea>=2&&oo<61&&R()<(a>=38?.65:.3))||(a>=42&&oo<66&&R()<.5)||a>=48){S.retired=oo<61&&a<31?'Out of the league':'Retires';S.endWhy=oo<61?`No team offered a contract at ${Math.round(dsp(oo))} OVR. The phone stops ringing.`:`At ${a}, Father Time finally catches up. Time to hang them up.`;S.pend=null;finish();return;}
   if(S.comeback&&S.comeback.yr===n+1)S.queue.push(rehabPend());
-  if((a>=33&&oo<66&&R()<.5)||(a>=36&&R()<.3))S.queue.push({ret:1});
-  else if(a>=34&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}
+  if((a>=33&&oo<66&&R()<.5)||(a>=(t.ageless>=4?39:36)&&R()<.3))S.queue.push({ret:1});
+  else if(a>=(t.ageless>=4?38:34)&&!S.farewell&&!S.fwAsked&&R()<.5){S.fwAsked=1;S.queue.push(farewellPend());}
   if(S.faAt==null)S.faAt=S.pick<=30?4:S.pick<=60?2:1;if(sea===S.faAt){const nx=sea+(a>=33?1:a>=30?2:a>=27?3:ri(3,5));S.faLen=nx-sea;S.queue.push({fa:1});S.faAt=nx;}if(S.evoPend)S.queue.push({evo:1});if(oo>=64&&a>=23&&S.nba[sea-1].wins<41&&sea!==S.faAt&&(S.faAt||0)>sea&&!S.farewell&&sea-(S.talkAt??-9)>=3&&!S.queue.some(q=>q.fa)&&R()<.45){S.queue.push({talk:1});S.talkAt=sea;}S.queue.push({sum:1});
   if(R()<.35)S.queue.push({lazy:1});
   makeGoals();
@@ -1511,8 +1767,8 @@ function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
 function nextQ(){while(S.queue&&S.queue.length){const x=S.queue.shift(),p=x.lazy?eventPend():x.talk?talkPend():x.trade?tradePend():x.evo?evoPend():x.fa?(()=>{const f=faPend();S.lastFa=S.nba.length;return f;})():x.ret?retirePend():x.sum?summerNBA():x;if(p)return p;}return null;}
 
 function choose(i){const p=S.pend;if(!p)return;const nx0={...(S.next||{})},tm0=S.team,tag0=(p.opts[i]&&p.opts[i].desc)||'';S.lastResult=null;const yr=S.nba.length+1,bk0=S.bank,msg=p.opts[i].fn();
-  // NABL offseason: a summer choice that works out pays bonus points, more for riskier calls (safe 1, coin flips about 5)
-  if(p.kind==='summer'&&S.lastResult)S.sumRes=S.lastResult;if(p.kind==='summer'&&S.lastResult&&S.lastResult.ok){const b=Math.max(1,Math.round((/High/.test(tag0)?5:/Medium/.test(tag0)?3:1)*nablAgeF(S.age)));S.bank+=b;{const tot=S.bank-bk0;S.lastResult.text=ptsText(S.lastResult.text).replace(/\s*[·.,]?\s*\+\d+ pts?\b/g,'').replace(/[\s·.,:]+$/,'')+`. +${tot} pt${tot===1?'':'s'}`;}}if(msg&&!S.lastResult)S.lastResult={ok:true,text:msg,n:1};if(msg)(S.log=S.log||[]).push(`Year ${yr}: ${msg}`);
+  // NABL offseason: a summer choice that works out pays bonus points, more for riskier calls (safe 1, low 2, med 3, high 5)
+  if(p.kind==='summer'&&S.lastResult)S.sumRes=S.lastResult;if(p.kind==='summer'&&S.lastResult&&S.lastResult.ok){const b=Math.max(1,Math.round((/High/.test(tag0)?5:/Medium/.test(tag0)?3:/Low/.test(tag0)?2:1)*nablAgeF(S.age)));S.bank+=b;{const tot=S.bank-bk0;S.lastResult.text=ptsText(S.lastResult.text).replace(/\s*[·.,]?\s*\+\d+ pts?\b/g,'').replace(/[\s·.,:]+$/,'')+`. +${tot} pt${tot===1?'':'s'}`;}}if(msg&&!S.lastResult)S.lastResult={ok:true,text:msg,n:1};if(msg)(S.log=S.log||[]).push(`Year ${yr}: ${msg}`);
   if(msg&&S.stage==='nba'&&p.kind==='mid')S.midNote=msg;else if(msg&&S.stage==='nba'&&!['summer','clutch'].includes(p.kind))(S.offLog=S.offLog||[]).push(msg);if(S.stage==='nba'&&S.team!==tm0&&p.kind!=='mid'&&typeof makeGoals==='function'){if(p.kind==='trade')S.tradeAskAt=S.nba.length;makeGoals();if(S.goals)S.goals.moved=tShort(S.team);}
   if(S.goals&&S.rival&&S.rival.team===S.team)S.goals.list=S.goals.list.filter(g=>g.k!=='rvppg');
   if(S.pend===p)S.pend=S.stage==='nba'?nextQ():null;
@@ -1531,7 +1787,7 @@ function tradePend(){const f=faPend(),left=Math.max(1,(S.faAt||0)-S.nba.length);
   f.opts=f.opts.filter(o=>!/^🤝|Ring chase|Team up|Retire now/.test(o.label)).slice(0,3).map(o=>({...o,desc:(o.desc||'').replace('Max money, featured role','Featured role').replace('Bench role, minimum deal','Bench role'),why:o.why?{pro:o.why.pro,con:o.why.con.map(x=>x.replace('Contenders are picky about who they sign','Contenders give up less to get you'))}:o.why,label:o.label.replace(/^🏀/,'📞'),fn:()=>(o.fn()||'').replace('You signed with','You were traded to')}));
   f.opts.push({label:'🙅 Stay where you are',desc:'Pull back the request. The locker room is awkward for a while.',fn:()=>{addNext({team:-2});return 'You pulled back your trade request';}});return f;}
 function faPend(){const last=S.nba[S.nba.length-1],rv=S.rival&&!S.rival.retired&&S.rival.team!==S.team?S.rival:null,o=ovr(),want=eraWants();
-  const base=o+(last.ppg-14)*.3+clamp(eraValue()*1.5,-4,4)-(S.injuryProne?3:0)-Math.max(0,S.age-30)*1.5;
+  const da=declStart(S.traits),base=o+(last.ppg-14)*.3+clamp(eraValue()*1.5,-4,4)-(S.injuryProne?3:0)-Math.max(0,S.age-da)*1.5;
   const offer=(team,str,stay)=>{const lw=stay?last.wins:null;const need=R()<.45?want:pick(ATTRS)[0],fz=(gStr(need)-o)/8,fit=fz>=.6?'Great':fz>=-.4?'Good':'Poor';
     const ag=S.perks&&S.perks.agent?3:0,sc=base+ag+fz*2+gauss()*2.5-(str>=62?4:0)+(stay?3:0),lvl=sc>=76?'High':sc>=66?'Medium':'Low';
     const kind=lw!=null?(lw>=54?'Contender':lw>=40?(last.path&&last.path.length?'Playoff team':'Bubble team'):'Rebuilding'):str>=62?'Contender':str>=50?'Playoff team':'Rebuilding';
@@ -1546,7 +1802,7 @@ function faPend(){const last=S.nba[S.nba.length-1],rv=S.rival&&!S.rival.retired&
     if(last.ppg>=20)pro.push(`You scored ${f1(last.ppg)} a game last year`);else if(last.ppg<8)con.push(`Only ${f1(last.ppg)} points a game last year`);
     if(ev>=.4&&gStr(want)>=o+2&&eff(want)>=o-3)pro.push(`This era pays for ${catName(want)}, and that is your game`);else if(ev<=-.4&&gStr(want)<=o-4)con.push(`Teams right now want ${catName(want)}, not your strength`);
     if(fit==='Great'&&eff(need)>=o-4)pro.push(`You fill their biggest need: ${catName(need)}`);else if(fit==='Great')pro.push(`They need ${catName(need)}, and your best ${catName(need).toLowerCase()} skills help`);else if(fit==='Poor'&&eff(need)<o-6)con.push(`They need ${catName(need)}, and yours trails the rest of your game`);
-    if(S.age<=26)pro.push(`At ${S.age}, your prime is ahead of you`);else if(S.age>=31)con.push(`At ${S.age}, they worry about decline`);
+    if(S.age<=26)pro.push(`At ${S.age}, your prime is ahead of you`);else if(S.age>=31&&S.age<da&&(S.traits.ageless||0)>=4)pro.push('Ageless: teams know Father Time hasn’t caught you yet');else if(S.age>=31)con.push(`At ${S.age}, they worry about decline`);
     if(S.injuryProne)con.push('Your injury history worries them');
     if(stay)pro.push(lvl==='Low'?'Familiar: you know the system and the city':'Loyalty: they know you and want to keep you');
     if(str>=62&&!stay)con.push('Contenders are picky about who they sign');
@@ -1607,8 +1863,16 @@ function eventPend(){const last=S.nba[S.nba.length-1],o=ovr(),a=S.age,rv=S.rival
   if(a>=25&&a<=32)E.push({title:'🥋 Train With a Legend',text:'A retired legend offers to work with you this offseason.',opts:[
     {label:'🍑 Learn the post game',desc:'+4 Post Moves, +1 IQ.',fn:()=>{up('post',4);up('iq',1);return 'You learned the post game from a legend';}},
     {label:'🧘 Learn how he lasted 18 seasons',desc:'His recovery habits: you age a little slower.',fn:()=>{addNext({declAdj:-.3});return 'You learned how a legend took care of his body';}}]});
+  if(!S.gf&&o>=70)E.push({title:'💘 Courtside Spark',text:'A pop star sitting courtside loved your game and invites you to dinner after the buzzer.',opts:[
+    {label:'🌹 Shoot your shot',desc:'Start dating! +4 Consistency and +6 Hype from the power-couple buzz.',fn:()=>{S.gf=1;up('cons',4);S.hype+=6;return 'You started dating a courtside celebrity — confidence through the roof';}},
+    {label:'🏀 Married to the game',desc:'All hoops, zero distractions. +3 Basketball IQ.',fn:()=>{up('iq',3);return 'You turned down dinner to watch game film instead';}}]});
+  if(S.gf)E.push({title:'💔 Doghouse Drama',text:'You missed your girlfriend’s big red-carpet night because of a team Vegas trip — and paparazzi caught you eating nachos at 3 AM.',opts:[
+    {label:'💐 Own up and apologize big',desc:'Try to save the relationship (+3 Consistency if she forgives you, or a brutal breakup if not).',fn:()=>{if(R()<.62){up('cons',3);return 'She forgave you — relationship saved and you’re locked back in';}S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=4;return 'Too little, too late — she dumped you publicly and your head is spinning';}},
+    {label:'🎙️ Laugh it off on a podcast',desc:'Guaranteed breakup (-4 Consistency, -6 Hype), though you play angry next year.',fn:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-4);S.hype-=6;addNext({usage:1});return 'Instant breakup after the podcast clip — memes all season';}}]});
+  S.recent=S.recent||new Set(RECENT());
   const L=E.filter(e=>!(S.seenT||[]).includes(e.title));if(!L.length)return null;
-  const e=pick(L);(S.seenT=S.seenT||[]).push(e.title);return{kind:'event',...e};}
+  const Lf=L.filter(e=>!S.recent.has(e.title));
+  const e=pick(Lf.length?Lf:L);(S.seenT=S.seenT||[]).push(e.title);return{kind:'event',...e};}
 function retirePend(){const c=career(),sc=goatScore(c),[t]=tierOf(sc,c);
   return{kind:'retire',title:'🕰️ Is It Time?',live:1,text:`Age ${S.age}, OVR ${OV()}. Your body is telling you it might be time. Legacy right now: ${t} (GOAT Score ${sc}).${mileNote()}`,opts:[
     {label:'👋 Retire',desc:'Walk away on your own terms.',fn:()=>{S.retired='Retires';S.queue=[];finish();return null;}},
@@ -1617,9 +1881,11 @@ function retirePend(){const c=career(),sc=goatScore(c),[t]=tierOf(sc,c);
 function benchList(c){const g=x=>c.cnt[x]||0,tdS=S.nba.some(s=>s.ppg>=10&&s.rpg>=10&&s.apg>=10&&s.gp>=40);
   return[['6 Ring Standard',g('Champion')>=6],['5+ MVPs',g('MVP')>=5],['30,000 Point Club',c.pts>=30000],['40,000 Points',c.pts>=40000],['10× All-NBA 1st Team',g('All-NBA 1st')>=10],['15× All-Star',g('All-Star')>=15],['Season Triple-Double Average',tdS],['Defensive Player of the Year',g('DPOY')>=1]];}
 // ---------- verdict ----------
-function career(){const c={gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,min:0};const cnt={};let peak=0,peakP=0;
-  for(const s of S.nba){c.gp+=s.gp;c.pts+=s.ppg*s.gp;c.reb+=s.rpg*s.gp;c.ast+=s.apg*s.gp;c.stl+=s.spg*s.gp;c.blk+=s.bpg*s.gp;c.min+=s.mins*s.gp;peak=Math.max(peak,s.ovr);peakP=Math.max(peakP,s.ppg);for(const a of s.aw)cnt[a]=(cnt[a]||0)+1;}
-  return{...c,cnt,peak,peakP,seasons:S.nba.length};}
+function career(){const c={gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,min:0},po={gp:0,w:0,l:0,pts:0,reb:0,ast:0,stl:0,blk:0,apps:0};const cnt={};let peak=0,peakP=0;
+  for(const s of S.nba){c.gp+=s.gp;c.pts+=s.ppg*s.gp;c.reb+=s.rpg*s.gp;c.ast+=s.apg*s.gp;c.stl+=s.spg*s.gp;c.blk+=s.bpg*s.gp;c.min+=s.mins*s.gp;peak=Math.max(peak,s.ovr);peakP=Math.max(peakP,s.ppg);for(const a of s.aw)cnt[a]=(cnt[a]||0)+1;
+    if(s.path&&s.path.length)po.apps++;
+    if(s.poStats&&s.poStats.gp){const p=s.poStats;po.gp+=p.gp;po.w+=p.w||0;po.l+=p.l||0;po.pts+=p.pts||0;po.reb+=p.reb||0;po.ast+=p.ast||0;po.stl+=p.stl||0;po.blk+=p.blk||0;}}
+  return{...c,po,cnt,peak,peakP,seasons:S.nba.length};}
 function goatScore(c){const k=c.cnt,g=x=>k[x]||0;
   return Math.round(g('Champion')*12+g('MVP')*18+g('Finals MVP')*8+g('All-NBA 1st')*7+g('All-NBA 2nd')*4+g('All-NBA 3rd')*2+g('All-Star')*3+g('DPOY')*5+g('ROY')*2+g('Scoring Title')*3+g('6MOY')+g('MIP')+g('Comeback Player')+c.pts/1000*2+Math.max(0,c.peak-80)*2+(S.gw||0)*2+(S.fgw||0)*3+(S.lastDance?8:0));}
 // how strong a group really is for you: your two best skills in it, as shown on screen
@@ -2390,7 +2656,21 @@ function flavor(s){const o=[],opp=()=>pick(TEAMS.filter(x=>x!==S.team));
   if(es('vert')>=72&&s.ppg>=10)o.push('🛫 Your poster dunk is the play of the year');if(s.rpg>=10.5)o.push(`🧱 ${ri(22,28)}-rebound night`);
   if(s.ppg>=18&&s.apg>=6&&s.rpg>=6)o.push('🔺 You rattle off five straight triple-doubles');if(s.path.some(x=>!/ 4-0/.test(x)))o.push(`🧊 You shoot 1-for-${ri(14,19)} in a playoff loss. Ouch.`);
   o.push('🎤 Your postgame interview goes viral','😂 You air-ball a free throw on national TV','🟥 You get ejected after a heated exchange with a ref','🏟️ You get a standing ovation in your hometown');if(s.ppg>=15)o.push('🎂 You hit a game-winner on your birthday','🧃 You play through the flu and score 30');if(s.ppg>=22)o.push('🐐 A fan holds up a sign comparing you to legends','📸 Courtside celebrities chant your name');o.push('🧒 You visit a children’s hospital and the clip goes viral','🤝 You hold a free youth camp back home','🏠 You buy your mom a house','🧊 You miss a wide-open dunk on a fast break','🤦 You throw a lob into the third row of a blowout','🟨 You get fined $25,000 for criticizing the refs','🛌 You play through back spasms all week','🗞️ A trade rumor sweeps the league. Awkward week in the locker room','🎯 You bank in a half-court buzzer-beater','📚 You start a reading program for kids in your city','🐶 You adopt a dog that becomes the team’s unofficial mascot','🚗 You get stuck in traffic and arrive late. The coach makes you sit the first quarter','📸 You get caught yawning on the bench during a timeout. Memes everywhere','🍕 Food poisoning on a road trip costs you a game','🔇 A cold shooting slump drags on for two weeks','😤 You get into a shouting match with a teammate at practice');if(s.ppg>=14)o.push('🎨 A giant mural of you goes up downtown','🎵 A rapper name-drops you in a hit song','🧃 You get your own sports drink flavor');if(s.ppg>=18)o.push('🏅 You are named Player of the Week','📈 You set a franchise record for points in a quarter');if(s.ppg<14)o.push('📉 You go scoreless in a nationally televised game');if(s.path.length&&es('three')>=55)o.push('🥶 You go 0-for-9 from three in a playoff game');if(s.ppg<8)o.push('🪑 You become a bench-celebration legend','🧹 You play garbage time and hit a meaningless three. The bench goes wild');
-  S.recent=S.recent||new Set(RECENT());const fresh=o.filter(x=>!(S.seenF||[]).includes(x.replace(/\d+/g,'#'))&&!S.recent.has(x.replace(/\d+/g,'#')));const f=pick(fresh.length?fresh:o);(S.seenF=S.seenF||[]).push(f.replace(/\d+/g,'#'));return f;}
+  // 10 new NABL good stories
+  if(s.ppg>=14)o.push(`🔥 You drop 30 in the second half to erase a 24-point deficit against the ${opp()}`,`🧊 You drill a step-back three over two defenders at the horn to stun the ${opp()}`,`⚡ You go 10-for-10 in a flawless first half against the ${opp()}`,`🏟️ Visiting fans give you a reluctant standing ovation after a clinic against the ${opp()}`,`🏆 You win Player of the Month after carrying your squad to a 12-game win streak`);
+  o.push(`🛡️ You swipe 6 steals and lock down the ${opp()}’s star guard in the fourth quarter`,'👟 Your new signature colorway sells out worldwide in 90 seconds','🎬 A documentary crew follows your road trip and fans fall in love with your work ethic','🤝 You pay off the medical debt for 100 local families in your city','🧠 Your postgame X’s-and-O’s breakdown goes viral — coaches call you a basketball genius');
+  // funny girlfriend / dating stories
+  if(S.gf)o.push('❤️ Your girlfriend shows up courtside in your custom jersey and you drop 42 without breaking a sweat','💘 You and your girlfriend go viral for the cutest courtside tunnel walk of the season');
+  else o.push('😬 You shoot your shot with a celebrity sitting courtside and get left on read on the jumbotron');
+  // 10 new NABL bad stories
+  o.push(`🧊 You miss five straight free throws late in a one-point loss to the ${opp()}`,`🤦 You dribble off your own foot on the final possession against the ${opp()}`,'🟨 You pick up a technical foul for hanging on the rim during a blowout loss',`📱 A heated postgame quote after losing to the ${opp()} dominates sports radio all week`,`🥶 You commit 9 turnovers in a sloppy national TV loss to the ${opp()}`,'😴 You sleep through morning shootaround on a road trip and get fined by the team',`😬 You get crossed up by the ${opp()}’s guard in a clip that hits 20 million views`,`🪑 You foul out in 19 minutes during a marquee matchup against the ${opp()}`,'💸 You get fined $35,000 for tossing the game ball into the stands after a bad call','📉 A brutal 4-for-26 shooting week has the home crowd booing');
+  S.recent=S.recent||new Set(RECENT());
+  const norm=x=>x.replace(/\d+/g,'#').replace(/the [A-Z][A-Za-z0-9 .'-]+/g,'the TEAM');
+  const seen=new Set(S.seenF||[]);
+  const freshBoth=o.filter(x=>!seen.has(norm(x))&&!S.recent.has(norm(x)));
+  const freshRun=o.filter(x=>!seen.has(norm(x)));
+  const pool=freshBoth.length?freshBoth:freshRun.length?freshRun:o;
+  const f=pick(pool);(S.seenF=S.seenF||[]).push(norm(f));return f;}
 
 // ---------- summers: one decision every offseason, gambles can pay off or backfire ----------
 const up=(k,n)=>{if(n>0)S.bank+=n;else S.attrs[k]=clamp(S.attrs[k]+n,MIN_A,99);};
@@ -2417,73 +2697,73 @@ function summerSet(title,text,HIGH,MED,SAFE,kind){const modern=['10s','20s','30s
   ,H=fresh(HIGH.filter(fits)),M=fresh(MED.filter(fits));const hi=pick(H.length?H:HIGH),md=pick(M.length?M:MED),sf=pick3(fresh(SAFE).length>=2?fresh(SAFE):SAFE,2);const o={title,text,opts:[...sf,md,hi]};S.sumSeen=o.opts.map(x=>x.label);if(kind)o.kind=kind;return o;}
 const two=n=>{const a=relevant();let b=relevant(),g=0;while(b===a&&g++<10)b=relevant();up(a,n);up(b,n);return[a,b];};
 function summerHS(){const yr=YR[S.hs.length],P='☀️ ';return summerSet(`☀️ Summer before ${yr} Year`,'How do you spend the summer?',[
-  gamble('🏚️ Train with a controversial street trainer','Unorthodox methods. Could unlock you or ruin your mechanics',.48,()=>{const[a,b]=two(5);return P+`The street trainer unlocked something. +5 ${sname(a)}, +5 ${sname(b)}`;},()=>{up('three',-4);up('cons',-3);return P+'The trainer wrecked your mechanics. -4 Three-Point, -3 Consistency';}),
-  gamble('🏙️ Enter a big-money streetball tournament','Legends are made on the blacktop',.48,()=>{S.hype+=12;up('handle',3);return P+'You ran the streetball tournament. Everyone knows your name. +3 Ball Handle';},()=>{up('speed',-3);up('vert',-3);S.hype-=3;return P+'You got hurt on the concrete. -3 Speed, -3 Vertical';}),
-  gamble('🌍 Move overseas to a pro academy','Train like a pro as a teenager',.5,()=>{const[a,b]=two(4);up('iq',2);S.hype+=3;return P+`The pro academy made you a different player. +4 ${sname(a)}, +4 ${sname(b)}, +2 IQ`;},()=>{up('cons',-4);S.hype-=4;return P+'You were homesick and lost overseas. -4 Consistency';}),
-  gamble('🎮 Take the whole summer off','Total reset: come back hungry, or way behind',.48,()=>{up('cons',4);up('stam',3);S.ceiling+=1;return P+'You came back fresh and starving to work. +4 Consistency, +3 Stamina, ceiling up';},()=>{addBank(-2);S.hype-=3;return P+'You showed up to tryouts badly out of shape. -6 pts';}),
-  gamble('💉 Unproven growth & recovery program','Some swear by it. Doctors are skeptical',.45,()=>{S.ceiling+=3;up('str',3);return P+'The program actually worked. +3 Strength and a higher ceiling';},()=>{up('speed',-3);S.ceiling-=1;S.hype-=2;return P+'Side effects slowed you down. -3 Speed, ceiling down';}),
-  ['PG','SG'].includes(S.pos)&&!/slash/i.test(archetype().n)?gamble('🔄 Reinvent your game as a slasher','Bulk up and attack the rim, or lose your touch',.5,()=>{up('layup',5);up('str',5);return P+'The reinvention worked. +5 Layup, +5 Strength';},()=>{up('cons',-3);up('three',-2);return P+'You lost your identity on the court. -3 Consistency, -2 Three-Point';}):gamble('🔄 Reinvent your game as a ball handler','Become a guard-skilled player, or lose your identity',.5,()=>{up('handle',5);up('pass',5);return P+'The reinvention worked. +5 Ball Handle, +5 Passing';},()=>{up('cons',-3);up('post',-2);return P+'You lost your identity on the court. -3 Consistency, -2 Post Moves';})],[
-  gamble('🏀 Grind the AAU circuit','Play in front of every college coach in the country',.67,()=>{S.hype+=6;addBank(2);return P+'You dominated the AAU circuit. Coaches are calling. +12 pts';},()=>{up('speed',-2);S.hype-=2;return P+'You played through sore knees all summer and looked slow. -2 Speed';}),
-  gamble('🏕️ Elite skills camp','Invite-only camp with the top prospects',.72,()=>{const[a,b]=two(3);S.hype+=3;return P+`You stood out at elite camp. +3 ${sname(a)}, +3 ${sname(b)}`;},()=>{S.hype-=3;return P+'You got cut from elite camp on day two';}),
-  gamble(onlineEra()?'📹 Drop a mixtape':'📹 Cut a highlight tape',onlineEra()?'Go viral, or get roasted':'Get noticed, or get laughed at',.62,()=>{S.hype+=9;return P+(onlineEra()?'Your mixtape blew up. 2 million views, and the scouts noticed (hype up).':'Your highlight tape gets passed around every gym in the state. The scouts noticed (hype up).');},()=>{S.hype-=4;return P+(onlineEra()?'The internet roasted your mixtape. Ouch (hype down)':'Your highlight tape gets laughed out of the barbershop. Ouch (hype down)');}),
-  gamble('🏈 Play a second sport','Football or track builds a different kind of athlete',.67,()=>{up('vert',3);up('str',2);up('speed',2);return P+'Track and football made you a better athlete. +3 Vertical, +2 Strength, +2 Speed';},()=>{addBank(-1);return P+'You sprained an ankle playing football. -3 pts';}),
-  gamble('⬆️ Play up an age group','Get tougher against older kids',.67,()=>{up('iq',2);up('str',2);S.hype+=3;return P+'You held your own against older kids. +2 IQ, +2 Strength';},()=>{S.hype-=3;up('cons',-2);return P+'You got pushed around by the older kids. -2 Consistency';}),
-  gamble('🎯 Hire a private shooting coach','Expensive, but proven',.8,()=>{up('three',3);up('ft',2);return P+'The shooting coach cleaned up your form. +3 Three-Point, +2 Free Throw';},()=>{up('cons',-1);return P+'You got too mechanical with your shot. -1 Consistency';}),
-  gamble('🏖️ Basketball camp at the beach','Fun in the sun with a little hoops',.84,()=>{up('stam',2);S.hype+=2;return P+'Great summer at beach camp. +2 Stamina';},()=>{up('stam',-1);return P+'You mostly got sunburned. -1 Stamina';}),
-  gamble('🧑‍🤝‍🧑 Pickup runs with college players','Learn from older, stronger players',.72,()=>{up('str',2);up('iq',2);return P+'You earned respect in college pickup runs. +2 Strength, +2 IQ';},()=>{S.hype-=2;return P+'The college guys bullied you all summer';})],[
-  safe('💼 Summer job to help the family','Builds character',()=>{const w5=S.traits.work>=5;S.traits.work=Math.min(5,S.traits.work+1);up('iq',w5?3:1);return P+(w5?'You worked a summer job. +3 IQ (Work Ethic is already 5/5)':'You worked a summer job. +1 Work Ethic, +1 IQ');}),
-  safe('🏋️ Daily workouts at the local gym','Steady, guaranteed progress',()=>{const a=relevant();up(a,2);return P+`You put in the work at the local gym. +2 ${sname(a)}`;}),
-  safe('🧘 Rest at home','Recharge for the season',()=>{up('stam',2);up('cons',1);return P+'You rested at home. +2 Stamina, +1 Consistency';}),
-  safe('📚 Summer school','Hit the books',()=>{up('iq',2);return P+'You aced summer school. +2 IQ';})]);}
+  gamble('🏚️ Train with a controversial street trainer','Huge skill jump (+14 pts) if it clicks, or ruined mechanics',.48,()=>{const[a,b]=two(7);return P+`The street trainer unlocked something. +7 ${sname(a)}, +7 ${sname(b)}`;},()=>{up('three',-4);up('cons',-3);return P+'The trainer wrecked your mechanics. -4 Three-Point, -3 Consistency';}),
+  gamble('🏙️ Enter a big-money streetball tournament','Massive hype and +12 pts on the blacktop, or an injury',.48,()=>{S.hype+=15;up('handle',7);up('speed',5);return P+'You ran the streetball tournament. Everyone knows your name. +7 Ball Handle, +5 Speed';},()=>{up('speed',-3);up('vert',-3);S.hype-=3;return P+'You got hurt on the concrete. -3 Speed, -3 Vertical';}),
+  gamble('🌍 Move overseas to a pro academy','Train like a pro as a teenager for a huge +15 pt leap',.5,()=>{const[a,b]=two(6);up('iq',3);S.hype+=4;return P+`The pro academy made you a different player. +6 ${sname(a)}, +6 ${sname(b)}, +3 IQ`;},()=>{up('cons',-4);S.hype-=4;return P+'You were homesick and lost overseas. -4 Consistency';}),
+  gamble('🎮 Take the whole summer off','Total reset: +11 pts and higher ceiling, or show up way behind',.48,()=>{up('cons',6);up('stam',5);S.ceiling+=1.5;return P+'You came back fresh and starving to work. +6 Consistency, +5 Stamina, ceiling up';},()=>{addBank(-2);S.hype-=3;return P+'You showed up to tryouts badly out of shape. -6 pts';}),
+  gamble('💉 Unproven growth & recovery program','Huge ceiling boost (+3.5) and +7 pts, or side effects',.45,()=>{S.ceiling+=3.5;up('str',4);up('vert',3);return P+'The program actually worked. +4 Strength, +3 Vertical and a higher ceiling';},()=>{up('speed',-3);S.ceiling-=1;S.hype-=2;return P+'Side effects slowed you down. -3 Speed, ceiling down';}),
+  ['PG','SG'].includes(S.pos)&&!/slash/i.test(archetype().n)?gamble('🔄 Reinvent your game as a slasher','Bulk up and attack the rim for +14 pts, or lose your touch',.5,()=>{up('layup',7);up('str',7);return P+'The reinvention worked. +7 Layup, +7 Strength';},()=>{up('cons',-3);up('three',-2);return P+'You lost your identity on the court. -3 Consistency, -2 Three-Point';}):gamble('🔄 Reinvent your game as a ball handler','Become a guard-skilled player for +14 pts, or lose your identity',.5,()=>{up('handle',7);up('pass',7);return P+'The reinvention worked. +7 Ball Handle, +7 Passing';},()=>{up('cons',-3);up('post',-2);return P+'You lost your identity on the court. -3 Consistency, -2 Post Moves';})],[
+  gamble('🏀 Grind the AAU circuit','Play in front of every college coach (+9 pts and big hype)',.67,()=>{S.hype+=7;up('cons',5);up('iq',4);return P+'You dominated the AAU circuit. Coaches are calling. +5 Consistency, +4 IQ';},()=>{up('speed',-2);S.hype-=2;return P+'You played through sore knees all summer and looked slow. -2 Speed';}),
+  gamble('🏕️ Elite skills camp','Invite-only camp with the top prospects (+8 pts and hype)',.72,()=>{const[a,b]=two(4);S.hype+=4;return P+`You stood out at elite camp. +4 ${sname(a)}, +4 ${sname(b)}`;},()=>{S.hype-=3;return P+'You got cut from elite camp on day two';}),
+  gamble(onlineEra()?'📹 Drop a mixtape':'📹 Cut a highlight tape',onlineEra()?'Go viral (+12 hype, +6 pts), or get roasted':'Get noticed (+12 hype, +6 pts), or get laughed at',.62,()=>{S.hype+=12;up('handle',3);up('three',3);return P+(onlineEra()?'Your mixtape blew up. 2 million views, and the scouts noticed. +3 Ball Handle, +3 Three-Point':'Your highlight tape gets passed around every gym in the state. +3 Ball Handle, +3 Three-Point');},()=>{S.hype-=4;return P+(onlineEra()?'The internet roasted your mixtape. Ouch (hype down)':'Your highlight tape gets laughed out of the barbershop. Ouch (hype down)');}),
+  gamble('🏈 Play a second sport','Football or track builds a better athlete (+8 pts)',.67,()=>{up('vert',3);up('str',3);up('speed',2);return P+'Track and football made you a better athlete. +3 Vertical, +3 Strength, +2 Speed';},()=>{addBank(-1);return P+'You sprained an ankle playing football. -3 pts';}),
+  gamble('⬆️ Play up an age group','Get tougher against older kids (+7 pts and hype)',.67,()=>{up('iq',4);up('str',3);S.hype+=4;return P+'You held your own against older kids. +4 IQ, +3 Strength';},()=>{S.hype-=3;up('cons',-2);return P+'You got pushed around by the older kids. -2 Consistency';}),
+  gamble('🎯 Hire a private shooting coach','Proven shot work (+7 pts)',.8,()=>{up('three',4);up('ft',3);return P+'The shooting coach cleaned up your form. +4 Three-Point, +3 Free Throw';},()=>{up('cons',-1);return P+'You got too mechanical with your shot. -1 Consistency';}),
+  gamble('🏖️ Basketball camp at the beach','Fun in the sun with solid reps (+5 pts and hype)',.84,()=>{up('stam',3);up('handle',2);S.hype+=3;return P+'Great summer at beach camp. +3 Stamina, +2 Ball Handle';},()=>{up('stam',-1);return P+'You mostly got sunburned. -1 Stamina';}),
+  gamble('🧑‍🤝‍🧑 Pickup runs with college players','Learn from older, stronger players (+6 pts)',.72,()=>{up('str',3);up('iq',3);return P+'You earned respect in college pickup runs. +3 Strength, +3 IQ';},()=>{S.hype-=2;return P+'The college guys bullied you all summer';})],[
+  safe('💼 Summer job to help the family','Guaranteed +1 Work Ethic and +2 pts',()=>{const w5=S.traits.work>=5;S.traits.work=Math.min(5,S.traits.work+1);up('iq',w5?4:2);return P+(w5?'You worked a summer job. +4 IQ (Work Ethic is already 5/5)':'You worked a summer job. +1 Work Ethic, +2 IQ');}),
+  safe('🏋️ Daily workouts at the local gym','Steady, guaranteed +3 pts',()=>{const a=relevant();up(a,3);return P+`You put in the work at the local gym. +3 ${sname(a)}`;}),
+  safe('🧘 Rest at home','Recharge for the season (+3 pts)',()=>{up('stam',2);up('cons',1);return P+'You rested at home. +2 Stamina, +1 Consistency';}),
+  safe('📚 Summer school','Hit the books (+3 pts)',()=>{up('iq',3);return P+'You aced summer school. +3 IQ';})]);}
 function summerCol(){const P='☀️ ';return summerSet(`☀️ Summer before ${YR[S.col.length]} Season`,'You’re back at school for another year. How do you spend the summer?',[
-  gamble('🌍 Play a summer in a pro league overseas','Real pro minutes against grown men',.5,()=>{const[a,b]=two(4);up('iq',2);up('str',2);return P+`You held your own against pros overseas. +4 ${sname(a)}, +4 ${sname(b)}, +2 IQ, +2 Strength`;},()=>{up('speed',-4);up('vert',-4);S.ceiling-=1;return P+'You hurt your knee overseas. -4 Speed, -4 Vertical, ceiling down';}),
-  gamble('🎯 Completely rebuild your jump shot','Huge upside if the new form clicks',.5,()=>{up('three',8);up('mid',4);up('ft',2);return P+'The new jumper is pure. +8 Three-Point, +4 Mid-Range, +2 Free Throw';},()=>{up('three',-4);up('cons',-2);return P+'The new form never clicked. -4 Three-Point, -2 Consistency';}),
-  gamble('🏚️ Train with a controversial guru','Unorthodox methods. Genius or disaster',.48,()=>{const[a,b]=two(6);return P+`The guru was a genius. +6 ${sname(a)}, +6 ${sname(b)}`;},()=>{const a=relevant();up(a,-3);up('cons',-4);return P+`The guru messed you up. -3 ${sname(a)}, -4 Consistency`;}),
-  gamble('🔄 Reinvent your game','Expand your game, or lose what made you good',.5,()=>{up('handle',5);up('pass',4);up('perD',3);return P+'The new role fits. +5 Ball Handle, +4 Passing, +3 Perimeter D';},()=>{up('post',-3);up('intD',-3);up('cons',-2);return P+'The experiment flopped. -3 Post, -3 Interior D, -2 Consistency';}),
-  gamble('💰 Sign every NIL deal you can','Get rich now, or lose focus',.48,()=>{S.hype+=12;addBank(2);return P+'You became the face of college hoops. Massive hype, +12 pts';},()=>{up('cons',-3);S.traits.work=Math.max(1,S.traits.work-1);S.hype-=2;return P+'All business, no basketball. -3 Consistency, -1 Work Ethic';}),
-  gamble('🧪 Experimental recovery & sleep tech','Cutting-edge, unproven',.5,()=>{S.ceiling+=2.5;up('stam',3);return P+'Your body has never felt better. +3 Stamina, ceiling up';},()=>{up('stam',-3);up('cons',-2);return P+'The tech wrecked your sleep. -3 Stamina, -2 Consistency';})],[
-  gamble('🎥 Work out with NBA pros','Learn from the best, or get exposed',.67,()=>{addBank(2);up('iq',2);S.hype+=3;return P+'You held your own against NBA pros. +12 pts, +2 IQ';},()=>{up('cons',-2);S.hype-=2;return P+'NBA pros cooked you all summer. -2 Consistency';}),
-  gamble('🌎 U20 national team','International experience and exposure',.76,()=>{S.hype+=6;addBank(1);return P+'You won a medal with the U20 national team. +6 pts';},()=>{up('speed',-2);up('vert',-2);return P+'You tweaked your knee overseas. -2 Speed, -2 Vertical';}),
-  gamble('🏋️ Aggressive bulk-up program','Add 15 pounds of muscle',.62,()=>{up('str',5);up('post',3);up('intD',2);return P+'You bulked up the right way. +5 Strength, +3 Post, +2 Interior D';},()=>{up('speed',-3);up('vert',-3);return P+'You got heavy and lost your bounce. -3 Speed, -3 Vertical';}),
-  gamble('💼 NIL tour','Cash in on the hype',.67,()=>{S.hype+=6;addBank(1);return P+'The NIL tour was a hit. +6 pts';},()=>{up('cons',-2);S.hype-=1;return P+'Too many appearances, not enough practice. -2 Consistency';}),
-  gamble('🏀 Pro-Am league','Summer ball against pros and streetballers',.8,()=>{S.hype+=3;up('handle',2);return P+'You lit up the Pro-Am. +2 Ball Handle';},()=>{up('speed',-2);return P+'You rolled an ankle at the Pro-Am. -2 Speed';}),
-  gamble('🧑‍🏫 Specialist camp','Elite coaching for the role you play',.76,()=>{const[a,b]=two(3);return P+`The specialist camp paid off. +3 ${sname(a)}, +3 ${sname(b)}`;},()=>{up('cons',-1);return P+'The camp just did not click. -1 Consistency';}),
-  gamble('📹 Film study with the coaching staff','Learn the game at a deeper level',.88,()=>{up('iq',3);return P+'Hours of film paid off. +3 IQ';},()=>{up('cons',-1);return P+'You burned out on film. -1 Consistency';}),
-  gamble('⚡ Speed & agility program','Get quicker, with a small injury risk',.72,()=>{up('speed',3);up('vert',2);return P+'You are faster than ever. +3 Speed, +2 Vertical';},()=>{up('speed',-2);return P+'You tweaked a hamstring. -2 Speed';})],[
-  safe('📚 Stay on campus and train','Classes and team workouts',()=>{up('iq',2);const a=relevant();up(a,1);return P+`You stayed on campus to train. +2 IQ, +1 ${sname(a)}`;}),
-  safe('🧘 Rest and recover','Fresh legs for the season',()=>{up('stam',2);up('cons',1);return P+'You rested up. +2 Stamina, +1 Consistency';}),
-  safe('🏋 Post camp with a retired center','Old-school footwork and touch around the rim',()=>{up('hook',3);up('fade',2);up('post',1);return P+'The old center taught you his secrets. +3 Hook Shot, +2 Post Fade, +1 Post Moves';}),
-  safe('🧱 Defensive footwork lab','Slide drills, closeouts and off-ball reads',()=>{up('lat',3);up('offb',2);return P+'You slide better and move smarter. +3 Lateral Quickness, +2 Off-Ball Movement';}),
-  safe('🏋️ Team summer workouts','Build chemistry and strength',()=>{const a=relevant();up(a,2);return P+`Team workouts paid off. +2 ${sname(a)}`;}),
-  safe('🎯 Shooting reps in an empty gym','500 shots a day',()=>{up('ft',2);up('mid',1);return P+'You got up thousands of shots. +2 Free Throw, +1 Mid-Range';})]);}
+  gamble('🌍 Play a summer in a pro league overseas','Real pro minutes against grown men for +16 pts',.5,()=>{const[a,b]=two(5);up('iq',3);up('str',3);return P+`You held your own against pros overseas. +5 ${sname(a)}, +5 ${sname(b)}, +3 IQ, +3 Strength`;},()=>{up('speed',-4);up('vert',-4);S.ceiling-=1;return P+'You hurt your knee overseas. -4 Speed, -4 Vertical, ceiling down';}),
+  gamble('🎯 Completely rebuild your jump shot','Huge +16 pt shooting leap if the new form clicks',.5,()=>{up('three',9);up('mid',5);up('ft',2);return P+'The new jumper is pure. +9 Three-Point, +5 Mid-Range, +2 Free Throw';},()=>{up('three',-4);up('cons',-2);return P+'The new form never clicked. -4 Three-Point, -2 Consistency';}),
+  gamble('🏚️ Train with a controversial guru','Unorthodox methods: +16 pts or disaster',.48,()=>{const[a,b]=two(8);return P+`The guru was a genius. +8 ${sname(a)}, +8 ${sname(b)}`;},()=>{const a=relevant();up(a,-3);up('cons',-4);return P+`The guru messed you up. -3 ${sname(a)}, -4 Consistency`;}),
+  gamble('🔄 Reinvent your game','Big +15 pt skill expansion, or lose what made you good',.5,()=>{up('handle',6);up('pass',5);up('perD',4);return P+'The new role fits. +6 Ball Handle, +5 Passing, +4 Perimeter D';},()=>{up('post',-3);up('intD',-3);up('cons',-2);return P+'The experiment flopped. -3 Post, -3 Interior D, -2 Consistency';}),
+  gamble('💰 Sign every NIL deal you can','Massive hype and +14 pts, or lose focus',.48,()=>{S.hype+=14;up('cons',7);up('iq',7);return P+'You became the face of college hoops. Massive hype, +7 Consistency, +7 IQ';},()=>{up('cons',-3);S.traits.work=Math.max(1,S.traits.work-1);S.hype-=2;return P+'All business, no basketball. -3 Consistency, -1 Work Ethic';}),
+  gamble('🧪 Experimental recovery & sleep tech','Big ceiling boost (+3) and +8 pts, or wreck your sleep',.5,()=>{S.ceiling+=3;up('stam',5);up('cons',3);return P+'Your body has never felt better. +5 Stamina, +3 Consistency, ceiling up';},()=>{up('stam',-3);up('cons',-2);return P+'The tech wrecked your sleep. -3 Stamina, -2 Consistency';})],[
+  gamble('🎥 Work out with NBA pros','Learn from the best (+11 pts and hype), or get exposed',.67,()=>{up('iq',5);up('cons',6);S.hype+=4;return P+'You held your own against NBA pros. +5 IQ, +6 Consistency';},()=>{up('cons',-2);S.hype-=2;return P+'NBA pros cooked you all summer. -2 Consistency';}),
+  gamble('🌎 U20 national team','International experience and exposure (+9 pts and hype)',.76,()=>{S.hype+=7;up('iq',5);up('cons',4);return P+'You won a medal with the U20 national team. +5 IQ, +4 Consistency';},()=>{up('speed',-2);up('vert',-2);return P+'You tweaked your knee overseas. -2 Speed, -2 Vertical';}),
+  gamble('🏋️ Aggressive bulk-up program','Add 15 pounds of muscle (+10 pts)',.62,()=>{up('str',5);up('post',3);up('intD',2);return P+'You bulked up the right way. +5 Strength, +3 Post, +2 Interior D';},()=>{up('speed',-3);up('vert',-3);return P+'You got heavy and lost your bounce. -3 Speed, -3 Vertical';}),
+  gamble('💼 NIL tour','Cash in on the hype (+9 pts and hype)',.67,()=>{S.hype+=8;up('cons',5);up('handle',4);return P+'The NIL tour was a hit. +5 Consistency, +4 Ball Handle';},()=>{up('cons',-2);S.hype-=1;return P+'Too many appearances, not enough practice. -2 Consistency';}),
+  gamble('🏀 Pro-Am league','Summer ball against pros and streetballers (+7 pts and hype)',.8,()=>{S.hype+=4;up('handle',4);up('layup',3);return P+'You lit up the Pro-Am. +4 Ball Handle, +3 Layup';},()=>{up('speed',-2);return P+'You rolled an ankle at the Pro-Am. -2 Speed';}),
+  gamble('🧑‍🏫 Specialist camp','Elite coaching for your role (+8 pts)',.76,()=>{const[a,b]=two(4);return P+`The specialist camp paid off. +4 ${sname(a)}, +4 ${sname(b)}`;},()=>{up('cons',-1);return P+'The camp just did not click. -1 Consistency';}),
+  gamble('📹 Film study with the coaching staff','Learn the game at a deeper level (+6 pts)',.88,()=>{up('iq',4);up('offb',2);return P+'Hours of film paid off. +4 IQ, +2 Off-Ball Movement';},()=>{up('cons',-1);return P+'You burned out on film. -1 Consistency';}),
+  gamble('⚡ Speed & agility program','Get quicker (+8 pts), with a small injury risk',.72,()=>{up('speed',4);up('vert',4);return P+'You are faster than ever. +4 Speed, +4 Vertical';},()=>{up('speed',-2);return P+'You tweaked a hamstring. -2 Speed';})],[
+  safe('📚 Stay on campus and train','Steady classes and workouts (+3 pts)',()=>{up('iq',2);const a=relevant();up(a,1);return P+`You stayed on campus to train. +2 IQ, +1 ${sname(a)}`;}),
+  safe('🧘 Rest and recover','Fresh legs for the season (+3 pts)',()=>{up('stam',2);up('cons',1);return P+'You rested up. +2 Stamina, +1 Consistency';}),
+  safe('🏋 Post camp with a retired center','Old-school footwork and touch (+4 pts)',()=>{up('hook',2);up('fade',1);up('post',1);return P+'The old center taught you his secrets. +2 Hook Shot, +1 Post Fade, +1 Post Moves';}),
+  safe('🧱 Defensive footwork lab','Slide drills and off-ball reads (+4 pts)',()=>{up('lat',2);up('offb',2);return P+'You slide better and move smarter. +2 Lateral Quickness, +2 Off-Ball Movement';}),
+  safe('🏋️ Team summer workouts','Build chemistry and strength (+3 pts)',()=>{const a=relevant();up(a,3);return P+`Team workouts paid off. +3 ${sname(a)}`;}),
+  safe('🎯 Shooting reps in an empty gym','500 shots a day (+3 pts)',()=>{up('ft',2);up('mid',1);return P+'You got up thousands of shots. +2 Free Throw, +1 Mid-Range';})]);}
 function summerNBA(){const o=ovr(),a=S.age,
   HIGH=[
-  gamble('🏝️ Party summer','Live a little. Come back loose, or out of shape',.45,()=>{addNext({boost:1.5});S.hype+=5;return 'You came back loose, happy and hungry: +5 Hype and a small boost next season';},()=>{up('stam',-4);up('cons',-3);up('str',-2);addNext({gp:5});return 'You showed up to camp out of shape. -4 Stamina, -3 Consistency, -2 Strength';}),
-  gamble('🎯 Completely rebuild your jump shot','Huge upside if the new form clicks',.5,()=>{up('three',8);up('mid',4);return 'The new jumper is money. +8 Three-Point, +4 Mid-Range';},()=>{up('three',-4);up('cons',-2);return 'You broke your shot. -4 Three-Point, -2 Consistency';}),
-  gamble('🏚️ Train with a controversial guru','Unorthodox methods. Genius or disaster',.48,()=>{const[x,y]=two(6);return `The guru was a genius. +6 ${sname(x)}, +6 ${sname(y)}`;},()=>{const x=relevant();up(x,-3);up('cons',-3);return `The guru messed you up. -3 ${sname(x)}, -3 Consistency`;}),
-  gamble('🌏 Global barnstorming tour','Become a worldwide star, or wear your body down',.5,()=>{S.hype+=10;S.traits.star=Math.min(5,S.traits.star+1);return 'The world tour made you a global icon. +1 Star Power';},()=>{addNext({inj:.08,gp:10});return 'The tour wore you down. You will start the season hurt';}),
-  gamble('🔄 Reinvent your game','Add new tools, or lose what made you great',.5,()=>{up('three',5);up('handle',4);up('iq',2);return 'The reinvention worked. +5 Three-Point, +4 Ball Handle, +2 IQ';},()=>{up('cons',-3);up('post',-2);up('speed',-2);return 'The new style never fit. -3 Consistency, -2 Post, -2 Speed';}),
-  gamble('🥊 $1 million streetball tournament','Legend status, or a costly injury',.48,()=>{S.hype+=10;up('handle',3);return 'You won the streetball tournament. Legend status. +3 Ball Handle';},()=>{addNext({gp:15,inj:.05});S.hype-=3;return 'You got hurt on the blacktop. You will miss early games';})],
+  gamble('🏝️ Party summer','Come back loose with a big season boost, +8 hype and +9 pts — or out of shape',.45,()=>{addNext({boost:2.5});S.hype+=8;up('cons',5);up('stam',4);return 'You came back loose, happy and hungry: +8 Hype, a big next-season boost, +5 Consistency, +4 Stamina';},()=>{up('stam',-4);up('cons',-3);up('str',-2);addNext({gp:5});return 'You showed up to camp out of shape. -4 Stamina, -3 Consistency, -2 Strength';}),
+  gamble('🎯 Completely rebuild your jump shot','Massive +15 pt shooting leap if the new form clicks',.5,()=>{up('three',10);up('mid',5);return 'The new jumper is money. +10 Three-Point, +5 Mid-Range';},()=>{up('three',-4);up('cons',-2);return 'You broke your shot. -4 Three-Point, -2 Consistency';}),
+  gamble('🏚️ Train with a controversial guru','Huge +16 pt breakthrough, or disaster',.48,()=>{const[x,y]=two(8);return `The guru was a genius. +8 ${sname(x)}, +8 ${sname(y)}`;},()=>{const x=relevant();up(x,-3);up('cons',-3);return `The guru messed you up. -3 ${sname(x)}, -3 Consistency`;}),
+  gamble('🌏 Global barnstorming tour','Worldwide icon (+14 hype, +1 Star Power, +10 pts), or wear your body down',.5,()=>{S.hype+=14;S.traits.star=Math.min(5,S.traits.star+1);up('handle',5);up('cons',5);return 'The world tour made you a global icon. +1 Star Power, +5 Ball Handle, +5 Consistency';},()=>{addNext({inj:.08,gp:10});return 'The tour wore you down. You will start the season hurt';}),
+  gamble('🔄 Reinvent your game','Huge +14 pt skill expansion, or lose what made you great',.5,()=>{up('three',6);up('handle',5);up('iq',3);return 'The reinvention worked. +6 Three-Point, +5 Ball Handle, +3 IQ';},()=>{up('cons',-3);up('post',-2);up('speed',-2);return 'The new style never fit. -3 Consistency, -2 Post, -2 Speed';}),
+  gamble('🥊 $1 million streetball tournament','Legend status (+14 hype and +12 pts), or a costly injury',.48,()=>{S.hype+=14;up('handle',6);up('layup',6);return 'You won the streetball tournament. Legend status. +6 Ball Handle, +6 Layup';},()=>{addNext({gp:15,inj:.05});S.hype-=3;return 'You got hurt on the blacktop. You will miss early games';})],
   MED=[
-  gamble('🏋️ Hire a celebrity trainer','Big gains or an overworked body',.72,()=>{const[x,y]=two(3);return `The celebrity trainer paid off. +3 ${sname(x)}, +3 ${sname(y)}`;},()=>{addNext({gp:8,inj:.05});return 'You overtrained and tweaked a hamstring. You will start the season banged up';}),
-  gamble('🍔 Bulk up 15 pounds','More strength in the paint',.62,()=>{up('str',5);up('post',3);up('intD',2);return 'You bulked up the right way. +5 Strength, +3 Post, +2 Interior D';},()=>{up('speed',-3);up('vert',-3);return 'You got heavy and lost your bounce. -3 Speed, -3 Vertical';}),
-  gamble('🏀 Run the Pro-Am league','Stay sharp, entertain the city',.8,()=>{S.hype+=4;up('handle',2);return 'You put on a show at the Pro-Am. +2 Ball Handle';},()=>{addNext({gp:10});return 'You rolled an ankle at the Pro-Am. You will miss early games';}),
-  gamble('🎬 Shoot a movie','Become a pop-culture star',.67,()=>{S.hype+=8;S.traits.star=Math.min(5,S.traits.star+1);return 'The movie was a hit. +1 Star Power';},()=>{up('cons',-2);up('stam',-2);return 'You spent the summer on set instead of in the gym. -2 Consistency, -2 Stamina';}),
-  gamble('🎙️ Start a podcast','Grow the brand, or say something dumb',.67,()=>{S.hype+=5;return 'The podcast is a hit';},()=>{S.hype-=4;up('cons',-1);return 'You said something dumb on the podcast. Headlines for a week';}),
-  gamble('🤝 Organize summer runs with teammates','Build chemistry before camp',.84,()=>{addNext({team:3});return 'Summer runs built real chemistry. Your team gets a small boost';},()=>{up('cons',-1);return 'Nobody showed up to your summer runs. Awkward. -1 Consistency';}),
-  gamble('🧘 Yoga & mobility program','Stay limber, age gracefully',.8,()=>{up('stam',2);addNext({declAdj:-.3});return 'Yoga kept you limber. +2 Stamina, you age a bit slower';},()=>{addNext({gp:4});return 'You pulled a muscle in a yoga class. Seriously';}),
-  gamble('📹 Hire a personal film coordinator','Study every opponent',.84,()=>{up('iq',3);return 'Film study sharpened your reads. +3 IQ';},()=>{up('cons',-1);return 'Information overload. -1 Consistency';})];
-  if(o>=72)MED.push(gamble('🌍 National team duty','Represent your country',.76,()=>{S.hype+=6;up('cons',2);up('iq',1);return 'You won international gold. +2 Consistency, +1 IQ';},()=>{addNext({inj:.06,declAdj:.15});return 'A long summer overseas left you worn down: higher injury risk and a slower start next season';}));
-  if(a>=27&&!S.farewell){HIGH.push(gamble('🧬 Experimental anti-aging treatment','Could add years to your career, or cost you a chunk of a season',.5,()=>{addNext({declAdj:-1});up('stam',2);return 'The treatment worked. You will age much slower this year. +2 Stamina';},()=>{addNext({gp:25});up('stam',-2);return 'Complications from the treatment. You will miss a big chunk of the season';}));
-    MED.push(gamble('🧪 Sports-science makeover','New diet, sleep and recovery tech',.67,()=>{addNext({declAdj:-.6});up('stam',2);return 'The sports-science program worked. You will age slower this year';},()=>{up('cons',-2);up('stam',-2);return 'The new program wrecked your rhythm. -2 Consistency, -2 Stamina';}));}
+  gamble('🏋️ Hire a celebrity trainer','Big +8 pt gains, or an overworked body',.72,()=>{const[x,y]=two(4);return `The celebrity trainer paid off. +4 ${sname(x)}, +4 ${sname(y)}`;},()=>{addNext({gp:8,inj:.05});return 'You overtrained and tweaked a hamstring. You will start the season banged up';}),
+  gamble('🍔 Bulk up 15 pounds','Add power in the paint (+10 pts)',.62,()=>{up('str',5);up('post',3);up('intD',2);return 'You bulked up the right way. +5 Strength, +3 Post, +2 Interior D';},()=>{up('speed',-3);up('vert',-3);return 'You got heavy and lost your bounce. -3 Speed, -3 Vertical';}),
+  gamble('🏀 Run the Pro-Am league','Entertain the city (+6 pts and hype), or risk a tweak',.8,()=>{S.hype+=5;up('handle',4);up('layup',2);return 'You put on a show at the Pro-Am. +4 Ball Handle, +2 Layup';},()=>{addNext({gp:10});return 'You rolled an ankle at the Pro-Am. You will miss early games';}),
+  gamble('🎬 Shoot a movie','Pop-culture star (+8 hype, +1 Star Power, +5 pts)',.67,()=>{S.hype+=8;S.traits.star=Math.min(5,S.traits.star+1);up('cons',5);return 'The movie was a hit. +1 Star Power, +5 Consistency';},()=>{up('cons',-2);up('stam',-2);return 'You spent the summer on set instead of in the gym. -2 Consistency, -2 Stamina';}),
+  gamble('🎙️ Start a podcast','Grow the brand (+8 hype, +6 pts), or say something dumb',.67,()=>{S.hype+=8;up('iq',3);up('cons',3);return 'The podcast is a hit. +3 IQ, +3 Consistency';},()=>{S.hype-=4;up('cons',-1);return 'You said something dumb on the podcast. Headlines for a week';}),
+  gamble('🤝 Organize summer runs with teammates','Stronger team chemistry boost and +5 pts',.84,()=>{addNext({team:4});up('pass',3);up('iq',2);return 'Summer runs built real chemistry. Your team gets a boost, +3 Passing, +2 IQ';},()=>{up('cons',-1);return 'Nobody showed up to your summer runs. Awkward. -1 Consistency';}),
+  gamble('🧘 Yoga & mobility program','Much slower aging and +5 pts, or pull a muscle',.8,()=>{up('stam',3);up('lat',2);addNext({declAdj:-.45});return 'Yoga kept you limber. +3 Stamina, +2 Lateral Quickness, you age noticeably slower';},()=>{addNext({gp:4});return 'You pulled a muscle in a yoga class. Seriously';}),
+  gamble('📹 Hire a personal film coordinator','Study every opponent (+6 pts)',.84,()=>{up('iq',4);up('offb',2);return 'Film study sharpened your reads. +4 IQ, +2 Off-Ball Movement';},()=>{up('cons',-1);return 'Information overload. -1 Consistency';})];
+  if(o>=72)MED.push(gamble('🌍 National team duty','Represent your country (+7 pts and +7 hype)',.76,()=>{S.hype+=7;up('cons',4);up('iq',3);return 'You won international gold. +4 Consistency, +3 IQ';},()=>{addNext({inj:.06,declAdj:.15});return 'A long summer overseas left you worn down: higher injury risk and a slower start next season';}));
+  if(a>=27&&!S.farewell){HIGH.push(gamble('🧬 Experimental anti-aging treatment','Major anti-aging boost and +9 pts, or miss a chunk of the season',.5,()=>{addNext({declAdj:-1.2});up('stam',5);up('cons',4);return 'The treatment worked. You will age much slower this year. +5 Stamina, +4 Consistency';},()=>{addNext({gp:25});up('stam',-2);return 'Complications from the treatment. You will miss a big chunk of the season';}));
+    MED.push(gamble('🧪 Sports-science makeover','Diet, sleep and recovery tech: slower aging and +6 pts',.67,()=>{addNext({declAdj:-.7});up('stam',4);up('cons',2);return 'The sports-science program worked. You will age slower this year. +4 Stamina, +2 Consistency';},()=>{up('cons',-2);up('stam',-2);return 'The new program wrecked your rhythm. -2 Consistency, -2 Stamina';}));}
   return summerSet('☀️ Summer Decision','Every summer matters. What do you do this offseason?',HIGH,MED,[
     ...(a>=31?[safe('🛌 Load management plan','Sit about 15 games, age slower (can drop you under the 65-game award rule)',()=>{addNext({gp:14,declAdj:-.5,load:1});return 'You will sit about 15 games to save your legs. You age slower';})]:[]),
-    safe('🏋 Post camp with a retired center','Old-school footwork and touch around the rim',()=>{up('hook',3);up('fade',2);up('post',1);return 'The old center taught you his secrets. +3 Hook Shot, +2 Post Fade, +1 Post Moves';}),
-    safe('🧱 Defensive footwork lab','Slide drills, closeouts and off-ball reads',()=>{up('lat',3);up('offb',2);return 'You slide better and move smarter. +3 Lateral Quickness, +2 Off-Ball Movement';}),
-    safe('🏋️ Regular offseason training','Steady, guaranteed progress',()=>{const x=relevant();let y=relevant(),g=0;while(y===x&&g++<10)y=relevant();up(x,2);up(y,1);return `Normal offseason work. +2 ${sname(x)}, +1 ${sname(y)}`;}),
-    safe('🧘 Rest and recover','Fresh legs, slower aging',()=>{up('stam',2);addNext({declAdj:-.25});return 'You rested all summer. +2 Stamina, you age a bit slower';}),
-    safe('🏠 Family time back home','Recharge the mind',()=>{up('cons',2);return 'You spent the summer with family. +2 Consistency';}),
-    safe('🎯 Shooting reps in an empty gym','500 shots a day',()=>{up('ft',2);up('three',1);return 'You got up thousands of shots. +2 Free Throw, +1 Three-Point';})],'summer');}
+    safe('🏋 Post camp with a retired center','Old-school footwork and touch (+3 pts)',()=>{up('hook',1);up('fade',1);up('post',1);return 'The old center taught you his secrets. +1 Hook Shot, +1 Post Fade, +1 Post Moves';}),
+    safe('🧱 Defensive footwork lab','Slide drills and off-ball reads (+3 pts)',()=>{up('lat',2);up('offb',1);return 'You slide better and move smarter. +2 Lateral Quickness, +1 Off-Ball Movement';}),
+    safe('🏋️ Regular offseason training','Steady, guaranteed progress (+3 pts)',()=>{const x=relevant();let y=relevant(),g=0;while(y===x&&g++<10)y=relevant();up(x,2);up(y,1);return `Normal offseason work. +2 ${sname(x)}, +1 ${sname(y)}`;}),
+    safe('🧘 Rest and recover','Fresh legs, mild slower aging (+2 pts)',()=>{up('stam',2);addNext({declAdj:-.2});return 'You rested all summer. +2 Stamina, you age a bit slower';}),
+    safe('🏠 Family time back home','Recharge the mind (+3 pts)',()=>{up('cons',3);return 'You spent the summer with family. +3 Consistency';}),
+    safe('🎯 Shooting reps in an empty gym','500 shots a day (+3 pts)',()=>{up('ft',2);up('three',1);return 'You got up thousands of shots. +2 Free Throw, +1 Three-Point';})],'summer');}
 
 function chooseSummer(i){const p=S.summerPend;if(!p)return;const o=p.opts[i]||p.opts[p.opts.length-1];o.fn();S.summerNote=[S.lastResult.ok?1:-1,'↩ Last summer: '+S.lastResult.text.replace(EMO_RE,'').trim()];S.summerPend=null;
 }
@@ -2648,12 +2928,12 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
   return`<div class="intro"><div class="row" style="justify-content:space-between"><div class="dots">${INTRO.map((x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>${last?'':'<button class="ghost sm" onclick="endIntro()">Skip</button>'}</div>
   <div class="introbig">${icon(ic)}</div><h1 style="text-align:center">${t}</h1><div class="sub" style="text-align:center;font-size:1rem">${d}</div></div>`+dock(`${i?'<div class="two"><button class="ghost" onclick="UI().intro--;render()">Back</button>':''}<button onclick="${last?'endIntro()':'UI().intro++;render()'}">${last?(S.stage==='build'?'Let’s build':'Back to your career'):'Next'}</button>${i?'</div>':''}`);}
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
-const WHATS_NEW_V='1.0.3';
+const WHATS_NEW_V='1.0.4';
 const WHATS_NEW_ITEMS=[
-  ['globe','Global, Friends & Private Leaderboards','Compete worldwide with your Apple Game Center profile, find friends by name or Friend Code, and create private leagues to battle your squad on Pro and Hall of Fame.'],
-  ['clock','No More Forced Retirements on Stars','Elite veterans are no longer forced out at age 40 or season 20. Father Time now ramps up sharply after 38 so your career ends naturally when your game fades.'],
-  ['gtp','GTP Store Fixes & Rebalance','Every perk works as promised — Elite Trainer, Cold-Blooded (even past 5/5), Super Agent, Third Locked Trait with Randomize, and Era Re-spins — with rebalanced prices for deeper progression.'],
-  ['sliders','Cleaner Back / Next Creator Flow','Step cleanly through Setup, Look, Body, Skills, and Traits with Back and Next buttons so nothing gets skipped by accident.']];
+  ['trophy','March Madness & College Transfer Portal','Qualify for the 6-round Big Dance and play game-by-game with live box scores (or skip anytime), plus enter the Transfer Portal between college seasons to jump to a new program.'],
+  ['ball','Interactive NABL Playoffs & Full Bracket','Play every Best-of-7 series game-by-game, Sim Series, or Skip Playoffs — with a full East & West visual bracket and career playoff totals tracked on your Profile and GOAT Plaque.'],
+  ['clock','New Ageless Trait & 60 New Events','Fight Father Time with the new Ageless trait (delays decline into your late 30s without boosting ceiling), plus 60 fresh good & bad random events with much stronger repeat protection.'],
+  ['sliders','Rebalanced Offseasons & Whole Career Sim','High-risk summer gambles now pay real jackpots above safe options, and Whole Career fast-sims straight to your career recap in one tap.']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}
@@ -2772,6 +3052,7 @@ function plaqueHTML(c,sc,t){const g=x=>c.cnt[x]||0,gp=c.gp||1,top=[['Champion','
   <div class="tier" style="font-size:1.6rem;text-align:left;margin:2px 0">${t}</div>
   <div class="sub">${archName()} · ${ht(S.height)} · ${pickTxt(S.pick)} · ${c.seasons} season${c.seasons===1?'':'s'}</div></div></div>
   <div class="stat3" style="margin-top:10px">${[['PPG',f1(c.pts/gp)],['RPG',f1(c.reb/gp)],['APG',f1(c.ast/gp)],['SPG',f1((c.stl||0)/gp)],['BPG',f1((c.blk||0)/gp)],['PTS',Math.round(c.pts).toLocaleString()]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div>
+  ${c.po&&c.po.gp?`<div class="ev gold" style="margin-top:8px;justify-content:center;text-align:center">🏆 Playoffs (${c.po.gp} G · ${c.po.w}-${c.po.l}): <b>${f1(c.po.pts/c.po.gp)}</b> PPG · <b>${f1(c.po.reb/c.po.gp)}</b> RPG · <b>${f1(c.po.ast/c.po.gp)}</b> APG · <b>${Math.round(c.po.pts).toLocaleString()}</b> PTS</div>`:''}
   ${(()=>{const B={...(S.bdg||{}),...Object.fromEntries(Object.entries(S.bdgBest||{}).map(([k,v])=>[k,Math.max(v,(S.bdg||{})[k]||0)]))},gb=BADGES.filter(b=>B[b.id]>=3).sort((x,y)=>B[y.id]-B[x.id]);return gb.length?`<div class="sub" style="margin-top:8px">Best badges of your career</div><div style="margin-top:4px">${gb.slice(0,6).map(b=>`<span class="pill bpill t${B[b.id]}">${bMed(B[b.id])}${b.n}</span>`).join('')}</div>`:'';})()}
   <div style="margin-top:8px">${top.map(([k,e,l])=>`<span class="pill gold">${e} ${g(k)}× ${l}</span>`).join('')||'<span class="muted">'+(c.seasons>=10?`No hardware, but ${c.seasons} seasons and ${Math.round(c.pts).toLocaleString()} points. A real career.`:S.retired==='Out of the league'?'No hardware. Out of the league, but you made it there.':'No hardware. You still made it to the league.')+'</span>'}</div>
   <div class="sub" style="margin-top:6px">GOAT Score ${sc}${S.daily?` · 📅 Daily Build ${todayKey()}`:''}</div></div>`;}
@@ -3038,13 +3319,17 @@ function quitRun(){leaveRun();render();scrollTo(0,0);}
 function abandonRun(){dropRun();render();scrollTo(0,0);}
 // interactive March Madness & NABL Playoffs actions (logged for deterministic save replay)
 function mmPlay(){if(mmPlayOne()){render();scrollTo(0,0);}}
-function mmSkip(){if(mmSkipAll()){mmFinalize();startSeq();render();scrollTo(0,0);}}
-function mmDone(){if(mmFinalize()){startSeq();render();scrollTo(0,0);}}
+function mmSkip(){if(mmSkipAll()){mmFinalize();UI().mmTab=null;startSeq();render();scrollTo(0,0);}}
+function mmDone(){if(mmFinalize()){UI().mmTab=null;startSeq();render();scrollTo(0,0);}}
 function poPlay(){if(poPlayOne(false)){render();scrollTo(0,0);}}
 function poSimSeries(){if(poSimCurSeries()){render();scrollTo(0,0);}}
 function poNext(){if(poAdvanceRound()){render();scrollTo(0,0);}}
 function poSkip(){if(poSkipAll()){startSeq();render();scrollTo(0,0);}}
 function poDone(){if(poFinalize()){startSeq();render();scrollTo(0,0);}}
+// college transfer portal actions (logged for deterministic save replay)
+function openPortal(){if(enterPortal()){render();scrollTo(0,0);}}
+function pickTransfer(i){if(transferTo(i)){render();scrollTo(0,0);}}
+function cancelPortal(){if(leavePortal()){render();scrollTo(0,0);}}
 // ---------- league screens ----------
 const tShort=t=>t.split(' ').slice(-1)[0];
 function clsSnap(){const c=classRank();if(!c)return null;const ix=new Map(S.cls.map((p,i)=>[p,i])),sn={};let r=0;for(const p of c.all){r++;sn[ix.get(p)]=r>=c.rank?r+1:r;}sn.me=c.rank;return sn;}
@@ -3422,6 +3707,16 @@ const STEP=1;
 function smartSpend(){let g=0;while(S.bank>0&&g++<600){const o0=ovr();let best=null,bs=-1;
     for(const k of SUBKEYS){const v=S.attrs[k],c=cost(v);if(v>=99||c>S.bank||atCap(k))continue;S.attrs[k]=Math.min(99,v+STEP);const d=ovr()-o0;S.attrs[k]=v;const s=d/c*(1+(75-v)/150);if(s>bs){bs=s;best=k;}}
     if(!best)break;S.bank-=cost(S.attrs[best]);S.attrs[best]=Math.min(99,S.attrs[best]+STEP);}spendBadges();render();}
+// Intentionally mid auto-spend used by Whole Career sim: spreads points unfocusedly across random/lower skills
+// instead of min-maxing OVR weights, so manual play always produces much stronger builds than auto-sim grinding.
+function midAutoSpend(){const target=Math.floor(S.bank*.25);let g=0;
+  while(S.bank>target&&g++<250){
+    const pool=SUBKEYS.filter(k=>S.attrs[k]<99&&cost(S.attrs[k])<=S.bank&&!atCap(k));
+    if(!pool.length)break;
+    // Pick among lower/mid skills at random rather than high-OVR-weight archetype skills
+    const k=R()<.55?pool.sort((a,b)=>S.attrs[a]-S.attrs[b])[ri(0,Math.min(7,pool.length-1))]:pick(pool);
+    S.bank-=cost(S.attrs[k]);S.attrs[k]=Math.min(99,S.attrs[k]+STEP);
+  }spendBadges();}
 const canUndo=k=>S.stage==='hs'&&!S.hs.length&&S.attrs0&&S.attrs[k]>S.attrs0[k];
 function unspend(k){UI().spMsg=null;if(!canUndo(k))return;S.attrs[k]-=STEP;S.bank+=cost(S.attrs[k]);S.bdg={};render();}
 const seasonsPlayed=()=>S.hs.length+S.col.length+S.nba.length;
@@ -3438,7 +3733,7 @@ function setH(d){S.height=clamp(S.height+d,H_MIN,H_MAX+(S.perks&&S.perks.growth?
 function toggleTrait(k){const i=S.picked.indexOf(k);if(i>=0)S.picked.splice(i,1);else if(S.picked.length<traitLimit())S.picked.push(k);render();}
 function startCareer(){syncPos();S.archId=archetype().id;S.name=(S.name||'').trim()||(pick(FIRST)+' '+pick(LAST));S.cls=null;S.L=null;if(S.daily){S.diff='pro';S.perks={};}const pc=perkCost();if(pc){setGtp(gtpBank()-pc);S.perksBought={...S.perks};}S.seed=S.daily?seedFrom('goat'+todayKey()):(Math.random()*4294967296)>>>0;R=makeRng(S.seed);
   for(const[k]of TRAITS)S.traits[k]=S.picked.includes(k)?(S.perks.maxed?5:ri(4,5)):ri(1,5);
-  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.clutchExtra=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch){if(S.traits.clutch>=5)S.clutchExtra=1;else S.traits.clutch++;}if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
+  S.bank=START_BUDGET-spent();wearGear();S.cls=makeClass();S.pkO=0;S.pkArch=null;S.idLock=null;S.evoPend=null;S.evoUp=0;S.midSeen=[];S.midAt=null;S.roleSeen=null;S.oldRivals=[];S.clLines=[];S.endWhy=null;S.clsSeen=[];S.rvDone=0;S.clsAdj=0;S.starFloor=0;S.clutchExtra=0;S.gf=0;S.ceiling=ovr()+7+gauss()*(S.perks.dna?3.5:8)+(S.traits.work-3)*2.5+(S.traits.late-3)*1.2;if(S.perks.dna)S.ceiling+=4;if(S.perks.clutch){if(S.traits.clutch>=5)S.clutchExtra=1;else S.traits.clutch++;}if(S.perks.hype)S.hype+=15;S.armor=!!S.perks.armor;S.startOvr=OV();S.attrs0={...S.attrs};S.stage='hs';S.bdg={};S.lastResult=gearNote();UI().spend=false;render();scrollTo(0,0);}
 
 // ---------- player header ----------
 // one line of facts under the name: it wraps between facts, and the dots between them never start or end a line
@@ -3447,8 +3742,8 @@ function hero(tap){const o=OV(),st=S.stage;
   return`<div class="hero${tap?' tap':''}"${tap?` role="button" tabindex="0" aria-label="Open your player profile" onclick="openProfile('over')"`:''}>${avatar(teamLook(S.look),S.age,60,1)}<div class="grow"><div class="hn">${esc(S.name)}</div>${hmLine([archName(),ht(S.height),S.frame,'Age '+S.age])}
   ${hmLine([era().name.replace(EMO_RE,'').trim(),st!=='nba'&&`Hype ${Math.max(0,Math.round(S.hype))}`,(st==='hs'||st==='offers')&&starsHTML(stars()),S.rival&&st==='nba'&&['w',`⚔️ Rival ${S.rival.name}${S.rival.retired?' (retired)':S.rival.team===S.team?' (teammate)':''}`]])}</div>
   <div><div class="ovr" style="--p:${o}"><div><b>${o}</b><span>OVR</span></div></div><div class="role">${st==='nba'&&S.nba.length&&o<85?(l=>l.aw.some(x=>/All-NBA/.test(x))?'All-NBA':l.aw.includes('All-Star')?'All-Star':o>=77?ovrLabel(o)+' level':l.mins>=28?'Starter':l.mins>=18?'Rotation player':'End of the bench')(S.nba[S.nba.length-1]):st==='nba'?ovrLabel(o)+' level':st==='end'?ovrLabel(o):o<50?'Not NBA-ready yet':'NBA level: '+ovrLabel(o)}</div></div></div>${tap?`<button class="ghost sm wide profbtn" onclick="openProfile('over')">${icon('user','ici')} Profile · skills, badges, stats ›</button>`:''}`;}
-function traitsBlock(){const hi=TRAITS.filter(([k])=>S.traits[k]>=4).length,lo=TRAITS.filter(([k])=>S.traits[k]<=1).length;
-  return`<details><summary>Traits · ${hi} strength${hi===1?'':'s'}${lo?` · ${lo} weakness${lo===1?'':'es'}`:''}</summary><div>${TRAITS.slice().sort((a,b)=>S.traits[b[0]]-S.traits[a[0]]).map(([k,l])=>`<span class="pill ${S.traits[k]<=1?'bad':''}">${l}${pips(S.traits[k])}</span>`).join('')}${S.badges.map(b=>`<span class="pill gold">🎯 ${b}</span>`).join('')}</div></details>`;}
+function traitsBlock(){const hi=TRAITS.filter(([k])=>(S.traits[k]||0)>=4).length,lo=TRAITS.filter(([k])=>S.traits[k]!=null&&S.traits[k]<=1).length;
+  return`<details><summary>Traits · ${hi} strength${hi===1?'':'s'}${lo?` · ${lo} weakness${lo===1?'':'es'}`:''}</summary><div>${TRAITS.slice().sort((a,b)=>(S.traits[b[0]]||0)-(S.traits[a[0]]||0)).map(([k,l])=>`<span class="pill ${S.traits[k]!=null&&S.traits[k]<=1?'bad':''}">${l}${pips(S.traits[k]||0)}</span>`).join('')}${S.badges.map(b=>`<span class="pill gold">🎯 ${b}</span>`).join('')}</div></details>`;}
 function bankBlock(inSeq){const u=UI();if(S.bank<=0)return(u.spend||canUndoSpend())?`<div class="bankbar"><div class="grow"><b>All bonus points spent</b>${inSeq?'<div class="sub">Tap the button below to move on.</div>':''}${u.spMsg?`<div class="sub">${u.spMsg.t}</div>`:''}</div>${inSeq?'':'<button class="sm" onclick="UI().spend=false;clearUndo();render()">Done</button>'}</div>`:'';
   return`<div class="bankbar"><div class="grow"><b>${S.bank} bonus point${S.bank>1?'s':''}</b><div class="sub">They carry over your whole career. Spend them any time.</div></div><button class="sm" onclick="${inSeq?'UI().spend=!UI().spend;UI().open=null;render()':"openProfile('skills')"}">${u.spend&&inSeq?'Done':'Spend'}</button></div>${u.spend&&inSeq?`<div style="margin-top:8px">${projCard()}${skillAcc('bank')}</div>`:''}`;}
 function playerCard(mode,inSeq){return`<div class="card">${hero(!inSeq)}${inSeq?traitsBlock():''}${mode?bankBlock(inSeq):''}</div>`;}
@@ -3465,7 +3760,7 @@ function lvlAvg(rows){if(!rows.length)return null;const o={};for(const k of['ppg
 function profOver(){const a=archetype(),c=S.nba.length?career():null,st=S.stage,pro=st==='nba'||st==='end';
   const info=[['Height',ht(S.height)],['Weight',weightLb()+' lb'],['Frame',S.frame],['Age',S.age],['Listed',S.pos],['Era',era().name.replace(EMO_RE,'').trim()],
     [pro?'Team':'School',pro?(S.team||'-'):(S.school||'High school')],...(S.pick?[['Drafted',pickTxt(S.pick)]]:[]),...(st==='hs'||st==='offers'?[['Recruit',stars()+'-star']]:[]),
-    ...(!pro?[['Hype',Math.max(0,Math.round(S.hype))]]:[]),...(S.rival?[['Rival',S.rival.name]]:[]),...(c?[['NABL seasons',c.seasons]]:[])];
+    ...(!pro?[['Hype',Math.max(0,Math.round(S.hype))]]:[]),...(S.rival?[['Rival',S.rival.name]]:[]),...(S.gf?[['Relationship','Dating 💘']]:[]),...(c?[['NABL seasons',c.seasons]]:[])];
   return`<div class="card"><div class="sh">${icon('user','ici')} <span class="grow">You play like</span><b>OVR ${OV()}</b></div><div class="pn">${a.name}</div>${a.fits[0][0]!==a.id?`<div class="note" style="margin:2px 0 6px">Leaning toward ${ARCHS[a.fits[0][0]].n}: it takes a clear edge to switch styles</div>`:''}${a.fits.slice(0,3).map(([id,v])=>`<div class="fit"><span>${ARCHS[id].n}</span><div class="bar"><i style="width:${clamp(dsp(v),0,99)}%"></i></div><b>${dsp(v)}</b></div>`).join('')}</div>
   <div class="card"><div class="pgrid">${info.map(([k,v])=>`<div><small>${k}</small><b>${esc(String(v))}</b></div>`).join('')}</div></div>`;}
 function profSkills(){const can=S.bank>0;
@@ -3473,7 +3768,7 @@ function profSkills(){const can=S.bank>0;
 // every season on one page: where you were, what you put up, the calls you made
 function profTime(){const row=(age,where,ovr,line,extra,sub)=>`<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.08)"><div><b>Age ${age} · ${where}</b>${ovr!=='—'?` · <span class="muted">started at ${ovr} OVR</span>`:''}</div><div>${line} <span class="muted">PTS / REB / AST</span>${extra?` · <span class="gold">${extra}</span>`:''}</div>${sub?`<div class="muted" style="font-size:.82rem;margin-top:2px">${sub}</div>`:''}</div>`,sl=st=>`${f1(st.ppg)} / ${f1(st.rpg)} / ${f1(st.apg)}`;
   const rows=[];S.hs.forEach((h,i)=>rows.push(row(14+i,`HS ${YR[i]}`,'—',sl(h.st),h.stars?'★'.repeat(h.stars):'',(h.ev||[]).filter(e=>/Last summer/.test(e[1])).map(e=>e[1].replace(EMO_RE,'').trim().replace('Last summer:','Summer before:')).join(' · '))));
-  S.col.forEach((c,i)=>rows.push(row(18+i,`${esc(S.school||'College')}`,'—',sl(c.st),(c.acc||[]).map(x=>x.replace(EMO_RE,'').trim()).join(', '),'')));
+  S.col.forEach((c,i)=>rows.push(row(18+i,`${esc(c.school||S.school||'College')}`,'—',sl(c.st),(c.acc||[]).map(x=>x.replace(EMO_RE,'').trim()).join(', '),'')));
   S.nba.forEach(s=>{const aw=s.aw.filter(x=>!/All-NBA 2nd|All-NBA 3rd/.test(x));const ev=(s.notes||[]).filter(x=>/Summer:|Midseason:|Offseason:/.test(x)).map(x=>x.replace(EMO_RE,'').trim().replace(/^Summer:/,'Summer before:').replace(/^Offseason:/,'Offseason before:'));const cl=(s.clutch||[]).map(c=>`${c.won?'Won':'Lost'} the final play (${c.title})`);
     rows.push(row(s.age,tShort(s.team),s.ovrIn??Math.round(dsp(s.ovr)),sl(s),aw.join(', ')||(s.path&&s.path.length?'Playoffs':''),[...ev,...cl].join(' · ')));});
   if(!rows.length)return`<div class="card"><div class="sub">Your timeline fills in as you play.</div></div>`;
@@ -3496,11 +3791,12 @@ function highlights(byWeight){const out=[];let top=null;for(const s of S.nba){co
   if(top&&top.best.pts>=40)out.push([3,`🔥 Career high: ${top.best.pts} points vs the ${tShort(top.best.opp)} at age ${top.age}`]);
   if(S.stage==='end'&&S.nba.length){const c=career();if(tierOf(goatScore(c),c)[0].includes('GOAT')){for(let j=out.length-1;j>=0;j--)if(/GOAT debate/.test(out[j][1]))out.splice(j,1);out.push([9,'#1 in the all-time GOAT debate']);}}
   const ag=t=>{const m=t.match(/(?:age|at) (\d+)/);return m?+m[1]:99;};return[...new Map(out.map(x=>[x[1],x])).values()].sort((a,b)=>b[0]-a[0]).slice(0,9).sort((a,b)=>byWeight?0:ag(a[1])-ag(b[1])).map(x=>x[1]);}
-function profStats(){const c=S.nba.length?career():null;
-  const lv=[['High school',lvlAvg(lvlRows(S.hs))],['College',lvlAvg(lvlRows(S.col))],['NABL',c?(()=>{const g=c.gp||1;return{ppg:c.pts/g,rpg:c.reb/g,apg:c.ast/g,spg:c.stl/g,bpg:c.blk/g};})():null]].filter(x=>x[1]);
+function profStats(){const c=S.nba.length?career():null,po=c&&c.po&&c.po.gp?c.po:null;
+  const lv=[['High school',lvlAvg(lvlRows(S.hs))],['College',lvlAvg(lvlRows(S.col))],['NABL',c?(()=>{const g=c.gp||1;return{ppg:c.pts/g,rpg:c.reb/g,apg:c.ast/g,spg:c.stl/g,bpg:c.blk/g};})():null],['NABL Playoffs',po?(()=>{const g=po.gp||1;return{ppg:po.pts/g,rpg:po.reb/g,apg:po.ast/g,spg:po.stl/g,bpg:po.blk/g};})():null]].filter(x=>x[1]);
   if(!lv.length)return`<div class="card"><div class="sub">No games yet. Your averages show up here after your first season.</div></div>`;
   const aw=c?Object.entries(c.cnt).sort((x,y)=>y[1]-x[1]):[],pc=x=>x==null?'-':(x*100).toFixed(1);
   return`<div class="card"><div class="sh">${icon('bars','ici')} <span class="grow">Per-game averages</span></div><table class="ptab"><tr><th></th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th></tr>${lv.map(([l,o])=>`<tr><td>${l}</td>${['ppg','rpg','apg','spg','bpg'].map(k=>`<td>${f1(o[k])}</td>`).join('')}</tr>`).join('')}</table></div>
+  ${po?`<div class="card"><div class="sh">🏆 <span class="grow">Career Playoff Totals</span><b>${po.gp} G · ${po.w}-${po.l} · ${po.apps} trip${po.apps===1?'':'s'}</b></div><div class="pgrid">${[['Playoff PTS',po.pts],['Playoff REB',po.reb],['Playoff AST',po.ast],['Playoff STL',po.stl],['Playoff BLK',po.blk],['Playoff PPG',f1(po.pts/po.gp)]].map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?Math.round(v).toLocaleString('en-US'):v}</b></div>`).join('')}</div></div>`:''}
   ${[['College',S.col],['High school',S.hs]].map(([t,a])=>{const rows=a.map((x,i)=>[YR[i]||'Year '+(i+1),lvlRows([x])[0]]).filter(r=>r[1]);return rows.length?`<div class="card"><div class="sh">${icon('calendar','ici')} <span class="grow">${t} seasons</span></div><div class="pscroll"><table class="ptab"><tr><th>Yr</th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th></tr>${rows.map(([l,o])=>`<tr><td>${l}</td>${['ppg','rpg','apg','spg','bpg'].map(k=>`<td>${f1(o[k])}</td>`).join('')}</tr>`).join('')}</table></div></div>`:'';}).join('')}
   ${c?`<div class="card"><div class="sh">${icon('calendar','ici')} <span class="grow">NABL seasons</span><b>${c.gp} games</b></div><div class="pscroll"><table class="ptab"><tr><th>Yr</th><th>Age</th><th>Team</th><th>GP</th><th>PPG</th><th>RPG</th><th>APG</th><th>FG%</th><th>3P%</th><th>FT%</th></tr>${S.nba.map(y=>`<tr><td>${y.yr}</td><td>${y.age}</td><td>${esc(tShort(y.team||''))}</td><td>${y.gp}</td><td>${f1(y.ppg)}</td><td>${f1(y.rpg)}</td><td>${f1(y.apg)}</td><td>${pc(y.fg)}</td><td>${pc(y.tp)}</td><td>${pc(y.ft)}</td></tr>`).join('')}</table></div>
   <div class="pgrid" style="margin-top:10px">${[['Points',c.pts],['Rebounds',c.reb],['Assists',c.ast],['Steals',c.stl],['Blocks',c.blk]].map(([k,v])=>`<div><small>${k}</small><b>${Math.round(v).toLocaleString('en-US')}</b></div>`).join('')}</div></div>`:''}
@@ -3598,6 +3894,44 @@ function gameLogRowHTML(g,label,oppLabel,isLatest){
   </div>`;
 }
 
+function mmBracketHTML(m){
+  const br=m.bracket;if(!br||!br.regs)return'';
+  const u=UI(),tab=u.mmTab||(m.round>=4?'Final Four':m.region);
+  const shortCol=n=>n.replace(/\s+(University|College|State|Tech|Prep State|Flyers State|Rubber Tech|Crimson Tech)$/,'').slice(0,16);
+  const gm=(g)=>{
+    if(!g)return`<div class="brm tbd"><div class="brrow"><span>TBD</span><b>–</b></div><div class="brrow"><span>TBD</span><b>–</b></div></div>`;
+    const mine=!!(g.a.me||g.b.me);
+    const upset=g.done&&g.winner&&((g.winner.n===g.a.n&&g.a.s>=g.b.s+3)||(g.winner.n===g.b.n&&g.b.s>=g.a.s+3));
+    const row=(tm,sc)=>`<div class="brrow ${tm.me?'me':''} ${g.done&&g.winner&&g.winner.n===tm.n?'win':g.done?'out':''}"><span><small>#${tm.s}</small> ${esc(shortCol(tm.n))}${g.done&&g.winner&&g.winner.n===tm.n&&upset?' ⚡':''}</span><b>${g.done||g.sa||g.sb?sc:'–'}</b></div>`;
+    return`<div class="brm ${mine?'mine':''}">${row(g.a,g.sa)}${row(g.b,g.sb)}</div>`;
+  };
+  const tabs=[...MM_REGIONS,'Final Four'];
+  let body='';
+  if(tab==='Final Four'){
+    const champCard=br.champ?gm(br.champ):`<div class="brm tbd"><div class="brrow"><span>East/West Champ</span><b>–</b></div><div class="brrow"><span>South/Midwest Champ</span><b>–</b></div></div>`;
+    const sf0=br.f4[0]?gm(br.f4[0]):`<div class="brm tbd"><div class="brrow"><span>${br.regs.East.champ?`<small>#${br.regs.East.champ.s}</small> ${esc(shortCol(br.regs.East.champ.n))}`:'East Champ'}</span><b>–</b></div><div class="brrow"><span>${br.regs.West.champ?`<small>#${br.regs.West.champ.s}</small> ${esc(shortCol(br.regs.West.champ.n))}`:'West Champ'}</span><b>–</b></div></div>`;
+    const sf1=br.f4[1]?gm(br.f4[1]):`<div class="brm tbd"><div class="brrow"><span>${br.regs.South.champ?`<small>#${br.regs.South.champ.s}</small> ${esc(shortCol(br.regs.South.champ.n))}`:'South Champ'}</span><b>–</b></div><div class="brrow"><span>${br.regs.Midwest.champ?`<small>#${br.regs.Midwest.champ.s}</small> ${esc(shortCol(br.regs.Midwest.champ.n))}`:'Midwest Champ'}</span><b>–</b></div></div>`;
+    body=`<div class="brsec"><div class="brhd gold">🏆 Final Four &amp; National Championship</div>
+      <div class="brcols br2">
+        <div class="brrd"><div class="brrl">Final Four</div>${sf0}${sf1}</div>
+        <div class="brrd"><div class="brrl">Championship</div>${champCard}${br.champ&&br.champ.done?`<div class="ev gold" style="margin:4px 0 0;justify-content:center">🏆 #${br.champ.winner.s} ${esc(br.champ.winner.n)}</div>`:''}</div>
+      </div></div>`;
+  }else{
+    const rg=br.regs[tab];
+    body=`<div class="brsec"><div class="brhd">${tab} Region${tab===m.region?' <span class="gold">· Your Region</span>':''}${rg.champ?` <span class="muted">· Winner: #${rg.champ.s} ${esc(shortCol(rg.champ.n))}</span>`:''}</div>
+      <div class="brcols br4">
+        <div class="brrd"><div class="brrl">Round of 64</div>${rg.r0.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Round of 32</div>${rg.r1.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Sweet 16</div>${rg.r2.map(gm).join('')}</div>
+        <div class="brrd"><div class="brrl">Elite 8</div>${rg.r3.map(gm).join('')}</div>
+      </div></div>`;
+  }
+  return`<details class="card" ${u.mmBrOpen?'open':''} ontoggle="UI().mmBrOpen=this.open"><summary>🏀 Full 64-Team Bracket · 4 Regions &amp; Final Four</summary>
+    <div class="seg sm" style="margin:8px 0">${tabs.map(t=>`<button class="${tab===t?'on':''}" onclick="UI().mmTab='${t}';UI().mmBrOpen=true;render()">${t==='Final Four'?'Final 4':t}${t===m.region?' ★':''}</button>`).join('')}</div>
+    ${body}
+    <div class="note">⚡ marks a 3+ seed upset. Scroll sideways to see all 4 rounds of each region.</div></details>`;
+}
+
 function mmHTML(){
   const m=S.mm;if(!m)return'';
   const opp=m.opp,ctx=m.ctx,gp=m.totals.gp,winsInDance=m.games.filter(x=>x.won).length;
@@ -3636,6 +3970,7 @@ function mmHTML(){
     ${banner}
     ${latest?gameLogRowHTML(latest,latest.roundName,`#${latest.oppSeed} ${esc(latest.oppName)}`,true):''}
     ${avgCard}
+    ${mmBracketHTML(m)}
     ${earlier.length?`<div class="card"><div class="sh">📜 <span class="grow">Earlier Tournament Games</span><b>${earlier.length}</b></div>${earlier.map(g=>gameLogRowHTML(g,g.roundName,`#${g.oppSeed} ${esc(g.oppName)}`,false)).join('')}</div>`:''}
     ${dock(dockBtns)}`;
 }
@@ -3644,6 +3979,33 @@ function poPips(n){
   let s='<div class="popips">';
   for(let i=0;i<4;i++)s+=`<i class="${i<n?'on':''}"></i>`;
   return s+'</div>';
+}
+
+function poBracketHTML(P){
+  const b=P.bracket;if(!b)return'';
+  const seedOf=(cf,t)=>{const i=(P.seeds[cf]||[]).indexOf(t);return i>=0?i+1:'';};
+  const match=(m,cf)=>{
+    if(!m)return`<div class="brm tbd"><div class="brrow"><span>TBD</span><b>–</b></div><div class="brrow"><span>TBD</span><b>–</b></div></div>`;
+    const sA=cf?seedOf(cf,m.a):seedOf(CONF(m.a),m.a),sB=cf?seedOf(cf,m.b):seedOf(CONF(m.b),m.b);
+    const mine=m.a===S.team||m.b===S.team;
+    const upset=m.done&&m.winner&&((m.winner===m.a&&sA>=sB+3)||(m.winner===m.b&&sB>=sA+3));
+    const row=(tm,sd,w)=>`<div class="brrow ${tm===S.team?'me':''} ${m.done&&m.winner===tm?'win':m.done?'out':''}"><span><small>#${sd}</small> ${esc(tShort(tm))}${m.done&&m.winner===tm&&upset?' ⚡':''}</span><b>${w}</b></div>`;
+    return`<div class="brm ${mine?'mine':''}">${row(m.a,sA,m.wa)}${row(m.b,sB,m.wb)}</div>`;
+  };
+  const confSec=(cf)=>{
+    const c=b[cf];if(!c)return'';
+    const isMine=cf===P.myConf;
+    return`<div class="brsec"><div class="brhd">${cf}ern Conference${isMine?' <span class="gold">· Your side</span>':''}</div>
+      <div class="brcols">
+        <div class="brrd"><div class="brrl">1st Round</div>${c.r0.map(m=>match(m,cf)).join('')}</div>
+        <div class="brrd"><div class="brrl">2nd Round</div>${c.r1.map(m=>match(m,cf)).join('')}</div>
+        <div class="brrd"><div class="brrl">Conf Finals</div>${c.r2.map(m=>match(m,cf)).join('')}</div>
+      </div></div>`;
+  };
+  const finMatch=b.finals?match(b.finals,null):`<div class="brm tbd"><div class="brrow"><span>${P.myConf} Champ</span><b>–</b></div><div class="brrow"><span><small>#${P.otherChampSeed}</small> ${esc(tShort(P.otherChamp))}</span><b>–</b></div></div>`;
+  return`<details class="card" ${UI().brOpen?'open':''} ontoggle="UI().brOpen=this.open"><summary>🏆 Full Playoff Bracket · East &amp; West</summary>
+    <div class="pobr">${confSec(P.myConf)}<div class="brsec"><div class="brhd gold">🏆 NABL Finals</div>${finMatch}</div>${confSec(P.otherConf)}</div>
+    <div class="note">⚡ marks a 3+ seed upset. Scroll sideways on narrow screens to view all rounds.</div></details>`;
 }
 
 function poHTML(){
@@ -3697,6 +4059,7 @@ function poHTML(){
     ${latest?gameLogRowHTML(latest,`Game ${latest.g}`,esc(tShort(sr.opp)),true):''}
     ${avgCard}
     ${earlier.length?`<div class="card"><div class="sh">📋 <span class="grow">Series Log · ${PO_RN[P.round]}</span><b>${sr.w}-${sr.l}</b></div>${earlier.map(g=>gameLogRowHTML(g,`Game ${g.g}`,esc(tShort(sr.opp)),false)).join('')}</div>`:''}
+    ${poBracketHTML(P)}
     ${P.path.length?`<div class="card"><div class="sh">🏆 <span class="grow">Playoff Path</span></div>${P.path.map(x=>`<div class="ev ${x.includes(': beat')?'good':'bad'}">${x.includes(': beat')?'✅':'❌'} ${x}</div>`).join('')}</div>`:''}
     ${dock(dockBtns)}`;
 }
@@ -3802,6 +4165,10 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     ${S.offers.map((o,i)=>`<button class="opt" onclick="chooseSchool(${i})"><div class="grow"><div class="t">${o.name}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
     <div class="note">Stars come from skill (OVR) plus hype from big games, camps, mixtapes and Star Power.</div></div>${seasonList(S.hs)}`;}
   else if(st==='college'&&S.mm)h=mmHTML();
+  else if(st==='college'&&S.portal){h=`${hdr('Transfer Portal')}${playerCard(true)}<div class="card flash"><div class="sh">🔄 <span class="grow">College Transfer Portal</span><b>${S.portal.length} offers</b></div>
+    <div class="sub">Leaving <b>${esc(S.school)}</b> (${TIER[S.tier].lbl})? Pick a new program for your ${YR[S.col.length]||'next'} season — chase a title at a Blue Blood or command the offense at a new home.</div>
+    ${S.portal.map((o,i)=>`<button class="opt" onclick="pickTransfer(${i})"><div class="grow"><div class="t">${esc(o.name)}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
+    </div>${seasonList(S.col)}`+dock(`<button class="ghost" onclick="cancelPortal()">◀ Stay at ${esc(S.school)}</button>`);}
   else if(st==='college'){const y=S.col.length;let dk='';h=`${hdr(S.school)}${playerCard(true)}${S.summerPend?summerCard():S.colNext?resultCard():''}${classCard()}`;
     if(S.summerPend){}
     else if(S.colNext)dk=`<button onclick="playSeason(simCol)">Play ${YR[y]} Season</button>`;
@@ -3810,7 +4177,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
       h+=`<div class="card flash"><div class="sh">📋 <span class="grow">Draft decision</span><b>Age ${draftAge()} on draft night</b></div><div style="font-size:1.25rem;font-weight:800">${pickTxt(a)} – ${pickTxt(b)}</div><div class="sub">Projected range if you declare now</div>
       ${a>30?`<div class="ev bad">⚠️ Outside the first round${b>=61?', and you could go undrafted':''}. ${S.mustDeclare?'You are out of eligibility, so the combine is your last shot.':'Another year could help.'}</div>`:''}
       <details><summary>How draft stock works</summary><div class="sub">Scouts love youth: ${ab.startsWith('+')?`you get a ${ab} youth bonus`:`you take a ${ab.slice(1)} age penalty`} at age ${draftAge()}. Each year you stay you can improve, but scouts knock you for age, so your stock can drop even after a great year. The combine can still move you a few spots.</div></details></div>`;
-      dk=`<div class="two"><button onclick="declare()">Declare for the Draft</button>${S.mustDeclare?'<button class="ghost" disabled>Out of eligibility</button>':`<button class="ghost" onclick="returnSchool()">Return for ${YR[y]} Year</button>`}</div>`;}
+      dk=S.mustDeclare?`<div class="two"><button onclick="declare()">Declare for the Draft</button><button class="ghost" disabled>Out of eligibility</button></div>`:`<div class="two"><button onclick="declare()">Declare for the Draft</button><button class="ghost" onclick="returnSchool()">Return for ${YR[y]} Year</button></div><button class="ghost sm" onclick="openPortal()">🔄 Enter Transfer Portal</button>`;}
     h+=(S.colNext?'':resultCard())+seasonList(S.col)+dock(dk);}
   else if(st==='draft'){const p=S.pick,cb=S.combine,d0=S.board.length*.3;
     h=`${hdr('Draft Night')}<div class="card"><div class="sh">📏 <span class="grow">Combine</span></div><div class="stat4">${[['VERT',cb.vert+'"'],['SPRINT',cb.sprint+'s'],['BENCH',cb.bench],['WINGSPAN',ht(cb.wing)]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div>
@@ -3836,9 +4203,18 @@ document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.cla
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
 const BIG=['clutch','fa','retire','farewell','trade'];
 function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
-// the Whole Career button: every season plays with its story windows, it stops at every decision (you always make your own calls),
-// then carries on by itself to the career recap. (simEnd stays the silent version the test tools use)
-function wholeCareer(){const u=UI();u.goOn=u.auto&&['cut','points'].includes(u.autoWhy)?1:0;u.auto=1;autoStep();}
+// Whole Career: fast-sims the rest of the pro career to retirement with intentionally mid auto-spend
+// and routine safe choices so one tap reaches the career recap without letting players cheese optimal grinds.
+function wholeCareer(){const u=UI();u.auto=0;u.autoWhy=null;u.seq=null;u.simmed=null;u.spend=false;
+  const r0=render;render=()=>{};let g=0;
+  try{while(S.stage==='nba'&&g++<200){
+    if(S.pend){const p=S.pend,k=p.kind;
+      const idx=k==='retire'||k==='farewell'?Math.min(1,p.opts.length-1):0;
+      choose(idx);}
+    else if(S.poLive)poSkipAll();
+    else{if(S.bank>0)midAutoSpend();simNBA(true);}
+  }}finally{render=r0;}
+  u.seq=null;u.auto=0;u.autoWhy=null;render();scrollTo(0,0);}
 function autoStep(){const u=UI();u.autoWhy=null;
   if(u.auto&&S.stage==='nba'){if(S.pend){u.autoWhy='call';render();scrollTo(0,0);return;}
     if(!u.goOn&&S.nba.length>=1&&ovr()<63&&S.bank>0){u.autoWhy='cut';render();scrollTo(0,0);return;}
@@ -4008,7 +4384,7 @@ function convertRun(meta){const v=(meta&&meta.v)||'';if(v>=POINTS_V)return;const
 const SV={snap:'bag_run',meta:'bag_run_meta',log:'bag_run_log',ui:'bag_run_ui',build:'bag_build'};
 let SAVE_OFF=false,REPLAY=false,LOGD=0,RUNLOG=[],RUNID=0;
 const canSave=()=>!SAVE_OFF&&!REPLAY&&Store.ok()&&typeof location!=='undefined';
-const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur&&!S.mm&&!S.poLive;
+const runSafe=()=>!S.summerPend&&!S.pend&&!(S.queue&&S.queue.length)&&S.stage!=='offers'&&!S.cur&&!S.mm&&!S.poLive&&!S.portal;
 function lsSet(k,v){const ok=Store.set(k,v);if(!ok)console.warn('save failed: '+k);return ok;}
 function runMeta(){try{return JSON.parse(teamRename(Store.get(SV.meta))||'null');}catch{return null;}}
 const hasRun=()=>!!runMeta();
@@ -4035,7 +4411,7 @@ function afterAction(n,a){if(!canSave())return;if(S.stage==='build'){clearRun();
   if(snap&&writeSnap()!==false)return;
   RUNLOG.push([n,...a]);if(snap)saveFailed();if(!snap&&runSafe()&&RUNLOG.length>=40&&writeSnap()!==false)return;writeLog();}
 function autosave(){if(!canSave())return;if(S.stage==='build')lsSet(SV.build,JSON.stringify(S));else if(S.stage!=='end'&&RUNID)lsSet(SV.ui,JSON.stringify(S.ui||{}));}
-const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','choose','simAll','simEnd','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade','mmPlay','mmSkip','mmDone','poPlay','poSimSeries','poNext','poSkip','poDone'];
+const LOGGED=['simHS','simCol','simNBA','chooseSummer','chooseSchool','declare','returnSchool','openPortal','pickTransfer','cancelPortal','choose','simAll','simEnd','wholeCareer','spend','smartSpend','startNBA','unspend','undoSpend','clearUndo','askTrade','mmPlay','mmSkip','mmDone','poPlay','poSimSeries','poNext','poSkip','poDone'];
 for(const n of LOGGED){const f=globalThis[n];if(typeof f!=='function')continue;
   globalThis[n]=function(...a){if(REPLAY||LOGD||!S.seed||S.stage==='build')return f.apply(this,a);LOGD++;let r;try{r=f.apply(this,a);}finally{LOGD--;}try{afterAction(n,a);}catch(e){console.warn(e);}return r;};}
 // a started career uses up the build it came from: drop that draft, or the next launch reopens the same player in the creator
