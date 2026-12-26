@@ -46,8 +46,6 @@ create table if not exists public.career_scores (
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_private_boards_owner on public.private_boards (owner_id);
-
 create index if not exists idx_career_scores_diff_score
   on public.career_scores (diff, goat_score desc, created_at asc);
 
@@ -721,3 +719,650 @@ grant execute on function public.add_friend_to_board(text, uuid, text) to anon, 
 grant execute on function public.leave_private_board(text, uuid) to anon, authenticated;
 grant execute on function public.get_private_boards(text) to anon, authenticated;
 grant execute on function public.get_private_board_standings(uuid, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Phase 3A Migration: Profile Prestige Cosmetics, Ranked Starting 5 & Weekly Challenges
+-- Idempotent additions (safe on both fresh installs and existing v1.0.4+ databases)
+-- ---------------------------------------------------------------------------
+
+alter table public.profiles
+  add column if not exists equipped_frame text not null default 'hardwood',
+  add column if not exists equipped_title text not null default '',
+  add column if not exists equipped_cosmetics jsonb not null default '[]'::jsonb;
+
+create or replace view public.leaderboard_best
+with (security_invoker = true) as
+select distinct on (cs.player_id, cs.diff)
+  cs.id,
+  cs.player_id,
+  p.display_name,
+  p.friend_code,
+  cs.diff,
+  cs.goat_score,
+  cs.build_name,
+  cs.archetype,
+  cs.tier,
+  cs.rings,
+  cs.mvps,
+  cs.ppg,
+  cs.peak_ovr,
+  cs.seasons,
+  coalesce(cs.avatar_look, p.avatar_look) as avatar_look,
+  cs.created_at,
+  p.equipped_frame,
+  p.equipped_title,
+  p.equipped_cosmetics
+from public.career_scores cs
+join public.profiles p on p.player_id = cs.player_id
+order by cs.player_id, cs.diff, cs.goat_score desc, cs.created_at asc;
+
+revoke all on public.leaderboard_best from anon, authenticated;
+
+create or replace function public.save_profile_cosmetics(
+  p_player_id text,
+  p_frame text default 'hardwood',
+  p_title text default '',
+  p_cosmetics jsonb default '[]'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  clean_frame text := left(coalesce(nullif(trim(p_frame), ''), 'hardwood'), 32);
+  clean_title text := left(trim(coalesce(p_title, '')), 32);
+  clean_cos jsonb := case when jsonb_typeof(p_cosmetics) = 'array' then p_cosmetics else '[]'::jsonb end;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  update public.profiles
+    set equipped_frame = clean_frame,
+        equipped_title = clean_title,
+        equipped_cosmetics = clean_cos,
+        updated_at = now()
+    where player_id = pid;
+  return jsonb_build_object('ok', true, 'frame', clean_frame, 'title', clean_title, 'cosmetics', clean_cos);
+end;
+$$;
+
+create or replace function public.get_global_leaderboard(
+  p_diff text default 'pro',
+  p_limit integer default 50,
+  p_player_id text default null
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with ranked as (
+  select
+    row_number() over (order by goat_score desc, created_at asc) as rank,
+    player_id,
+    display_name,
+    friend_code,
+    diff,
+    goat_score,
+    build_name,
+    archetype,
+    tier,
+    rings,
+    mvps,
+    ppg,
+    peak_ovr,
+    seasons,
+    avatar_look,
+    equipped_frame,
+    equipped_title,
+    equipped_cosmetics,
+    created_at
+  from public.leaderboard_best
+  where diff = case when p_diff = 'hof' then 'hof' else 'pro' end
+)
+select jsonb_build_object(
+  'entries', coalesce((
+    select jsonb_agg(to_jsonb(r) order by r.rank)
+    from (select * from ranked order by rank limit greatest(1, least(100, coalesce(p_limit, 50)))) r
+  ), '[]'::jsonb),
+  'me', (
+    select to_jsonb(r) from ranked r where r.player_id = trim(coalesce(p_player_id, '')) limit 1
+  ),
+  'total', (select count(*) from ranked)
+);
+$$;
+
+create or replace function public.get_friends_bundle(
+  p_player_id text,
+  p_diff text default 'pro'
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with me as (select trim(coalesce(p_player_id, '')) as id, case when p_diff = 'hof' then 'hof' else 'pro' end as d),
+accepted_ids as (
+  select case when f.requester_id = me.id then f.addressee_id else f.requester_id end as pid
+  from public.friendships f, me
+  where f.status = 'accepted' and (f.requester_id = me.id or f.addressee_id = me.id)
+  union
+  select me.id from me where me.id <> ''
+),
+board as (
+  select
+    row_number() over (order by lb.goat_score desc nulls last, p.display_name asc) as rank,
+    p.player_id,
+    p.display_name,
+    p.friend_code,
+    lb.goat_score,
+    lb.build_name,
+    lb.archetype,
+    lb.tier,
+    lb.rings,
+    lb.mvps,
+    lb.ppg,
+    lb.peak_ovr,
+    lb.seasons,
+    coalesce(lb.avatar_look, p.avatar_look) as avatar_look,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics
+  from accepted_ids a
+  join public.profiles p on p.player_id = a.pid
+  cross join me
+  left join public.leaderboard_best lb on lb.player_id = p.player_id and lb.diff = me.d
+),
+incoming as (
+  select f.id, p.player_id, p.display_name, p.friend_code, p.avatar_look, f.created_at
+  from public.friendships f
+  join public.profiles p on p.player_id = f.requester_id
+  cross join me
+  where f.addressee_id = me.id and f.status = 'pending'
+  order by f.created_at desc
+),
+outgoing as (
+  select f.id, p.player_id, p.display_name, p.friend_code, p.avatar_look, f.created_at
+  from public.friendships f
+  join public.profiles p on p.player_id = f.addressee_id
+  cross join me
+  where f.requester_id = me.id and f.status = 'pending'
+  order by f.created_at desc
+)
+select jsonb_build_object(
+  'entries', coalesce((select jsonb_agg(to_jsonb(b) order by b.rank) from board b), '[]'::jsonb),
+  'incoming', coalesce((select jsonb_agg(to_jsonb(i)) from incoming i), '[]'::jsonb),
+  'outgoing', coalesce((select jsonb_agg(to_jsonb(o)) from outgoing o), '[]'::jsonb)
+);
+$$;
+
+create or replace function public.get_private_board_standings(
+  p_board_id uuid,
+  p_diff text default 'pro'
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with d as (select case when p_diff = 'hof' then 'hof' else 'pro' end as diff),
+rows as (
+  select
+    row_number() over (order by lb.goat_score desc nulls last, p.display_name asc) as rank,
+    p.player_id,
+    p.display_name,
+    p.friend_code,
+    lb.goat_score,
+    lb.build_name,
+    lb.archetype,
+    lb.tier,
+    lb.rings,
+    lb.mvps,
+    lb.ppg,
+    lb.peak_ovr,
+    lb.seasons,
+    coalesce(lb.avatar_look, p.avatar_look) as avatar_look,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics
+  from public.private_board_members m
+  join public.profiles p on p.player_id = m.player_id
+  cross join d
+  left join public.leaderboard_best lb on lb.player_id = p.player_id and lb.diff = d.diff
+  where m.board_id = p_board_id
+)
+select coalesce(jsonb_agg(to_jsonb(rows) order by rows.rank), '[]'::jsonb) from rows;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Ranked Starting 5 Tables & RPCs (challenger-only MMR updates; defenders never lose MMR offline)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.ranked_squads (
+  player_id text primary key references public.profiles(player_id) on delete cascade,
+  revision integer not null default 1,
+  squad jsonb not null,
+  team_ovr integer not null default 85 check (team_ovr between 40 and 99),
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_ranked_squads_active
+  on public.ranked_squads (active, updated_at desc);
+
+create table if not exists public.ranked_ratings (
+  season_id date not null,
+  player_id text not null references public.profiles(player_id) on delete cascade,
+  mmr integer not null default 1000 check (mmr between 100 and 3500),
+  peak_mmr integer not null default 1000 check (peak_mmr between 100 and 3500),
+  wins integer not null default 0 check (wins >= 0),
+  losses integer not null default 0 check (losses >= 0),
+  human_games integer not null default 0 check (human_games >= 0),
+  last_match_at timestamptz,
+  primary key (season_id, player_id)
+);
+
+create index if not exists idx_ranked_ratings_ladder
+  on public.ranked_ratings (season_id, mmr desc, human_games desc, player_id);
+
+create table if not exists public.ranked_matches (
+  id uuid primary key default gen_random_uuid(),
+  season_id date not null,
+  challenger_id text not null references public.profiles(player_id) on delete cascade,
+  opponent_id text references public.profiles(player_id) on delete set null,
+  bot_id text,
+  challenger_won boolean not null,
+  wins_a integer not null check (wins_a between 0 and 4),
+  wins_b integer not null check (wins_b between 0 and 4),
+  mmr_before integer not null check (mmr_before between 100 and 3500),
+  mmr_delta integer not null check (mmr_delta between -60 and 60),
+  summary jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  check ((opponent_id is not null and bot_id is null) or (opponent_id is null and bot_id is not null))
+);
+
+create index if not exists idx_ranked_matches_challenger
+  on public.ranked_matches (challenger_id, created_at desc);
+
+create index if not exists idx_ranked_matches_opponent
+  on public.ranked_matches (opponent_id, created_at desc);
+
+alter table public.ranked_squads enable row level security;
+alter table public.ranked_ratings enable row level security;
+alter table public.ranked_matches enable row level security;
+
+create or replace function public.save_ranked_squad(
+  p_player_id text,
+  p_squad jsonb,
+  p_team_ovr integer default 85
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  rev integer;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if jsonb_typeof(p_squad) <> 'array' or jsonb_array_length(p_squad) <> 5 then
+    return jsonb_build_object('ok', false, 'error', 'squad must be a 5-card array');
+  end if;
+
+  insert into public.ranked_squads (player_id, revision, squad, team_ovr, active, updated_at)
+  values (pid, 1, p_squad, greatest(40, least(99, coalesce(p_team_ovr, 85))), true, now())
+  on conflict (player_id) do update
+    set revision = public.ranked_squads.revision + 1,
+        squad = excluded.squad,
+        team_ovr = excluded.team_ovr,
+        active = true,
+        updated_at = now()
+  returning revision into rev;
+
+  return jsonb_build_object('ok', true, 'revision', rev);
+end;
+$$;
+
+create or replace function public.find_ranked_opponent(
+  p_player_id text,
+  p_season_id date,
+  p_mmr integer default 1000,
+  p_exclude_ids text[] default '{}'
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with me as (
+  select trim(coalesce(p_player_id, '')) as pid,
+         greatest(100, least(3500, coalesce(p_mmr, 1000))) as mmr,
+         coalesce(p_exclude_ids, '{}'::text[]) as excl
+),
+candidates as (
+  select
+    s.player_id,
+    p.display_name,
+    p.friend_code,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics,
+    s.squad,
+    s.team_ovr,
+    coalesce(r.mmr, 1000) as mmr,
+    s.updated_at,
+    case
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 75 and s.updated_at >= now() - interval '7 days' then 1
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 150 and s.updated_at >= now() - interval '14 days' then 2
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 250 and s.updated_at >= now() - interval '21 days' then 3
+      else 4
+    end as tier
+  from public.ranked_squads s
+  join public.profiles p on p.player_id = s.player_id
+  left join public.ranked_ratings r on r.player_id = s.player_id and r.season_id = p_season_id
+  cross join me
+  where s.active = true
+    and s.player_id <> me.pid
+    and not (s.player_id = any(me.excl))
+    and s.updated_at >= now() - interval '21 days'
+    and abs(coalesce(r.mmr, 1000) - me.mmr) <= 250
+),
+picked as (
+  select * from candidates
+  order by tier asc, abs(mmr - (select mmr from me)) asc, updated_at desc
+  limit 1
+)
+select case
+  when exists(select 1 from picked) then
+    jsonb_build_object('found', true, 'opponent', (select to_jsonb(picked) from picked limit 1))
+  else
+    jsonb_build_object('found', false, 'opponent', null)
+end;
+$$;
+
+create or replace function public.submit_ranked_match(
+  p_player_id text,
+  p_season_id date,
+  p_opponent_id text default null,
+  p_bot_id text default null,
+  p_challenger_won boolean default false,
+  p_wins_a integer default 0,
+  p_wins_b integer default 0,
+  p_mmr_delta integer default 0,
+  p_summary jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  opp text := nullif(trim(coalesce(p_opponent_id, '')), '');
+  bot text := nullif(trim(coalesce(p_bot_id, '')), '');
+  wa integer := greatest(0, least(4, coalesce(p_wins_a, 0)));
+  wb integer := greatest(0, least(4, coalesce(p_wins_b, 0)));
+  delta integer := greatest(-60, least(60, coalesce(p_mmr_delta, 0)));
+  cur_mmr integer := 1000;
+  new_mmr integer;
+  mid uuid;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if (opp is null and bot is null) or (opp is not null and bot is not null) then
+    return jsonb_build_object('ok', false, 'error', 'specify exactly one of opponent_id or bot_id');
+  end if;
+
+  insert into public.ranked_ratings (season_id, player_id, mmr, peak_mmr)
+  values (p_season_id, pid, 1000, 1000)
+  on conflict (season_id, player_id) do nothing;
+
+  select mmr into cur_mmr from public.ranked_ratings
+  where season_id = p_season_id and player_id = pid
+  for update;
+
+  -- Enforce AI 1150 MMR ceiling server-side
+  if bot is not null and delta > 0 then
+    if cur_mmr >= 1150 then delta := 0;
+    else delta := least(delta, 1150 - cur_mmr);
+    end if;
+  end if;
+
+  new_mmr := greatest(100, least(3500, cur_mmr + delta));
+
+  -- Challenger-only MMR update (defender never loses MMR while offline)
+  update public.ranked_ratings
+    set mmr = new_mmr,
+        peak_mmr = greatest(peak_mmr, new_mmr),
+        wins = wins + case when p_challenger_won then 1 else 0 end,
+        losses = losses + case when p_challenger_won then 0 else 1 end,
+        human_games = human_games + case when opp is not null then 1 else 0 end,
+        last_match_at = now()
+    where season_id = p_season_id and player_id = pid;
+
+  insert into public.ranked_matches (
+    season_id, challenger_id, opponent_id, bot_id,
+    challenger_won, wins_a, wins_b, mmr_before, mmr_delta, summary
+  ) values (
+    p_season_id, pid, opp, bot,
+    p_challenger_won, wa, wb, cur_mmr, new_mmr - cur_mmr, coalesce(p_summary, '{}'::jsonb)
+  ) returning id into mid;
+
+  return jsonb_build_object('ok', true, 'match_id', mid, 'mmr', new_mmr, 'delta', new_mmr - cur_mmr);
+end;
+$$;
+
+create or replace function public.get_ranked_leaderboard(
+  p_season_id date,
+  p_limit integer default 50,
+  p_player_id text default null
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with ranked as (
+  select
+    row_number() over (order by r.mmr desc, r.human_games desc, r.player_id asc) as rank,
+    r.player_id,
+    p.display_name,
+    p.friend_code,
+    p.avatar_look,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics,
+    r.mmr,
+    r.peak_mmr,
+    r.wins,
+    r.losses,
+    r.human_games,
+    s.team_ovr
+  from public.ranked_ratings r
+  join public.profiles p on p.player_id = r.player_id
+  left join public.ranked_squads s on s.player_id = r.player_id
+  where r.season_id = p_season_id
+)
+select jsonb_build_object(
+  'entries', coalesce((
+    select jsonb_agg(to_jsonb(r) order by r.rank)
+    from (select * from ranked order by rank limit greatest(1, least(100, coalesce(p_limit, 50)))) r
+  ), '[]'::jsonb),
+  'me', (
+    select to_jsonb(r) from ranked r where r.player_id = trim(coalesce(p_player_id, '')) limit 1
+  ),
+  'total', (select count(*) from ranked)
+);
+$$;
+
+create or replace function public.get_ranked_defense_log(
+  p_player_id text,
+  p_limit integer default 20
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+select coalesce(jsonb_agg(to_jsonb(d) order by d.created_at desc), '[]'::jsonb)
+from (
+  select
+    m.id,
+    m.season_id,
+    m.challenger_id,
+    p.display_name as challenger_name,
+    p.equipped_frame as challenger_frame,
+    m.challenger_won,
+    not m.challenger_won as defense_won,
+    m.wins_a,
+    m.wins_b,
+    m.summary,
+    m.created_at
+  from public.ranked_matches m
+  join public.profiles p on p.player_id = m.challenger_id
+  where m.opponent_id = trim(coalesce(p_player_id, ''))
+  order by m.created_at desc
+  limit greatest(1, least(50, coalesce(p_limit, 20)))
+) d;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Weekly Featured Challenges Table & RPCs
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.weekly_entries (
+  week_id text not null,
+  challenge_id text not null,
+  player_id text not null references public.profiles(player_id) on delete cascade,
+  best_score integer not null check (best_score >= 0 and best_score <= 50000),
+  attempts integer not null default 1 check (attempts between 1 and 3),
+  medal text not null default '',
+  build_name text not null default '',
+  archetype text not null default '',
+  avatar_look jsonb,
+  submitted_at timestamptz not null default now(),
+  primary key (week_id, player_id)
+);
+
+create index if not exists idx_weekly_entries_rank
+  on public.weekly_entries (week_id, best_score desc, attempts asc, submitted_at asc);
+
+alter table public.weekly_entries enable row level security;
+
+create or replace function public.submit_weekly_entry(
+  p_player_id text,
+  p_display_name text,
+  p_week_id text,
+  p_challenge_id text,
+  p_score integer,
+  p_medal text default '',
+  p_build_name text default '',
+  p_archetype text default '',
+  p_avatar_look jsonb default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  wid text := left(trim(coalesce(p_week_id, '')), 16);
+  cid text := left(trim(coalesce(p_challenge_id, '')), 32);
+  sc integer := greatest(0, least(50000, coalesce(p_score, 0)));
+  existing public.weekly_entries%rowtype;
+  my_rank integer;
+  total_n integer;
+begin
+  if pid = '' or wid = '' or cid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id, week_id and challenge_id required');
+  end if;
+
+  perform public.upsert_profile(pid, p_display_name, p_avatar_look);
+
+  select * into existing from public.weekly_entries where week_id = wid and player_id = pid for update;
+  if found then
+    if existing.attempts >= 3 then
+      return jsonb_build_object('ok', false, 'error', 'Maximum 3 weekly attempts already submitted', 'best_score', existing.best_score, 'attempts', existing.attempts);
+    end if;
+    update public.weekly_entries
+      set attempts = existing.attempts + 1,
+          best_score = greatest(existing.best_score, sc),
+          medal = case when sc >= existing.best_score then left(coalesce(p_medal, ''), 24) else existing.medal end,
+          build_name = case when sc >= existing.best_score then left(coalesce(p_build_name, ''), 40) else existing.build_name end,
+          archetype = case when sc >= existing.best_score then left(coalesce(p_archetype, ''), 40) else existing.archetype end,
+          avatar_look = case when sc >= existing.best_score then coalesce(p_avatar_look, existing.avatar_look) else existing.avatar_look end,
+          submitted_at = case when sc > existing.best_score then now() else existing.submitted_at end
+      where week_id = wid and player_id = pid;
+  else
+    insert into public.weekly_entries (week_id, challenge_id, player_id, best_score, attempts, medal, build_name, archetype, avatar_look)
+    values (wid, cid, pid, sc, 1, left(coalesce(p_medal, ''), 24), left(coalesce(p_build_name, ''), 40), left(coalesce(p_archetype, ''), 40), p_avatar_look);
+  end if;
+
+  select count(*) into total_n from public.weekly_entries where week_id = wid;
+  select rk into my_rank from (
+    select player_id, row_number() over (order by best_score desc, attempts asc, submitted_at asc) as rk
+    from public.weekly_entries where week_id = wid
+  ) r where player_id = pid;
+
+  return jsonb_build_object('ok', true, 'rank', my_rank, 'total', total_n);
+end;
+$$;
+
+create or replace function public.get_weekly_leaderboard(
+  p_week_id text,
+  p_limit integer default 50,
+  p_player_id text default null
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with ranked as (
+  select
+    row_number() over (order by e.best_score desc, e.attempts asc, e.submitted_at asc) as rank,
+    e.player_id,
+    p.display_name,
+    p.friend_code,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics,
+    e.challenge_id,
+    e.best_score,
+    e.attempts,
+    e.medal,
+    e.build_name,
+    e.archetype,
+    coalesce(e.avatar_look, p.avatar_look) as avatar_look,
+    e.submitted_at
+  from public.weekly_entries e
+  join public.profiles p on p.player_id = e.player_id
+  where e.week_id = trim(coalesce(p_week_id, ''))
+)
+select jsonb_build_object(
+  'entries', coalesce((
+    select jsonb_agg(to_jsonb(r) order by r.rank)
+    from (select * from ranked order by rank limit greatest(1, least(100, coalesce(p_limit, 50)))) r
+  ), '[]'::jsonb),
+  'me', (
+    select to_jsonb(r) from ranked r where r.player_id = trim(coalesce(p_player_id, '')) limit 1
+  ),
+  'total', (select count(*) from ranked)
+);
+$$;
+
+grant execute on function public.save_profile_cosmetics(text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.save_ranked_squad(text, jsonb, integer) to anon, authenticated;
+grant execute on function public.find_ranked_opponent(text, date, integer, text[]) to anon, authenticated;
+grant execute on function public.submit_ranked_match(text, date, text, text, boolean, integer, integer, integer, jsonb) to anon, authenticated;
+grant execute on function public.get_ranked_leaderboard(date, integer, text) to anon, authenticated;
+grant execute on function public.get_ranked_defense_log(text, integer) to anon, authenticated;
+grant execute on function public.submit_weekly_entry(text, text, text, text, integer, text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.get_weekly_leaderboard(text, integer, text) to anon, authenticated;

@@ -8,11 +8,13 @@ let wnBooted=false;
 function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st)UI().seq=null;
   if(st==='build'&&UI().intro==null&&!UI().introSeen&&!document.documentElement.classList.contains('wt')){UI().introSeen=1;if(Store.ok()&&!introSeen())UI().intro=0;}
   if(st==='build'&&!wnBooted&&UI().intro==null&&!document.documentElement.classList.contains('wt')){wnBooted=true;if(Store.ok()&&!globalThis.__io&&introSeen()&&!whatsNewSeen())UI().whatsNew=true;}
+  if(st==='nba'&&S.rehabPending)UI().seq=null;
   if(UI().intro!=null)h=introHTML();
   else if(UI().whatsNew)h=whatsNewHTML();
   else if(UI().menu&&UI().menu!=='open')h=menuHTML();
   else if(st==='build')h=buildHTML();
   else if(UI().prof&&st!=='build')h=profileHTML();
+  else if(st==='nba'&&S.rehabPending)h=rehabClinicHTML();
   else if(UI().seq&&st!=='draft')h=seqHTML();
   else if(st==='hs'){const i=S.hs.length;h=`${hdr('High School')}${playerCard(true)}${S.summerPend?summerCard():S.lastResult&&UI().seenRes===S.lastResult?'':resultCard()}${classCard()}${seasonList(S.hs)}`+(S.summerPend?'':dock(`<button onclick="playSeason(simHS)">Play ${YR[i]} Year</button>`));}
   else if(st==='offers'){const n=stars();h=`${hdr('Recruiting')}${playerCard(true)}<div class="card"><div class="sh">🎓 <span class="grow">Scholarship offers</span><b>${S.offers.length}</b></div><div class="row" style="align-items:baseline"><h2 style="margin:0">${n}-star recruit</h2>${starsHTML(n)}</div>
@@ -20,9 +22,10 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     ${S.offers.map((o,i)=>`<button class="opt" onclick="chooseSchool(${i})"><div class="grow"><div class="t">${o.name}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
     <div class="note">Stars come from skill (OVR) plus hype from big games, camps, mixtapes and Star Power.</div></div>${seasonList(S.hs)}`;}
   else if(st==='college'&&S.mm)h=mmHTML();
-  else if(st==='college'&&S.portal){h=`${hdr('Transfer Portal')}${playerCard(true)}<div class="card flash"><div class="sh">🔄 <span class="grow">College Transfer Portal</span><b>${S.portal.length} offers</b></div>
+  else if(st==='college'&&S.portal){const pr=typeof bonusAvailable==='function'&&bonusAvailable('portal_refresh');h=`${hdr('Transfer Portal')}${playerCard(true)}<div class="card flash"><div class="sh">🔄 <span class="grow">College Transfer Portal</span><b>${S.portal.length} offers</b></div>
     <div class="sub">Leaving <b>${esc(S.school)}</b> (${TIER[S.tier].lbl})? Pick a new program for your ${YR[S.col.length]||'next'} season — chase a title at a Blue Blood or command the offense at a new home.</div>
     ${S.portal.map((o,i)=>`<button class="opt" onclick="pickTransfer(${i})"><div class="grow"><div class="t">${esc(o.name)}</div><small>${TIER[o.tier].lbl} · ${TIER[o.tier].d}</small><span class="risk l" style="text-transform:none;letter-spacing:0;font-size:.74rem">${o.perk[0]}: ${o.perk[1]}</span></div></button>`).join('')}
+    ${pr?`<button class="opt bonus-opt" onclick="openBonusSheet('portal_refresh')"><div class="grow"><div class="t">🔄 Refresh Offers (1×/career)</div><small>Generate a new set of transfer programs (${bonusViaLabel('portal_refresh')}) — shares 1×/career slot with Secret Workout.</small></div></button>`:''}
     </div>${seasonList(S.col)}`+dock(`<button class="ghost" onclick="cancelPortal()">◀ Stay at ${esc(S.school)}</button>`);}
   else if(st==='college'){const y=S.col.length;let dk='';h=`${hdr(S.school)}${playerCard(true)}${S.summerPend?summerCard():S.colNext?resultCard():''}${classCard()}`;
     if(S.summerPend){}
@@ -49,21 +52,35 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
     h+=rivalryCard()+allTimeCard()+leagueCard();if(S.nba.length>1)h+=`<details class="card"><summary>📊 Season log · ${S.nba.length} season${S.nba.length===1?'':'s'}</summary>${seasonTable(true)}</details>`;
     h+=dock(dk);}
-  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();h=endHTML();}
+  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();if(!globalThis.__io&&!REPLAY&&S.weeklyResult&&!S.weeklyResult.practice&&!S._wkSubmitted&&typeof WEEKLY!=='undefined'&&typeof WEEKLY.submitResult==='function'){S._wkSubmitted=true;WEEKLY.submitResult(S.weeklyResult);}h=endHTML();}
   if(UI().menu==='open')h+=drawerHTML();
+  if(typeof overlayHTML==='function')h+=overlayHTML();
   app.innerHTML=h;iconize(app);try{fxBefore();sndReact();fxAfter();}catch(e){console.warn(e);}if(!app.contains(document.activeElement))document.body.classList.remove('kb');const d=app.querySelector('.dock');document.documentElement.style.setProperty('--dockH',(d?d.offsetHeight:0)+'px');}
+function rehabClinicHTML(){const r=S.rehabPending;if(!r)return'';
+  const can=typeof bonusAvailable==='function'&&bonusAvailable('injury_clinic');
+  const via=typeof bonusViaLabel==='function'?bonusViaLabel('injury_clinic'):'Token or Ad';
+  const drops=[r.spDrop?`Speed −${r.spDrop}`:'',r.vtDrop?`Vertical −${r.vtDrop}`:'',r.clDrop?`Ceiling −${r.clDrop}`:''].filter(Boolean).join(' · ');
+  const dk=can?`<button onclick="openBonusSheet('injury_clinic')">🩺 Rehab Clinic (${via})</button><button class="ghost" onclick="resolveClinic(false)">Accept Injury</button>`:`<button class="danger" onclick="resolveClinic(false)">Accept Injury</button>`;
+  return`${hdr('Injury Alert')}${playerCard(true)}<div class="card rehab-card flash">
+    <div class="sh">🚑 <span class="grow">Major Injury Alert</span><b class="bad">Season ${S.nba.length+1}</b></div>
+    <div class="pn bad" style="margin-bottom:2px">${esc(r.name||'Major injury')}</div>
+    <div class="sub">Projected absence: <b>${r.games} games</b> this season.</div>
+    <div class="ev bad" style="margin-top:10px">⚠️ <span>Without specialist intervention: <b>${drops||'Speed, Vertical & Ceiling drop'}</b>, half your offseason dev points are lost, and future injury risk rises.</span></div>
+    ${can?`<div class="rehab-offer"><div class="ev good" style="margin:0">🩺 <span><b>Injury Rehab Clinic (1×/career):</b> Downgrade to <b>${esc(r.minorName||'a minor setback')} (${r.minorGames} games)</b> with <b>zero</b> Speed, Vertical, Ceiling, or development penalties.</span></div></div>`:'<div class="note">No GOAT Tokens or rewarded ads available right now. You can earn GOAT Tokens from Day 7 Daily Streak chests.</div>'}
+  </div>`+dock(dk);}
 const isField=e=>e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='range';
 document.addEventListener('focusin',e=>{if(isField(e))document.body.classList.add('kb');});
 document.addEventListener('focusout',e=>{if(!isField(e))return;document.body.classList.remove('kb');setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);document.body.style.minHeight='100.1vh';requestAnimationFrame(()=>document.body.style.minHeight='');},60);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1&&!document.activeElement?.matches?.('input[type=text]'))window.scrollTo(window.scrollX,window.scrollY);});
 const BIG=['clutch','fa','retire','farewell','trade'];
-function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
+function simEnd(){let g=0;while(S.stage==='nba'&&g++<120){if(S.rehabPending&&typeof applyClinicDecision==='function')applyClinicDecision(false);else if(S.pend&&BIG.includes(S.pend.kind)&&!SAVE_OFF)break;else if(S.pend)choose(S.pend.kind==='summer'?S.pend.opts.length-2:S.pend.kind==='clutch'?S.pend.best:0);else if(S.poLive)poSkipAll();else simNBA(true);}render();scrollTo(0,0);}
 // Whole Career: fast-sims the rest of the pro career to retirement with intentionally mid auto-spend
 // and routine safe choices so one tap reaches the career recap without letting players cheese optimal grinds.
 function wholeCareer(){const u=UI();u.auto=0;u.autoWhy=null;u.seq=null;u.simmed=null;u.spend=false;
   const r0=render;render=()=>{};let g=0;
   try{while(S.stage==='nba'&&g++<200){
-    if(S.pend){const p=S.pend,k=p.kind;
+    if(S.rehabPending&&typeof applyClinicDecision==='function')applyClinicDecision(false);
+    else if(S.pend){const p=S.pend,k=p.kind;
       const idx=k==='retire'||k==='farewell'?Math.min(1,p.opts.length-1):0;
       choose(idx);}
     else if(S.poLive)poSkipAll();
@@ -81,9 +98,74 @@ function autoCard(){const u=UI();if(!u.auto||!['cut','points'].includes(u.autoWh
   return`<div class="card flash"><div class="ev gold">⏸ Career sim paused: ${u.autoWhy==='cut'?`your roster spot is at risk at ${OV()} OVR. Spend your ${S.bank} points to raise it`:`you have ${S.bank} bonus points to spend`}. Then tap Whole Career ⏭ to keep going.</div>${u.autoWhy==='cut'?`<button class="wide" style="margin-top:8px" onclick="openProfile('skills')">Spend points</button>`:''}</div>`;}
 function simmedCard(){const q=UI().simmed;if(!q||S.stage!=='nba')return'';const rows=S.nba.slice(q[0],q[1]);if(!rows.length)return'';
   return`<div class="card"><div class="sh">⏩ <span class="grow">While you simmed</span><b class="muted">${rows.length} season${rows.length>1?'s':''}</b></div>${rows.map(s=>`<div class="ev"><span><b>Season ${s.yr}</b> · ${esc(tShort(s.team))} ${s.wins}-${82-s.wins} · ${f1(s.ppg)} / ${f1(s.rpg)} / ${f1(s.apg)} · ${s.po||'Missed playoffs'}${s.ovrIn!=null&&s.ovr?` · OVR ${s.ovrIn} to ${Math.round(dsp(s.ovr))}`:''}${s.aw.length?` · <span class="gold">${s.aw.join(', ')}</span>`:''}</span></div>`).join('')}<div class="note">Full season cards are in your profile timeline.</div></div>`;}
-function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){simNBA(true);if(bigS(S.nba[S.nba.length-1]))break;}
+function simAll(){UI().simmed=null;UI().auto=0;UI().autoWhy=null;let g=0;const n0=S.nba.length,bigS=l=>l&&l.aw.some(x=>/Champion|^MVP$/.test(x));while(S.stage==='nba'&&!S.pend&&g++<25){if(S.rehabPending&&typeof applyClinicDecision==='function')applyClinicDecision(false);else simNBA(true);if(bigS(S.nba[S.nba.length-1]))break;}
   // a title or MVP season, or the last season of a career, always gets its story
   if(S.nba.length>n0&&(bigS(S.nba[S.nba.length-1])||S.stage==='end')&&!(S.pend&&['clutch','mid'].includes(S.pend.kind)))startSeq();else if(S.nba.length>n0)UI().simmed=[n0,S.nba.length];render();scrollTo(0,0);}
+function weeklyEndCard(){
+  const r=S&&S.weeklyResult;if(!r)return'';
+  const trophy=typeof weeklyTrophySVG==='function'?weeklyTrophySVG(r.challengeId,r.medal||'bronze',56):'';
+  const medTxt=r.medal?r.medal.toUpperCase():'QUALIFIED';
+  const rw=[];
+  if(r.gemsAwarded)rw.push(`+${r.gemsAwarded} gem${r.gemsAwarded===1?'':'s'}`);
+  if(r.tokenAwarded)rw.push(`+${r.tokenAwarded} GOAT Token`);
+  if(r.overflowGems)rw.push(`+${r.overflowGems} gems (Token cap)`);
+  return`<div class="card flash">
+    <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
+      ${trophy?`<div style="flex:none">${trophy}</div>`:''}
+      <div class="grow">
+        <div class="sh" style="margin-bottom:3px">🎯 <span class="grow">Weekly Challenge${r.practice?' (Practice)':''}</span><b class="gold">${esc(medTxt)}</b></div>
+        <div style="font-weight:800;font-size:1.05rem">${esc(r.name||'Weekly Challenge')} · <span class="gold">${Number(r.score||0).toLocaleString()} pts</span></div>
+        <div class="sub" style="margin-top:2px">${r.practice?'Practice run — zero attempts spent and no leaderboard submission.':`${rw.length?`Earned ${rw.join(' · ')}. `:''}Best this week: <b>${Number(r.bestScore||r.score||0).toLocaleString()}</b> · ${r.attemptsLeft??0} scored attempt${r.attemptsLeft===1?'':'s'} left.`}</div>
+      </div>
+    </div>
+    <button class="ghost wide sm" style="margin-top:10px" onclick="openMenu('weekly')">🎯 Open Weekly Challenge Hub</button>
+  </div>`;
+}
+function starting5RecommenderCard(){
+  if(typeof rankCardList!=='function')return'';
+  const cards=rankCardList();
+  const sqCards=typeof rankedSquadCards==='function'?rankedSquadCards():[];
+  const REC_BY_SLOT={
+    PG:{slot:'PG',archIdx:3,height:74,shortName:'Floor General',title:'a Playmaking Point Guard',reason:'Lead ball-handler to run the offense and lift Playmaking.'},
+    SG:{slot:'SG',archIdx:0,height:77,shortName:'Sharpshooter',title:'a Floor-Spacing Guard',reason:'Perimeter shooting threat to stretch the defense.'},
+    SF:{slot:'SF',archIdx:2,height:79,shortName:'Two-Way Wing',title:'a Two-Way Wing',reason:'Versatile wing defender and scorer on the perimeter.'},
+    PF:{slot:'PF',archIdx:5,height:81,shortName:'Post Bully',title:'a Physical Power Forward',reason:'Interior muscle, scoring touch, and rebounding presence.'},
+    C:{slot:'C',archIdx:1,height:84,shortName:'Rim Protector',title:'a Rim-Protecting Center',reason:'Defensive anchor to lock down the paint and glass.'}
+  };
+  let rec=REC_BY_SLOT.PG,badge=`${cards.length}/5 HOF cards`,detail='';
+  if(sqCards.length===5&&typeof rateRankedSquad==='function'){
+    const rated=rateRankedSquad(sqCards);
+    const bars=[
+      ['P',rated.P,'Playmaking',REC_BY_SLOT.PG],
+      ['S',rated.S,'Spacing',REC_BY_SLOT.SG],
+      ['R',rated.R,'Rim Defense',REC_BY_SLOT.C],
+      ['D',rated.D,'Perimeter Defense',REC_BY_SLOT.SF],
+      ['B',rated.B,'Rebounding',REC_BY_SLOT.PF]
+    ].sort((a,b)=>a[1]-b[1]);
+    const low=bars[0];
+    rec=low[3];
+    badge=`Lowest Bar: ${low[2]} ${Math.round(low[1])}`;
+    detail=`Your Starting 5's biggest upgrade is <b>${low[2]}</b> (currently <b>${Math.round(low[1])}</b>). ${rec.reason}`;
+  }else{
+    const havePos=new Set(cards.map(c=>c&&c.peak&&c.peak.pos).filter(Boolean));
+    const miss=['PG','C','SF','SG','PF'].find(p=>!havePos.has(p))||'PG';
+    rec=REC_BY_SLOT[miss];
+    detail=cards.length<5
+      ?`You have <b>${cards.length}/5</b> Hall of Fame trading cards — missing a natural <b>${rec.slot}</b>. ${rec.reason}`
+      :`You have ${cards.length} HOF cards ready! Slot your 5 starters or draft a fresh <b>${rec.slot}</b>. ${rec.reason}`;
+  }
+  const hofMinted=S.diff==='hof'&&!S.daily;
+  return`<div class="card rk-rec">
+    <div class="sh">🏆 <span class="grow">Your Starting 5 Needs…</span><b class="gold">${esc(badge)}</b></div>
+    ${hofMinted?`<div class="ev good" style="margin:0 0 8px">🃏 <span><b>Peak HOF Card minted!</b> ${esc(S.name)} is now in your All-Time Starting 5 Card Vault.</span></div>`:''}
+    <div style="font-weight:800;font-size:1.05rem;margin-bottom:3px">Draft ${esc(rec.title)}</div>
+    <div class="sub">${detail}</div>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <button onclick="typeof startRecommendedBuild==='function'?startRecommendedBuild(${rec.archIdx},${rec.height}):(buildAnother(),setDiff('hof'),applyArch(${rec.archIdx}))">🏀 Start HOF ${rec.slot}</button>
+      <button class="ghost" onclick="openMenu('ranked')">🏆 Starting 5</button>
+    </div>
+  </div>`;
+}
 function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g=x=>k[x]||0;
   const p=S.pick,sg=grade(S.scoutAtDraft),tc=grade(Math.max(S.ceiling,c.peak));let story;
   const lowT=['Bust','Journeyman','Role Player'].includes(t);if(p<=10&&c.peak<72&&lowT)story='One of the biggest busts of your draft class.';else if(p<=10&&lowT)story='You never lived up to your lottery billing.';else if(p>=31&&c.peak>=84)story='The steal of the draft. 29+ teams passed on a superstar.';
@@ -106,7 +188,7 @@ function endHTML(){const c=career(),sc=goatScore(c),[t,d]=tierOf(sc,c),k=c.cnt,g
   <details class="card"><summary>📊 More career numbers</summary><div class="stat3" style="margin-top:10px">${[['TOTAL STL',Math.round(c.stl||0).toLocaleString()],['TOTAL BLK',Math.round(c.blk||0).toLocaleString()],['GAMES',c.gp],['TOTAL REB',Math.round(c.reb).toLocaleString()],['TOTAL AST',Math.round(c.ast).toLocaleString()],['PEAK OVR',dsp(c.peak)]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div></details>
   <details class="card"><summary>🌟 Legend benchmarks · ${bm.filter(x=>x[1]).length}/${bm.length}</summary>${bm.map(([l,ok])=>`<div class="ev ${ok?'good':'muted'}">${ok?'✅':'⬜'} ${l}</div>`).join('')}</details>
   ${(S.log||[]).length?`<details class="card"><summary>📝 Career decisions · ${S.log.length}</summary>${S.log.map(x=>`<div class="ev">${x}</div>`).join('')}</details>`:''}
-  ${rewardCard()}${lbEndCard(c,sc)}${eraCard()}<details class="card"><summary>🏀 Season log · ${c.seasons}</summary>${seasonTable(false)}</details>${S.nba.length?`<div class="sh" style="margin:14px 0 6px">${icon('calendar','ici')} <span class="grow">Your final season</span></div>`+seasonCard({...S.nba[S.nba.length-1],notes:(S.nba[S.nba.length-1].notes||[]).map(x=>x.replace(/📈 Development: \+\d+ pts to spend · /,'📉 ')).filter(x=>!/pts to spend/.test(x))})+((S.nba[S.nba.length-1].clutch||[]).length?`<div class="card">${S.nba[S.nba.length-1].clutch.map(x=>`<div class="ev ${x.won?'good':'bad'}">${x.won?'✅':'💔'} ${x.title}: ${esc(x.text)}</div>`).join('')}</div>`:''):''}${achHTML(S.newAch)}${hofHTML()}`+dock(`<button onclick="buildAnother()">Build Another</button>`);}
+  ${rewardCard()}${weeklyEndCard()}${starting5RecommenderCard()}${lbEndCard(c,sc)}${eraCard()}<details class="card"><summary>🏀 Season log · ${c.seasons}</summary>${seasonTable(false)}</details>${S.nba.length?`<div class="sh" style="margin:14px 0 6px">${icon('calendar','ici')} <span class="grow">Your final season</span></div>`+seasonCard({...S.nba[S.nba.length-1],notes:(S.nba[S.nba.length-1].notes||[]).map(x=>x.replace(/📈 Development: \+\d+ pts to spend · /,'📉 ')).filter(x=>!/pts to spend/.test(x))})+((S.nba[S.nba.length-1].clutch||[]).length?`<div class="card">${S.nba[S.nba.length-1].clutch.map(x=>`<div class="ev ${x.won?'good':'bad'}">${x.won?'✅':'💔'} ${x.title}: ${esc(x.text)}</div>`).join('')}</div>`:''):''}${achHTML(S.newAch)}${hofHTML()}`+dock(`<button onclick="buildAnother()">Build Another</button>`);}
 function hofHTML(full){const h=hallList();if(!h.length)return'';
   return`<details class="card" ${full?'open':''}><summary>🏛️ Your Hall of Builds · ${h.length}</summary><div class="hofl">${h.map((x,i)=>`<div class="hofr"><div class="hk">${i+1}</div><div><div class="hname"><b>${esc(x.name)}</b><span class="htier">${x.tier}</span></div><div class="hrole">${x.arch?esc(x.arch):x.pos}${x.bd?` · ${x.bd} badge${x.bd===1?'':'s'}`:''}</div><div class="hstats"><span>${x.diff?DIFFS[x.diff].name.split(' ')[0]+' ':''}Score <b>${x.score}</b></span><span><b>${f1(x.ppg)}</b> PPG</span><span><b>${x.rings}</b> ring${x.rings===1?'':'s'}</span><span><b>${x.mvp}</b> MVP</span><span>${x.pick>=61?'Undrafted':'Pick <b>#'+x.pick+'</b>'}</span></div>${x.hl&&x.hl.length?`<div class="note">${x.hl.map(esc).join(' · ')}</div>`:''}</div></div>`).join('')}</div></details>`;}
 function achHTML(fresh,full){const have=achHave(),n=Object.keys(have).length;fresh=fresh||[];

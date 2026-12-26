@@ -48,6 +48,7 @@ function mmSimNpc(a,b){
   return{a,b,sa:aWon?hi:lo,sb:aWon?lo:hi,ot,winner:aWon?a:b,done:true};
 }
 function mmOppFromTeam(t){return{name:t.n,seed:t.s,str:t.r,wins:t.w,losses:35-t.w};}
+function mmTeamStr(){return S.weekly&&S.weekly.id==='cinderella'?76:S.teamStr;}
 function mmBuildBracket(mySeed,myRegion,ctx){
   const used=new Set([S.school]);
   const regs={};
@@ -55,7 +56,7 @@ function mmBuildBracket(mySeed,myRegion,ctx){
   for(const rg of MM_REGIONS){
     const bySeed={};
     for(let sd=1;sd<=16;sd++){
-      bySeed[sd]=(rg===myRegion&&sd===mySeed)?{n:S.school,s:mySeed,r:Math.round(S.teamStr),w:ctx.wins,me:1}:mmMakeTeam(sd,used);
+      bySeed[sd]=(rg===myRegion&&sd===mySeed)?{n:S.school,s:mySeed,r:Math.round(mmTeamStr()),w:ctx.wins,me:1}:mmMakeTeam(sd,used);
     }
     if(rg===myRegion){
       const r0=MM_SEED_PAIRS.map(([s1,s2],idx)=>{
@@ -129,14 +130,15 @@ function mmPlayOne(){
   const o=ctx.o,hm=ctx.hurt?.65:1;
   // Win probability blends team strength, player OVR, seed matchup, clutch gene, and tournament pressure
   const seedEdge=(opp.seed-m.seed)*.018;
-  const strEdge=(S.teamStr-opp.str)*.012;
+  const tStr=mmTeamStr();
+  const strEdge=(tStr-opp.str)*.012;
   const cl=(S.traits&&S.traits.clutch)||3;
   const q=clamp(.50+seedEdge+strEdge+(o-68)*.012+(ctx.wins-24)*.014+(cl-3+(S.clutchExtra||0))*.028+(bsm()?.03:0)-rd*.022-(ctx.hurt?.08:0),.08,.94);
   const won=R()<q;
   const close=R()<.34;
   const ot=close&&R()<.24;
   const margin=ot?ri(1,5):close?ri(1,6):ri(7,19);
-  const baseScore=Math.round(clamp(70+(S.teamStr-65)*.22+(o-65)*.14+gauss()*6,54,92));
+  const baseScore=Math.round(clamp(70+(tStr-65)*.22+(o-65)*.14+gauss()*6,54,92));
   const myScore=won?baseScore+(ot?6:0):Math.max(48,baseScore-margin+(ot?6:0));
   const oppScore=won?Math.max(46,myScore-margin):myScore+margin;
   // Single-game player box score
@@ -258,7 +260,8 @@ function mmFinalize(){
     ev,acc,proj:projRange(),
     mm:{seed:m.seed,region:m.region,champ:m.champ,lostRound:m.lostRound,wins:winsInDance,mop,avgPpg,avgRpg,avgApg,games:m.games}
   });
-  const maxY=S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;
+  const maxY=S.weekly&&S.weekly.id==='one_and_done'?1:S.weekly&&S.weekly.id==='cinderella'?4:S.redshirt?5:4;if(S.col.length>=maxY)S.mustDeclare=true;
+  if(!globalThis.__io&&typeof recordMilestoneProgress==='function')recordMilestoneProgress({type:'college_tourney',champ:m.champ,mop,wins:winsInDance,tier:S.tier,weekly:S.weekly});
   S.mm=null;
   return true;
 }

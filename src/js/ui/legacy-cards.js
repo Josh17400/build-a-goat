@@ -18,8 +18,11 @@ function allTimeCard(){if(!S.L||!S.L.leg||!S.nba.length)return'';const u=UI(),k=
   <div class="scroll clslist"><table><tr><th>#</th><th>PLAYER</th><th>${k==='score'?'LEGACY':k.toUpperCase()}</th></tr>${l.slice(0,15).map(row).join('')}${mi>=15?row(l[mi],mi):''}</table></div>
   <div class="note">Legends from past eras plus everyone who played in yours. The GOAT debate uses the same legacy score as your GOAT score.</div></details>`;}
 function plaqueHTML(c,sc,t){const g=x=>c.cnt[x]||0,gp=c.gp||1,top=[['Champion','🏆','Ring'],['MVP','👑','MVP'],['Finals MVP','🏅','Finals MVP'],['All-Star','⭐','All-Star'],['DPOY','🛡️','DPOY'],['Scoring Title','🔥','Scoring title'],['All-NBA 1st','🥇','All-NBA 1st']].filter(([k])=>g(k)).slice(0,5);
-  return`<div class="plaque"><div class="row" style="align-items:flex-start;gap:14px">${avatar(teamLook(S.look,S.nba.length?mainTeam():null),S.age,100,1)}<div class="grow">
+  const av=typeof myFramedAvatar==='function'?myFramedAvatar(teamLook(S.look,S.nba.length?mainTeam():null),S.age,100,1,false):avatar(teamLook(S.look,S.nba.length?mainTeam():null),S.age,100,1);
+  const pt=typeof myPrestigeTitle==='function'?myPrestigeTitle():'';
+  return`<div class="plaque"><div class="row" style="align-items:flex-start;gap:14px">${av}<div class="grow">
   <div class="sub" style="letter-spacing:2px">BUILD A GOAT · <span style="white-space:nowrap">${((S.eraStart&&S.eraStart!==S.era?ERAS.find(e=>e.id===S.eraStart).name.replace(/^\S+\s/,'')+' – ':'')+era().name.replace(/^\S+\s/,'')).toUpperCase().replace(' – ','</span> – <span style="white-space:nowrap">')}</span></div><div class="pname">${S.name}</div>
+  ${pt?`<div style="margin:2px 0 4px">${pt}</div>`:''}
   <div class="tier" style="font-size:1.6rem;text-align:left;margin:2px 0">${t}</div>
   <div class="sub">${archName()} · ${ht(S.height)} · ${pickTxt(S.pick)} · ${c.seasons} season${c.seasons===1?'':'s'}</div></div></div>
   <div class="stat3" style="margin-top:10px">${[['PPG',f1(c.pts/gp)],['RPG',f1(c.reb/gp)],['APG',f1(c.ast/gp)],['SPG',f1((c.stl||0)/gp)],['BPG',f1((c.blk||0)/gp)],['PTS',Math.round(c.pts).toLocaleString()]].map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div>

@@ -19,7 +19,7 @@ function relevant(){const top=ARCHS[archetype().id].wn.slice().sort((a,b)=>b[1]-
 const sname=k=>SUBS[Object.keys(SUBS).find(c=>SUBS[c].some(x=>x[0]===k))].find(x=>x[0]===k)[1];
 function pick3(list,n){const L=list.slice(),o=[];while(o.length<n&&L.length)o.push(L.splice(ri(0,L.length-1),1)[0]);return o;}
 // every summer: 1 high-risk gamble, 1 medium/low-risk gamble, 2 safe options
-function summerSet(title,text,HIGH,MED,SAFE,kind){const modern=['10s','20s','30s'].includes(S.era),fits=x=>(modern||!/NIL|podcast/i.test(x.label))&&!(S.farewell&&S.farewell===S.nba.length+1&&/Load management|Sports-science|anti-aging|Yoga|Rest and recover/i.test(x.label))&&!(/rebuild your jump shot/i.test(x.label)&&es('three')>=95&&es('mid')>=95),seen=new Set(S.sumSeen||[]),fresh=l=>{const f=l.filter(x=>!seen.has(x.label));return f.length?f:l;}
+function summerSet(title,text,HIGH,MED,SAFE,kind){const modern=onlineEra(),fits=x=>(modern||!/NIL|podcast/i.test(x.label))&&!(S.farewell&&S.farewell===S.nba.length+1&&/Load management|Sports-science|anti-aging|Yoga|Rest and recover/i.test(x.label))&&!(/rebuild your jump shot/i.test(x.label)&&es('three')>=95&&es('mid')>=95),seen=new Set(S.sumSeen||[]),fresh=l=>{const f=l.filter(x=>!seen.has(x.label));return f.length?f:l;}
   ,H=fresh(HIGH.filter(fits)),M=fresh(MED.filter(fits));const hi=pick(H.length?H:HIGH),md=pick(M.length?M:MED),sf=pick3(fresh(SAFE).length>=2?fresh(SAFE):SAFE,2);const o={title,text,opts:[...sf,md,hi]};S.sumSeen=o.opts.map(x=>x.label);if(kind)o.kind=kind;return o;}
 const two=n=>{const a=relevant();let b=relevant(),g=0;while(b===a&&g++<10)b=relevant();up(a,n);up(b,n);return[a,b];};
 function summerHS(){const yr=YR[S.hs.length],P='☀️ ';return summerSet(`☀️ Summer before ${yr} Year`,'How do you spend the summer?',[

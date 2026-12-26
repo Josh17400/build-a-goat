@@ -1,3 +1,4 @@
+function applySecretWorkout(){if(!S||S.stage!=='nba'||S.daily||!S.pend||S.pend.kind!=='summer'||S.extraDevUsed)return false;S.bank+=8;S.extraDevUsed=true;S.lastResult={ok:true,n:1,text:'🏋️ Secret Workout complete! +8 bonus pts added to your bank.'};return true;}
 function nextQ(){while(S.queue&&S.queue.length){const x=S.queue.shift(),p=x.lazy?eventPend():x.talk?talkPend():x.trade?tradePend():x.evo?evoPend():x.fa?(()=>{const f=faPend();S.lastFa=S.nba.length;return f;})():x.ret?retirePend():x.sum?summerNBA():x;if(p)return p;}return null;}
 
 function choose(i){const p=S.pend;if(!p)return;const nx0={...(S.next||{})},tm0=S.team,tag0=(p.opts[i]&&p.opts[i].desc)||'';S.lastResult=null;const yr=S.nba.length+1,bk0=S.bank,msg=p.opts[i].fn();

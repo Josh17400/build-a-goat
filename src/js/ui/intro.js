@@ -8,14 +8,14 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
   return`<div class="intro"><div class="row" style="justify-content:space-between"><div class="dots">${INTRO.map((x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>${last?'':'<button class="ghost sm" onclick="endIntro()">Skip</button>'}</div>
   <div class="introbig">${icon(ic)}</div><h1 style="text-align:center">${t}</h1><div class="sub" style="text-align:center;font-size:1rem">${d}</div></div>`+dock(`${i?'<div class="two"><button class="ghost" onclick="UI().intro--;render()">Back</button>':''}<button onclick="${last?'endIntro()':'UI().intro++;render()'}">${last?(S.stage==='build'?'Let’s build':'Back to your career'):'Next'}</button>${i?'</div>':''}`);}
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
-const WHATS_NEW_V='1.0.4';
+const WHATS_NEW_V='1.1.0';
 const WHATS_NEW_ITEMS=[
-  ['trophy','March Madness 64-Team Bracket & Transfer Portal','Qualify for the 64-team Big Dance across 4 regions, play game-by-game with live box scores (or skip anytime), and enter the Transfer Portal between college seasons to jump to a new program.'],
-  ['ball','Interactive NABL Playoffs & Career Playoff Stats','Play every Best-of-7 series game-by-game, Sim Series, or Skip Playoffs with a full East & West visual bracket — plus Career Playoff Totals tracked on your Profile and GOAT Plaque.'],
-  ['globe','Global, Friends & Private Leaderboards','Compete worldwide with your Apple Game Center profile, find friends by name or Friend Code, and create private leagues to battle your squad on Pro and Hall of Fame.'],
-  ['clock','New Ageless Trait & Natural Veteran Aging','No more forced retirements on high-OVR stars — Father Time ramps up naturally after 38, and the new Ageless trait delays decline into your late 30s without boosting ceiling.'],
-  ['star','60+ New Random Events & Dating Arc','Over 60 brand-new good and bad random events across HS, College, and NABL — including a funny Girlfriend / Dating arc — with much stronger anti-repeat protection.'],
-  ['sliders','Rebalanced Offseasons, GTP Store & Whole Career Sim','High-risk summer gambles now pay real jackpots above safe options, Whole Career sims straight to your recap in one tap, the GTP Store is fixed & rebalanced, and the creator steps cleanly Back / Next.']];
+  ['trophy','All-Time Starting 5 & Trading Cards','Immortalize retired Hall of Fame builds as 10-tier Team Color Match trading cards (Base Hardwood → 1-of-1 Black Finite GOAT 10 Slab), flip any card in 3D to scout stats, earn Prism Points in Ranked 7-game series, and build your dynasty!'],
+  ['crown','30 Milestone-Only Prestige Cosmetics','Unlock 10 collector frames (up to Obsidian Flame & Animated Mythic GOAT Crown), 10 avatar unlocks, and 10 titles earned strictly by skill and displayed across Leaderboards!'],
+  ['gift','7-Day Daily Streak & GOAT Tokens','Claim escalating daily chests with a Day 7 GOAT Token jackpot, plus voluntary Token-or-Ad perks (Injury Rehab Clinic, Extra Era Spin, Secret Workout, Portal Refresh, Daily 2×).'],
+  ['target','Weekly Challenges & Basketball Arcade','Compete in 8 rotating Weekly Challenges for bespoke Trophy Case medals, and play Three-Point Shootout & Draft Combine: Read & React daily!'],
+  ['ball','The Floor General Era','A brand-new playmaking-first era where elite point guards, tight handles, and dime-droppers rule.'],
+  ['pen','Creator Polish & Beard Color','“Build my own” now cleanly resets points (plus a new Reset Points button), and Beard Color is now independent of Hair Color!']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}

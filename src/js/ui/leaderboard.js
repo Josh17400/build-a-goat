@@ -7,9 +7,13 @@ function lbDoCreate(){const el=document.getElementById('lbNewBoard');if(el&&type
 function lbDoJoin(){const el=document.getElementById('lbJoinCode');if(el&&typeof LB!=='undefined'){const v=el.value;el.value='';LB.joinBoard(v);}}
 function lbSaveName(){const el=document.getElementById('lbNameIn');if(el&&typeof LB!=='undefined')LB.setWebName(el.value);}
 
-function lbAvatar(look){
+function lbAvatar(look,row,mine){
   const L=look&&typeof look==='object'?look:{skin:4,hair:1,hc:0,fh:0,face:0,head:0,arms:0,jew:0,guard:0,jer:0,trim:0,js:0,num:23};
-  return`<div class="lbav">${avatar(L,24,44,1)}</div>`;
+  const lo=mine&&typeof cosmeticLoadout==='function'?cosmeticLoadout():null;
+  const fr=(row&&row.equipped_frame)||(lo&&lo.frame)||null;
+  const av=(row&&Array.isArray(row.equipped_cosmetics)&&row.equipped_cosmetics.length?row.equipped_cosmetics:null)||(lo&&lo.avatar)||[];
+  const inner=typeof framedAvatar==='function'&&(fr||av.length)?framedAvatar(L,24,44,{frameId:fr,cosmetics:av,bg:1,compact:true}):avatar(L,24,44,1);
+  return`<div class="lbav">${inner}</div>`;
 }
 
 function lbRowHTML(r,meId,opts){
@@ -17,6 +21,9 @@ function lbRowHTML(r,meId,opts){
   const mine=meId&&r.player_id===meId;
   const rkCls=r.rank===1?'r1':r.rank===2?'r2':r.rank===3?'r3':'';
   const hasScore=r.goat_score!=null;
+  const lo=mine&&typeof cosmeticLoadout==='function'?cosmeticLoadout():null;
+  const titleId=r.equipped_title||(lo&&lo.title)||null;
+  const titleHtml=titleId&&typeof prestigeTitleHTML==='function'?`<div style="margin:2px 0">${prestigeTitleHTML(titleId)}</div>`:'';
   const stats=hasScore
     ?`<div class="hstats" style="margin-top:4px">${r.rings?`<span>🏆 <b>${r.rings}</b></span>`:''}${r.mvps?`<span>👑 <b>${r.mvps}</b></span>`:''}<span><b>${f1(Number(r.ppg||0))}</b> PPG</span>${r.peak_ovr?`<span>Peak <b>${r.peak_ovr}</b></span>`:''}</div>`
     :`<div class="sub" style="margin-top:2px;font-size:.78rem">No ${LB.state.diff==='hof'?'Hall of Fame':'Pro'} run posted yet</div>`;
@@ -26,10 +33,10 @@ function lbRowHTML(r,meId,opts){
   const rmBtn=opts.canRemove&&!mine?`<button class="ghost sm" style="min-width:34px;padding:4px 8px;font-size:.75rem" aria-label="Remove ${esc(r.display_name)}" onclick="LB.removeFriend('${esc(r.player_id)}')">✕</button>`:'';
   return`<div class="lbrow ${mine?'mine':''}">
     <div class="lbrank ${rkCls}">${hasScore?'#'+r.rank:'—'}</div>
-    ${lbAvatar(r.avatar_look)}
+    ${lbAvatar(r.avatar_look,r,mine)}
     <div class="grow" style="min-width:0">
       <div class="hname"><b>${esc(r.display_name||'Player')}${mine?' <span class="gold">(you)</span>':''}</b>${r.friend_code?`<span class="lbtag">${esc(r.friend_code)}</span>`:''}</div>
-      ${subLine}${stats}
+      ${titleHtml}${subLine}${stats}
     </div>
     <div class="lbscore">${hasScore?`<b>${r.goat_score}</b><small>GOAT</small>`:'<small class="muted">—</small>'}${rmBtn}</div>
   </div>`;
@@ -40,18 +47,24 @@ function lbProfileCard(){
   const badge=p&&p.source==='gamecenter'
     ?`<span class="pill gold">🎮 Apple Game Center</span>`
     :LB.isMock()?`<span class="pill">🧪 Preview Mode (?dev=1)</span>`:`<span class="pill">🌐 Web Profile</span>`;
+  const lo=typeof cosmeticLoadout==='function'?cosmeticLoadout():{frame:null,title:null,avatar:[]};
+  const myAv=typeof framedAvatar==='function'&&S&&S.look?framedAvatar(teamLook(S.look),24,52,{frameId:lo.frame,cosmetics:lo.avatar,bg:1,compact:true}):'';
   return`<div class="card">
     <div class="sh">${icon('user')} <span class="grow">Your Profile</span>${badge}</div>
     <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+      ${myAv?`<div style="flex:none">${myAv}</div>`:''}
       <div class="grow">
         ${p&&p.source==='gamecenter'
-          ?`<div style="font-weight:800;font-size:1.1rem">${esc(p.display_name)}</div><div class="sub">Signed in via Apple Game Center. Your Pro and Hall of Fame careers submit automatically.</div>`
-          :`<div class="row" style="gap:6px;flex-wrap:nowrap"><input id="lbNameIn" type="text" maxlength="24" value="${esc(p?p.display_name:'GOAT Player')}" placeholder="Your display name" style="padding:8px 10px;font-size:.92rem"><button class="ghost sm" onclick="lbSaveName()">Save</button></div><div class="sub" style="margin-top:4px">${gc?'Sign in to Game Center in iOS Settings to use your Apple profile.':'On iOS, your Apple Game Center profile connects automatically.'}</div>`}
+          ?`<div style="font-weight:800;font-size:1.1rem">${esc(p.display_name)}</div>${lo.title&&typeof prestigeTitleHTML==='function'?`<div style="margin:3px 0">${prestigeTitleHTML(lo.title)}</div>`:''}<div class="sub">Signed in via Apple Game Center. Your Pro and Hall of Fame careers submit automatically.</div>`
+          :`<div class="row" style="gap:6px;flex-wrap:nowrap"><input id="lbNameIn" type="text" maxlength="24" value="${esc(p?p.display_name:'GOAT Player')}" placeholder="Your display name" style="padding:8px 10px;font-size:.92rem"><button class="ghost sm" onclick="lbSaveName()">Save</button></div>${lo.title&&typeof prestigeTitleHTML==='function'?`<div style="margin-top:4px">${prestigeTitleHTML(lo.title)}</div>`:''}<div class="sub" style="margin-top:4px">${gc?'Sign in to Game Center in iOS Settings to use your Apple profile.':'On iOS, your Apple Game Center profile connects automatically.'}</div>`}
       </div>
     </div>
     ${p&&p.friend_code?`<div class="lbcodebar">
       <div><small class="muted" style="display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Your Friend Code</small><b class="lbcode">${esc(p.friend_code)}</b></div>
-      <button class="ghost sm" onclick="LB.copyText('${esc(p.friend_code)}','Friend code copied')">Copy code</button>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button class="ghost sm" onclick="openMenu('cosmetics')">👑 Wardrobe</button>
+        <button class="ghost sm" onclick="LB.copyText('${esc(p.friend_code)}','Friend code copied')">Copy code</button>
+      </div>
     </div>`:''}
     ${gc?`<button class="ghost wide" style="margin-top:10px" onclick="Plat.gcShow('${st.diff}')">🏆 Open Apple Game Center Leaderboard</button>`:''}
   </div>`;
@@ -95,7 +108,7 @@ function lbFriendsTab(){
     </div>
     ${Array.isArray(st.searchRes)?(st.searchRes.length
       ?`<div class="lblist" style="margin-top:8px">${st.searchRes.map(p=>`<div class="lbrow">
-          ${lbAvatar(p.avatar_look)}
+          ${lbAvatar(p.avatar_look,p,false)}
           <div class="grow" style="min-width:0">
             <div class="hname"><b>${esc(p.display_name)}</b><span class="lbtag">${esc(p.friend_code)}</span></div>
             <div class="hrole">${p.best_score?`Best GOAT Score: <b class="gold">${p.best_score}</b>`:'No score posted yet'}</div>
@@ -112,7 +125,7 @@ function lbFriendsTab(){
   const reqCard=incoming.length?`<div class="card deal">
     <div class="sh">📩 <span class="grow">Friend Requests</span><b>${incoming.length}</b></div>
     <div class="lblist">${incoming.map(r=>`<div class="lbrow">
-      ${lbAvatar(r.avatar_look)}
+      ${lbAvatar(r.avatar_look,r,false)}
       <div class="grow" style="min-width:0"><div class="hname"><b>${esc(r.display_name)}</b><span class="lbtag">${esc(r.friend_code)}</span></div><div class="sub">Wants to compete on your Friends board</div></div>
       <div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="sm" onclick="LB.respondFriend('${esc(r.id)}',true)" ${st.busyAction?'disabled':''}>Accept</button>

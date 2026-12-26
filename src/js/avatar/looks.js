@@ -29,12 +29,12 @@ const BROWS=['Classic','Thick','Thin','Slit'];
 const NOSES=['Classic','Wide','Button','Long','Round'];
 const MARKS=['None','Freckles','Beauty Mark','Brow Scar','Cheek Scar','Eye Black','Nose Strip','Bandage'];
 const LOOKS=[['skin','Skin',()=>SKINS.map(x=>x[0])],['hair','Hair',()=>HAIRS],['hc','Hair Color',()=>HAIRCOL.map(x=>x[0])],['fh','Facial Hair',()=>FACIAL],['face','Expression',()=>FACES],['head','Headwear',()=>HEADW],['arms','Arms',()=>ARMS],['jew','Jewelry',()=>JEWEL],['guard','Mouthguard',()=>GUARD],['jer','Jersey',()=>JERSEYS.map(x=>x[0])],['trim','Trim',()=>TRIMS.map(x=>x[0])],['js','Uniform',()=>JSTYLE],
-  ['fs','Face Shape',()=>FSHAPE,1],['ey','Eyes',()=>EYES,1],['ec','Eye Color',()=>EYECOL.map(x=>x[0]),1],['br','Brows',()=>BROWS,1],['no','Nose',()=>NOSES,1],['mk','Marks',()=>MARKS,1]];
+  ['fs','Face Shape',()=>FSHAPE,1],['ey','Eyes',()=>EYES,1],['ec','Eye Color',()=>EYECOL.map(x=>x[0]),1],['br','Brows',()=>BROWS,1],['no','Nose',()=>NOSES,1],['mk','Marks',()=>MARKS,1],['bc','Beard Color',()=>['Match Hair',...HAIRCOL.map(x=>x[0])],1]];
 function randLook(){const L={num:ri(0,99)};for(const[k,,o,derived]of LOOKS)if(!derived)L[k]=ri(0,o().length-1);
   if(R()<.45)L.fh=ri(0,1);if(R()<.55)L.head=0;if(R()<.7)L.guard=0;if(R()<.5)L.jew=0;if(R()<.4)L.arms=0;if(R()<.75)L.hc=ri(0,3);if(R()<.6)L.js=0;if(TRIMS[L.trim][0]===JERSEYS[L.jer][0])L.trim=(L.trim+1)%TRIMS.length;return faceFeatures(L);}
 // face features for a rolled look, from its own numbers (no dice). Most faces carry no mark, classic brows and dark eyes.
 function faceFeatures(L){const r=makeRng(seedFrom(LOOKS.filter(x=>!x[3]).map(x=>L[x[0]]).join('.')+'#'+L.num)),n=a=>Math.floor(r()*a.length);
-  L.fs=n(FSHAPE);L.ey=n(EYES);L.no=n(NOSES);L.ec=r()<.55?ri0(r,2):n(EYECOL);L.br=r()<.6?0:n(BROWS);L.mk=r()<.62?0:n(MARKS);return L;}
+  L.fs=n(FSHAPE);L.ey=n(EYES);L.no=n(NOSES);L.ec=r()<.55?ri0(r,2):n(EYECOL);L.br=r()<.6?0:n(BROWS);L.mk=r()<.62?0:n(MARKS);if(L.bc==null)L.bc=0;return L;}
 const ri0=(r,k)=>Math.floor(r()*k);
 const hx6=h=>/^#[0-9a-f]{3}$/i.test(h)?'#'+[...h.slice(1)].map(c=>c+c).join(''):h; // '#fff' -> '#ffffff' so colour maths never misreads short hex
 function shade(hex,f){const n=parseInt(hx6(hex).slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255)));return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');}
@@ -79,11 +79,15 @@ function portraitPalette(L,age){
     return shade(c,clamp((light(sk)-.095)/Math.max(light(c),.01)-1,-.67,0));
   };
   const hc=dyed?base:mature(separate(base)),fc=mature(separate(L.hc===6?'#973f25':natural));
+  const bcIdx=Number.isInteger(L.bc)&&L.bc>=1&&L.bc<=HAIRCOL.length?L.bc:0;
+  const bcRaw=bcIdx?color(HAIRCOL,bcIdx-1):null,bcDyed=bcIdx>7;
+  const beardColor=bcIdx?(bcDyed?bcRaw:mature(separate(bcRaw))):fc;
+  const beardGrey=bcDyed?0:grey;
   const brow=shade(fc,light(fc)>.55?-.54:-.24);
   const ink=mix(sk,'#160c12',.82),shadow=mix(shade(sk,-.23),'#882f30',.14);
   const rim=mix(shade(sk,-.49),'#421d25',.28);
   const contrast=(c,b,amount=.22)=>Math.abs(light(c)-light(b))>amount?c:light(b)>.48?'#202034':'#fff6db';
-  return {sk,jc,tc,hc,fc,dyed,grey,ink,shadow,rim,contrast,light,mix,
+  return {sk,jc,tc,hc,fc,beardColor,beardGrey,dyed,grey,ink,shadow,rim,contrast,light,mix,
     brow:Math.abs(light(brow)-light(sk))<.12?shade(sk,-.65):brow};
 }
 
@@ -107,25 +111,30 @@ function portraitJaw(fs){
   const faceD=`M37 58 A23 26.5 0 0 1 83 58 ${contour()}Z`;
   return {faceD,chinY,contour,right};
 }
-function avatar(L,age,size,bg){
-  return drawPortrait(L,age??18,size||90,bg,[0,0,120,140]);
+function avatar(L,age,size,bg,opts){
+  return drawPortrait(L,age??18,size||90,bg,[0,0,120,140],opts);
 }
 // Missing fields on older saves select option zero. Keep the original modulo
 // behaviour for surplus indices without writing any defaults into the save.
 const portraitOptions=LOOKS.map(([key,,options])=>[key,options().length]);
-function drawPortrait(look,age,size,bg,box){
+function drawPortrait(look,age,size,bg,box,opts){
   look=look||{};
   const L={num:clamp(Math.round(+look.num||0),0,99)};
   for(const [key,n] of portraitOptions)L[key]=Math.max(0,look[key]|0)%n;
+  if(look.bc!=null&&(!Number.isInteger(+look.bc)||+look.bc<0||+look.bc>HAIRCOL.length))L.bc=0;
   const art=portraitArt(),palette=portraitPalette(L,age),jaw=portraitJaw(L.fs);
   const {defs,clip,inside,move,path,edge,add}=art,{jc,light}=palette;
   const st=HAIRS[L.hair],f=L.face,hw=L.head,fh=age<17&&L.fh>1?1:L.fh;
-  const frame=typeof S!=='undefined'&&S?S.frame:'Balanced';
+  const frame=(opts&&(opts.frame||opts.physicalFrame))||(typeof S!=='undefined'&&S&&S.frame)||'Balanced';
   const a={...art,...palette,...jaw,L,age,st,f,hw,fh,frame,skinClip:clip(jaw.faceD)};
   const {back,front}=portraitHair(a);
   const {body,jewels}=box[1]+box[3]<77?{body:'',jewels:''}:portraitUniform(a);
   const {ties,gear}=portraitHeadwear(a);
-  const player=body+back+ties+portraitSkin(a)+portraitFeatures(a)+portraitBeard(a)+front+gear+jewels;
+  const pCos=opts&&Array.isArray(opts.cosmetics)&&opts.cosmetics.length&&typeof prestigePortraitLayers==='function'?prestigePortraitLayers(a,opts.cosmetics):null;
+  const pBehind=pCos&&typeof pCos==='object'?(pCos.behind||''):'';
+  const pMid=pCos&&typeof pCos==='object'&&box[1]+box[3]>=77?(pCos.mid||''):'';
+  const pFront=pCos?(typeof pCos==='string'?pCos:(pCos.front||'')):'';
+  const player=pBehind+body+pMid+back+ties+portraitSkin(a)+portraitFeatures(a)+portraitBeard(a)+front+gear+jewels+pFront;
   let card=player;
   if(bg){
     const fit=+clamp(134/(140-(HAIR_TOP[st]||0)),1,1.14).toFixed(3);
@@ -260,7 +269,7 @@ function portraitWhiskers({right,pair},rows){
   return pair(d);
 }
 function portraitBeard(a){
-  const {fh,f,fc,grey,light,sk,chinY,contour,skinClip,path,edge,line,inside,gradient,pair,clip}=a;
+  const {fh,f,L,beardColor:fc,beardGrey:grey,light,sk,chinY,contour,skinClip,path,edge,line,inside,gradient,pair,clip}=a;
   if(!fh)return '';
   const deep=shade(fc,-.42),lit=shade(fc,.26),pale=light(fc)>.57;
   const stroke=edge(deep,pale?.84:.58);
@@ -268,7 +277,7 @@ function portraitBeard(a){
   if(fh===1||fh===4){
     const strap=fh===4,inset=strap?2.15:4.1,drop=strap?-3.1:-5.3;
     const d=`M30 58 H90 V94 H30Z M${83-inset} 58 ${contour(inset,drop)}Z`;
-    const fill=strap?fc:a.mix(sk,'#2a1922',.46);
+    const fill=strap?fc:L.bc?a.mix(sk,fc,.46):a.mix(sk,'#2a1922',.46);
     const fade=a.add(id=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${fill}" stop-opacity="0"/><stop offset=".34" stop-color="${fill}"/></linearGradient>`);
     const whiskers=line(portraitWhiskers(a,strap?1:3),strap?texture:fc,.48,strap?.19:.46);
     return inside(skinClip,path(d,fade,`fill-rule="evenodd" opacity="${strap?1:.54}"`)+whiskers);

@@ -345,6 +345,7 @@ function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
     if(!said&&p.retired&&!seen.includes(p.id+'ret')&&(p.car&&p.car.pts>8000)){seen.push(p.id+'ret');hist.push(pick([`🎓 ${p.name}, from your high school class, retires after ${Math.round(p.car.pts).toLocaleString()} points`,`🎓 Your old classmate ${p.name} calls it a career`]));said=1;S.clsNewsAt=S.nba.length;}}}
   if(S.mentee){const p=L.P.find(x=>x.id===S.mentee),as=p?p.aw['All-Star']||0:0;if(p&&as>(S.menteeAS||0)){hist.push(`🧑‍🏫 Your protégé ${p.name} made ${as===1?'his first':'another'} All-Star team`);S.menteeAS=as;}}
   S.nba[S.nba.length-1].hist=hist;if(OV()>=(S.pkO||0)){S.pkO=OV();S.pkArch=archName();}
+  commitPeakCandidate(c.peakCand||capturePeakCandidate(n+1,a,gp,o));
   // what happens this offseason
   const sea=S.nba.length,oo=ovr();S.queue=[];
   if(S.farewell&&S.farewell<=sea){S.retired='Retires';S.endWhy='The farewell tour is over. Every arena stood for you one last time.';S.pend=null;finish();return;}

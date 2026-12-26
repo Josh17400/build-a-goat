@@ -228,7 +228,7 @@ test('looks: a random look rolls the same dice as before and derives its face fe
   const two = g.randLook();
   eq(one, two, 'the same dice give the same look, features included');
   const rolled = g.LOOKS.filter((x) => !x[3]).length, derived = g.LOOKS.filter((x) => x[3]).map((x) => x[0]);
-  eq(derived, ['fs', 'ey', 'ec', 'br', 'no', 'mk']);
+  eq(derived, ['fs', 'ey', 'ec', 'br', 'no', 'mk', 'bc']);
   ok(used <= 1 + rolled + 12, 'no dice are spent on the derived features (' + used + ' rolls for ' + rolled + ' rolled options)');
   for (const k of derived) ok(Number.isInteger(one[k]) && one[k] >= 0, k + ' is set');
   eq(g.faceFeatures({ ...one }), one, 'deriving again changes nothing');
@@ -720,7 +720,7 @@ test('leaderboards: dev preview supports global, friend search/requests, and pri
   ok(g.lbHTML().includes('My Squad') && g.lbHTML().includes(code), 'private league renders with invite code');
 });
 
-test('returning players see the one-time What\'s New 1.0.4 screen once, while brand-new installs skip it after intro', () => {
+test('returning players see the one-time What\'s New 1.1.0 screen once, while brand-new installs skip it after intro', () => {
   const dev = device();
   // Brand-new player finishes intro -> does not get What's New immediately
   let win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',endIntro,closeWhatsNew,whatsNewSeen};', page([], { storage: dev }));
@@ -728,12 +728,12 @@ test('returning players see the one-time What\'s New 1.0.4 screen once, while br
   eq(!!win.__g.UI().whatsNew, false, 'new player does not see What\'s New before intro');
   win.__g.endIntro();
   eq(win.__g.whatsNewSeen(), true, 'completing intro marks What\'s New seen for fresh installs');
-  // Returning player from 1.0.3 (has bag_intro=1, old bag_whatsnew='1.0.3')
-  dev.setItem('bag_whatsnew', '1.0.3');
+  // Returning player from 1.0.4 (has bag_intro=1, old bag_whatsnew='1.0.4')
+  dev.setItem('bag_whatsnew', '1.0.4');
   const screens = [];
   win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',closeWhatsNew,whatsNewSeen};', page(screens, { storage: dev }));
-  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.0.4 on launch');
-  ok(screens[screens.length - 1].includes('Update 1.0.4') && screens[screens.length - 1].includes('March Madness'), 'What\'s New 1.0.4 screen rendered');
+  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.1.0 on launch');
+  ok(screens[screens.length - 1].includes('Update 1.1.0') && screens[screens.length - 1].includes('All-Time Starting 5'), 'What\'s New 1.1.0 screen rendered');
   win.__g.closeWhatsNew(false);
   eq(win.__g.whatsNewSeen(), true, 'dismissing saves bag_whatsnew');
   // Next launch does not show it again
@@ -987,6 +987,1099 @@ test('funny girlfriend arc: good events can gain a girlfriend with buffs, bad ev
   const out2 = loseEv.f();
   eq(s.gf, 0, 'S.gf reset to 0 after breakup');
   ok(out2[0] === -1 && s.attrs.cons <= cons0, 'losing girlfriend applies negative effect');
+});
+
+test('Build my own / resetBuildSkills() clears premades & Randomize while preserving body, traits and perks', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',ARCH,SUBKEYS,START_A,START_BUDGET,applyArch,randomBuild,buildMyOwn,resetBuildSkills,buildHTML,setPerk,spent,goTab,toggleTrait,startCareer};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+  const s = g.getS();
+  g.setGtp(500);
+  ok(g.setPerk('dev', 1) && g.setPerk('growth', 1), 'purchased GTP perks');
+  s.name = 'Custom Prospect';
+  s.height = 80;
+  s.frame = 'Strong';
+  s.look.hair = 5;
+  s.era = '20s';
+  s.diff = 'hof';
+  g.toggleTrait('work');
+  g.toggleTrait('clutch');
+  const wantTraits = s.picked.slice();
+
+  // Every premade build resets cleanly via buildMyOwn()
+  for (let i = 0; i < g.ARCH.length; i++) {
+    g.applyArch(i);
+    eq(s.arch, g.ARCH[i][0], 'applied premade ' + g.ARCH[i][0]);
+    ok(g.spent() > 0, 'premade spent points');
+    g.buildMyOwn();
+    eq(s.arch, null, 'S.arch cleared after ' + g.ARCH[i][0]);
+    eq(g.spent(), 0, 'spent() is 0 after reset from ' + g.ARCH[i][0]);
+    for (const k of g.SUBKEYS) eq(s.attrs[k], g.START_A, k + ' restored to START_A=40');
+    eq(g.UI().skillsPicked, 1, 'skillsPicked set to 1');
+    eq(g.UI().open, null, 'open accordion cleared');
+    eq([s.height, s.frame, s.name, s.look.hair, s.era, s.diff], [80, 'Strong', 'Custom Prospect', 5, '20s', 'hof'], 'preserved non-skill fields');
+    eq(s.picked, wantTraits, 'preserved locked traits');
+    eq([s.perks.dev, s.perks.growth], [1, 1], 'preserved GTP perks');
+  }
+
+  // Randomize also resets cleanly via buildMyOwn()
+  g.randomBuild();
+  ok(g.spent() > 0, 'Randomize spent points');
+  const randTraits = s.picked.slice();
+  g.buildMyOwn();
+  eq(s.arch, null, 'S.arch null after Randomize reset');
+  eq(g.spent(), 0, 'spent() is 0 after Randomize reset');
+  for (const k of g.SUBKEYS) eq(s.attrs[k], g.START_A, k + ' restored to 40 after Randomize');
+  eq([s.height, s.frame, s.picked, s.perks.dev], [80, 'Strong', randTraits, 1], 'preserved body, traits, perks after Randomize reset');
+
+  // UI Reset points button disabled when already at 0 spent & no arch, enabled after applyArch
+  g.goTab('skills');
+  const htmlClean = g.buildHTML();
+  ok(/onclick="buildMyOwn\(\)"\s+disabled>/.test(htmlClean), 'Reset points button disabled when clean');
+  g.applyArch(0);
+  const htmlDirty = g.buildHTML();
+  ok(/onclick="buildMyOwn\(\)"\s*>/.test(htmlDirty), 'Reset points button enabled after premade');
+
+  // Non-build guard: resetBuildSkills() is a no-op once career starts
+  g.startCareer();
+  const snapAttrs = { ...s.attrs };
+  eq(g.resetBuildSkills(), false, 'resetBuildSkills returns false outside build stage');
+  eq(s.attrs, snapAttrs, 'attrs untouched outside build stage');
+});
+
+test('Independent Beard Color (L.bc) overrides beard only, keeps RNG parity, and stays dyed at 38', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',HAIRCOL,portraitPalette,drawPortrait,buildHTML,goTab,setLook};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+  const sameSvg = (a, b) => a.replace(/av\d+/g, 'av') === b.replace(/av\d+/g, 'av');
+  const base = { num: 12, skin: 3, hair: 2, hc: 0, fh: 5, face: 0, head: 0, arms: 0, jew: 0, guard: 0, jer: 1, trim: 0, js: 0, fs: 0, ey: 0, ec: 0, br: 0, no: 0, mk: 0 };
+
+  // Legacy look without bc matches bc=0 across ages
+  for (const age of [18, 38]) {
+    ok(sameSvg(g.avatar(base, age, 90, 1), g.avatar({ ...base, bc: 0 }, age, 90, 1)), 'missing bc equals bc=0 at age ' + age);
+  }
+  const pal0 = g.portraitPalette({ ...base, bc: 0 }, 24);
+  eq(pal0.beardColor, pal0.fc, 'bc=0 beardColor matches fc');
+  eq(pal0.beardGrey, pal0.grey, 'bc=0 beardGrey matches grey');
+
+  // bc=1..10 overrides beardColor without touching hc, fc, or brow
+  for (let bc = 1; bc <= g.HAIRCOL.length; bc++) {
+    const pal = g.portraitPalette({ ...base, bc }, 24);
+    eq(pal.hc, pal0.hc, 'bc=' + bc + ' does not change hair color');
+    eq(pal.fc, pal0.fc, 'bc=' + bc + ' does not change scalp/fade fc');
+    eq(pal.brow, pal0.brow, 'bc=' + bc + ' does not change eyebrows');
+    const svg = g.avatar({ ...base, bc }, 24, 90, 1);
+    ok(svg.startsWith('<svg') && !/NaN|undefined|null|Infinity/.test(svg), 'bc=' + bc + ' renders valid SVG');
+  }
+  ok(!sameSvg(g.avatar({ ...base, bc: 0 }, 24, 90, 1), g.avatar({ ...base, bc: 5 }, 24, 90, 1)), 'Blonde beard differs visually from Black hair');
+  ok(sameSvg(g.avatar({ ...base, fh: 0, bc: 0 }, 24, 90, 1), g.avatar({ ...base, fh: 0, bc: 8 }, 24, 90, 1)), 'Clean-shaven portrait ignores bc');
+
+  // Dyed beard (indices 8..10 -> HAIRCOL[7..9]) stays dyed at age 38 while natural hair greys
+  for (const bc of [8, 9, 10]) {
+    const pal38 = g.portraitPalette({ ...base, hc: 0, bc }, 38);
+    eq(pal38.beardGrey, 0, 'dyed bc=' + bc + ' has beardGrey=0 at age 38');
+    eq(pal38.beardColor, g.HAIRCOL[bc - 1][1], 'dyed bc=' + bc + ' keeps exact dyed color at age 38');
+    ok(pal38.grey > 0 && pal38.hc !== g.HAIRCOL[0][1], 'natural hair still greys at age 38');
+  }
+  const nat38 = g.portraitPalette({ ...base, hc: 0, bc: 1 }, 38);
+  ok(nat38.beardGrey > 0 && nat38.beardColor !== g.HAIRCOL[0][1], 'natural beard color still greys at age 38');
+
+  // Invalid bc normalizes safely to 0
+  for (const bad of [-1, 99, 1.5, 'nope']) {
+    ok(sameSvg(g.avatar({ ...base, bc: bad }, 24, 90, 1), g.avatar({ ...base, bc: 0 }, 24, 90, 1)), 'invalid bc=' + bad + ' normalizes to Match Hair');
+  }
+
+  // randLook() sets bc=0 without consuming extra RNG rolls
+  let rolls = 0;
+  g.setDice(() => { rolls++; return 0.37; });
+  const rLook = g.randLook();
+  eq(rLook.bc, 0, 'randLook() derives bc=0');
+  const rolledCount = g.LOOKS.filter((x) => !x[3]).length;
+  ok(rolls <= 1 + rolledCount + 12, 'randLook() did not spend dice on bc (' + rolls + ' rolls)');
+
+  // UI hides Beard Color when clean-shaven and shows it with Match Hair swatch when bearded
+  g.goTab('look');
+  g.setLook('fh', 0);
+  ok(!g.buildHTML().includes('Beard Color'), 'Beard Color row hidden when clean-shaven');
+  g.setLook('fh', 5);
+  const beardedHtml = g.buildHTML();
+  ok(beardedHtml.includes('Beard Color') && beardedHtml.includes('sw-match'), 'Beard Color row & Match Hair swatch shown when bearded');
+
+  // Optional opts.frame override renders independently of S.frame
+  g.getS().frame = 'Balanced';
+  ok(!sameSvg(g.avatar(base, 24, 90, 1, { frame: 'Strong' }), g.avatar(base, 24, 90, 1, { frame: 'Lean' })), 'opts.frame overrides portrait physical frame');
+});
+
+test('Floor General Era (pg) prioritizes playmaking (eraWants=pla), integrates cleanly, and boosts assists', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',ERAS,era,eraWants,onlineEra,nextEra,makeLegends,dailyEra,simNBA,eff,ovr,makeRng};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+  const pgEra = g.ERAS.find((e) => e.id === 'pg');
+  ok(pgEra && /Floor General/.test(pgEra.name), 'pg era exists in ERAS');
+  const wSum = Object.values(pgEra.w).reduce((a, b) => a + b, 0);
+  ok(Math.abs(wSum) < 1e-9, 'pg era weights sum to 0 (got ' + wSum + ')');
+
+  const s = g.getS();
+  s.era = 'pg';
+  eq(g.eraWants(), 'pla', 'pg eraWants() === pla');
+  eq(g.onlineEra(), true, 'pg is an online/modern era');
+  eq(g.nextEra('pg'), '20s', 'pg era transitions to 20s');
+  ok(g.dailyEra('2026-12-26') && g.dailyEra('2026-12-26').id, 'dailyEra() returns a valid era');
+
+  // Advance to NBA and verify makeLegends + assist multiplier without changing OVR
+  g.play(() => g.getS().stage === 'nba');
+  const s2 = g.getS();
+  s2.era = 'pg';
+  const legends = g.makeLegends(s2.L);
+  eq(legends.length, 30, 'makeLegends handles pg era cleanly');
+
+  // Compare identical NBA season under 10s vs pg with high playmaking
+  s2.attrs.pass = 92; s2.attrs.handle = 90; s2.attrs.iq = 88;
+  s2.traits.dur = 5; s2.injuryProne = false; s2.next = { inj: -1 };
+  s2.era = '10s';
+  const ovr10s = g.ovr();
+  s2.era = 'pg';
+  const ovrPg = g.ovr();
+  eq(ovrPg, ovr10s, 'pg era never alters OVR');
+  ok(g.eff('pla') >= 85, 'high playmaking eff(pla)=' + g.eff('pla').toFixed(1));
+
+  const runOne = (eraId) => {
+    const seedScript = ';{let _sd=424242;Math.random=()=>{_sd=(_sd*1664525+1013904223)>>>0;return _sd/4294967296;};R=Math.random;S=newPlayer();}';
+    const w = runGame(
+      gameScript(HTML),
+      seedScript + PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',simNBA,makeRng};',
+      page([], { storage: device() })
+    );
+    const x = w.__g;
+    x.play(() => x.getS().stage === 'nba');
+    const st = x.getS();
+    st.attrs.pass = 92; st.attrs.handle = 90; st.attrs.iq = 88;
+    st.traits.dur = 5; st.injuryProne = false; st.pend = null; st.midAt = st.nba.length; st.next = { inj: -1 };
+    st.era = eraId;
+    x.setDice(x.makeRng(123456));
+    x.simNBA(true);
+    return st.nba[st.nba.length - 1];
+  };
+  const sea10s = runOne('10s');
+  const seaPg = runOne('pg');
+  const ratio = seaPg.apg / sea10s.apg;
+  // Expected: pace factor (1 + 0.04 * 0.55 = 1.022) * assist boost (1.10) = ~1.1242
+  ok(ratio > 1.09 && ratio < 1.16, 'pg era boosts assists for high playmaking (10s=' + sea10s.apg.toFixed(2) + ', pg=' + seaPg.apg.toFixed(2) + ', ratio=' + ratio.toFixed(3) + ')');
+});
+
+test('Transfer Portal offers persist across cancel/reopen and reload within the same college year', () => {
+  const dev = device();
+  let g = launch(dev, { withPage: false });
+  // Need portal helpers exported
+  const runPortalBoot = () => runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',openPortal,cancelPortal,pickTransfer,returnSchool,simCol,mmSkip};',
+    page([], { storage: dev })
+  ).__g;
+  g = runPortalBoot();
+  g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
+  const s = g.getS();
+  g.simCol();
+  if (s.mm) g.mmSkip();
+  eq(s.col.length, 1, 'completed freshman season');
+
+  g.openPortal();
+  ok(Array.isArray(s.portal) && s.portal.length >= 3, 'generated initial portal offers');
+  const snap1 = s.portal.map((o) => [o.name, o.tier, o.perk[0]]);
+  g.cancelPortal();
+  eq(s.portal, null, 'cancelPortal clears active portal view');
+  ok(s.portalCache && s.portalCache.yr === 1, 'portalCache persisted for year 1');
+
+  // Reopen in same session -> exact same offers
+  g.openPortal();
+  const snap2 = s.portal.map((o) => [o.name, o.tier, o.perk[0]]);
+  eq(snap2, snap1, 'cancel + reopen returns the exact same offers');
+
+  // Cancel, reload app from save, reopen -> still exact same offers with working perk fn
+  g.cancelPortal();
+  g = runPortalBoot();
+  ok(g.resumeRun(), 'resumed saved run');
+  g.openPortal();
+  const s2 = g.getS();
+  const snap3 = s2.portal.map((o) => [o.name, o.tier, o.perk[0]]);
+  eq(snap3, snap1, 'reload + reopen still returns the exact same offers');
+  eq(typeof s2.portal[0].perk[2], 'function', 'rehydrated perk function is callable');
+
+  // Advancing to Year 2 clears cache and generates fresh year-2 offers
+  g.cancelPortal();
+  g.returnSchool();
+  eq(s2.portalCache, null, 'returnSchool clears portalCache');
+  g.chooseSummer(0);
+  g.simCol();
+  if (s2.mm) g.mmSkip();
+  eq(s2.col.length, 2, 'completed sophomore season');
+  g.openPortal();
+  eq(s2.portalCache.yr, 2, 'portalCache refreshed for year 2');
+  g.pickTransfer(0);
+  eq(s2.portalCache, null, 'pickTransfer clears portalCache');
+  eq(s2.portal, null, 'pickTransfer clears portal');
+});
+
+test('HOF Peak Card Snapshot (S.rankPeak + bag_rank_cards) captures authentic peak season on HOF retirement', async () => {
+  const dev = device();
+  const { shell, calls } = fakeShell();
+  const bootHof = () => runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',rankCardList,capturePeakCandidate,commitPeakCandidate,buildHofCardSnapshot,saveHofCard,setDiff,simNBA,ovr,dsp,SUBKEYS,TRAITS};',
+    page([], { storage: dev, shell, timers: 'hold' })
+  );
+
+  // 1. Pro career does NOT create a HOF rank card
+  let win = bootHof(), g = win.__g;
+  g.setDiff('pro');
+  ok(g.play(), 'Pro career finished');
+  eq(g.rankCardList().length, 0, 'Pro career writes zero cards to bag_rank_cards');
+
+  // 2. Peak tie-breaking unit checks (gp=0 ignored, higher ovrRaw > higher gp > earlier year)
+  const dev2 = device();
+  const pg2 = page([], { storage: dev2, shell, timers: 'hold' });
+  win = runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',rankCardList,capturePeakCandidate,commitPeakCandidate,buildHofCardSnapshot,saveHofCard,setDiff,simNBA,ovr,dsp,SUBKEYS,TRAITS};',
+    pg2
+  );
+  g = win.__g;
+  await g.Plat.boot();
+  g.setDiff('hof');
+  const s = g.getS();
+  s.height = 79;
+  s.frame = 'Strong';
+  g.play(() => g.getS().stage === 'nba');
+  const peakHeight = s.height; // after any HS growth spurts
+
+  // Force a clear peak in Season 1 (gp=82, all attrs 92)
+  for (const k of g.SUBKEYS) s.attrs[k] = 92;
+  s.traits.dur = 5; s.injuryProne = false; s.pend = null; s.midAt = s.nba.length; s.next = { inj: -1 };
+  g.simNBA(true);
+  if (s.nba.length < 1) g.play(() => g.getS().nba.length >= 1);
+  ok(s.rankPeak && s.rankPeak.gp > 0, 'S.rankPeak captured after Season 1');
+  const peakSnap = JSON.parse(JSON.stringify(s.rankPeak));
+  ok(peakSnap.ovrRaw >= 88, 'peak ovrRaw is elite (' + peakSnap.ovrRaw.toFixed(2) + ')');
+
+  // Tie-break check: gp=0 with higher ovrRaw must be ignored
+  const zeroGp = { ...peakSnap, ovrRaw: 99, gp: 0, year: 99 };
+  eq(g.commitPeakCandidate(zeroGp), false, 'gp=0 candidate is rejected');
+  eq(s.rankPeak.year, peakSnap.year, 'peak unchanged after gp=0 candidate');
+
+  // Decline attributes sharply in later seasons, then play to retirement
+  for (const k of g.SUBKEYS) s.attrs[k] = 62;
+  s.age = 38;
+  ok(g.play(), 'HOF career retired cleanly');
+  eq(s.stage, 'end');
+  ok(g.ovr() < peakSnap.ovrRaw - 10, 'retirement OVR is much lower than peak OVR');
+  eq(s.rankPeak.year, peakSnap.year, 'S.rankPeak still holds peak season, not declined retirement year');
+
+  // Verify stored card in bag_rank_cards
+  const cards = g.rankCardList();
+  eq(cards.length, 1, '1 HOF card saved to bag_rank_cards');
+  const card = cards[0];
+  eq(card.diff, 'hof');
+  eq(card.parallel, 0, 'starts at Base parallel 0');
+  eq(card.rankedWins, 0, 'starts with 0 rankedWins');
+  eq(card.clean, true, 'clean flag true when no perks/gear used');
+  eq(card.peak.year, peakSnap.year, 'card peak year matches S.rankPeak');
+  eq(card.peak.age, peakSnap.age, 'card peak age matches S.rankPeak');
+  eq(card.peak.height, peakHeight, 'card peak height matches peak season height');
+  eq(card.peak.frame, 'Strong', 'card peak frame matches');
+  eq(Object.keys(card.peak.attrs).length, g.SUBKEYS.length, 'all 25 peak attrs captured');
+  eq(card.peak.attrs, peakSnap.attrs, 'card peak attrs match peak season exactly');
+  eq(card.peak.bdg, peakSnap.bdg, 'card peak badges match peak season');
+  eq(card.peak.traits, peakSnap.traits, 'card peak traits match');
+  ok(Math.abs(card.peak.ovrRaw - peakSnap.ovrRaw) < 0.002, 'card peak ovrRaw matches');
+  eq(card.peak.ovrDisplay, peakSnap.ovrDisplay, 'card peak ovrDisplay matches');
+
+  // Daily build HOF snapshot returns null; perks/gear sets clean=false
+  s.daily = true;
+  eq(g.buildHofCardSnapshot(), null, 'daily build never produces a HOF rank card');
+  s.daily = false;
+  s.perks = { dev: 1 };
+  const dirtyCard = g.buildHofCardSnapshot();
+  eq(dirtyCard.clean, false, 'clean flag is false when GTP perks were used');
+
+  // iOS mirror includes bag_rank_cards
+  pg2.flushTimers();
+  const mirrored = JSON.parse(calls.put[calls.put.length - 1][1]);
+  ok(typeof mirrored.bag_rank_cards === 'string' && JSON.parse(mirrored.bag_rank_cards).length === 1, 'bag_rank_cards is mirrored to iOS bag_all');
+});
+
+test('GOAT Tokens: wallet cap (5), rolling 7-day cap (2), weekly skill cap, +10 gem overflow, idempotency, spendToken', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',tokens,setTokens,canSpendToken,spendToken,grantToken,tokenInfo,TOKEN_MAX};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+  eq(g.TOKEN_MAX, 5);
+  eq(g.tokens(), 0);
+  eq(g.canSpendToken(), false);
+  eq(g.spendToken(), false, 'cannot spend when balance is 0');
+
+  // Earn 1 daily token + 1 weekly skill token within 7 days -> hits rolling cap of 2
+  const r1 = g.grantToken('daily', '2026-12-01', '2026-12-01');
+  eq([r1.ok, r1.tokens, r1.overflowGems, g.tokens()], [true, 1, 0, 1], 'first token granted');
+  // Duplicate grant (same source + scope) is idempotent and awards nothing
+  const dup = g.grantToken('daily', '2026-12-01', '2026-12-01');
+  eq([dup.ok, dup.duplicate, dup.tokens, dup.overflowGems, g.tokens()], [false, true, 0, 0, 1], 'duplicate grant ignored');
+
+  const r2 = g.grantToken('weekly', '2026-W49', '2026-12-02');
+  eq([r2.ok, r2.tokens, r2.overflowGems, g.tokens()], [true, 1, 0, 2], 'second token (skill) granted');
+  eq(g.tokenInfo('2026-12-02').rollingEarned, 2);
+  eq(g.tokenInfo('2026-12-02').rollingLeft, 0);
+
+  // 3rd token within 7-day rolling window overflows to +10 gems
+  const gemsBefore = g.gems();
+  const r3 = g.grantToken('daily', '2026-12-03', '2026-12-03');
+  eq([r3.ok, r3.tokens, r3.overflowGems, r3.reason, g.tokens()], [true, 0, 10, 'rolling', 2], 'rolling 7-day cap overflows to +10 gems');
+  eq(g.gems(), gemsBefore + 10, '+10 overflow gems paid');
+
+  // Shared weekly skill cap: even if rolling window clears (only 1 earned in last 7d), a 2nd skill source in same UTC week overflows
+  const r4 = g.grantToken('arcade', 'arc-1', '2026-12-08'); // Mon 2026-12-08 (new week, rolling clears 12-01)
+  eq([r4.ok, r4.tokens, g.tokens()], [true, 1, 3], 'arcade skill token granted in new week');
+  const r5 = g.grantToken('ranked', 'rnk-1', '2026-12-10'); // Thu same UTC week (rolling has 1 from 12-08, < 2, so skill cap triggers)
+  eq([r5.ok, r5.tokens, r5.overflowGems, r5.reason], [true, 0, 10, 'skill'], 'shared weekly skill cap overflows to +10 gems');
+
+  // Wallet cap (5): when balance === 5, new grant overflows to +10 gems
+  g.setTokens(5);
+  eq(g.tokens(), 5);
+  const gPreWallet = g.gems();
+  const r6 = g.grantToken('daily', '2026-12-25', '2026-12-25');
+  eq([r6.ok, r6.tokens, r6.overflowGems, r6.reason, g.tokens()], [true, 0, 10, 'wallet', 5], 'wallet cap 5 overflows to +10 gems');
+  eq(g.gems(), gPreWallet + 10);
+
+  // spendToken decrements cleanly
+  ok(g.canSpendToken());
+  eq(g.spendToken(), true);
+  eq(g.tokens(), 4);
+});
+
+test('7-Day Daily Sign-In Streak: Days 1-7, Day 7 Token jackpot, double chest, 28-day grace, and 2-day reset', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',DAILY_REWARDS,streakInfo,canClaimDaily,claimDailyChest,canDoubleDaily,applyDoubleDaily,tokens,setTokens};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+  eq(g.DAILY_REWARDS.length, 7);
+
+  // Claim Days 1 through 7 consecutively
+  const days = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'];
+  let wantGems = 0, wantGtp = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = days[i], rw = g.DAILY_REWARDS[i];
+    eq(g.canClaimDaily(d), true, 'can claim Day ' + (i + 1));
+    const res = g.claimDailyChest(d);
+    eq(res.ok, true);
+    eq(res.cycleDay, i + 1);
+    wantGems += rw.gems;
+    wantGtp += rw.gtp;
+    eq(g.gems(), wantGems, 'gems after Day ' + (i + 1));
+    eq(g.gtpBank(), wantGtp, 'gtp after Day ' + (i + 1));
+    // Same-day idempotency
+    eq(g.canClaimDaily(d), false);
+    eq(g.claimDailyChest(d).ok, false, 'cannot double-claim same UTC day');
+  }
+  eq(g.tokens(), 1, 'Day 7 Jackpot awarded 1 GOAT Token');
+  eq(g.streakInfo('2026-11-07').streak, 7);
+
+  // Double Day 7 Chest: doubles gems (+10) only, NEVER doubles GOAT Token, and is idempotent
+  eq(g.canDoubleDaily('2026-11-07'), true);
+  const dbl7 = g.applyDoubleDaily('2026-11-07');
+  eq([dbl7.ok, dbl7.gems, dbl7.gtp, dbl7.tokens], [true, 10, 0, 0], 'Day 7 double pays +10 gems and 0 extra tokens');
+  eq(g.gems(), wantGems + 10);
+  eq(g.tokens(), 1, 'GOAT Token stayed 1 after doubling Day 7');
+  eq(g.canDoubleDaily('2026-11-07'), false);
+  eq(g.applyDoubleDaily('2026-11-07').ok, false, 'double chest is idempotent');
+
+  // Clock backwards blocked
+  eq(g.canClaimDaily('2026-11-06'), false, 'backdated day cannot claim');
+
+  // Day 8 wraps cycleDay to 1 while streak/totalDays/bestStreak keep climbing
+  const d8 = g.claimDailyChest('2026-11-08');
+  eq([d8.ok, d8.cycleDay, d8.info.streak, d8.info.totalDays, d8.info.bestStreak], [true, 1, 8, 8, 8], 'Day 8 wraps cycle to Day 1 with streak=8');
+
+  // Missing 1 day (gap = 2: 2026-11-08 -> 2026-11-10) triggers 28-day Grace Shield automatically
+  const infoGrace = g.streakInfo('2026-11-10');
+  eq([infoGrace.wouldUseGrace, infoGrace.cycleDay, infoGrace.streak], [true, 2, 8], '1-day miss uses Grace Shield');
+  const d10 = g.claimDailyChest('2026-11-10');
+  eq([d10.ok, d10.usedGrace, d10.cycleDay, d10.info.streak, d10.info.graceReady], [true, true, 2, 9, false], 'Grace Shield preserved streak and entered 28d cooldown');
+
+  // Another 1-day miss inside 28-day grace cooldown resets to Day 1
+  const infoNoGrace = g.streakInfo('2026-11-12');
+  eq([infoNoGrace.wouldReset, infoNoGrace.cycleDay], [true, 1], 'second miss within 28d resets cycle to Day 1');
+  const d12 = g.claimDailyChest('2026-11-12');
+  eq([d12.ok, d12.cycleDay, d12.info.streak, d12.info.bestStreak], [true, 1, 1, 9], 'reset to Day 1 while preserving bestStreak=9');
+
+  // Missing 2+ days (gap >= 3) resets even when grace is ready (>28d later)
+  const infoGap3 = g.streakInfo('2026-12-20');
+  eq([infoGap3.graceReady, infoGap3.wouldReset, infoGap3.cycleDay], [true, true, 1], 'missing 2+ days resets even with grace ready');
+});
+
+test('Dual-choice bonus placements, 4/day ad cap, Extra Era Spin, Injury Rehab Clinic, Secret Workout & Portal Refresh', async () => {
+  let adOutcome = true;
+  const { shell, calls } = fakeShell();
+  shell.ads.available = () => true;
+  shell.ads.showRewarded = () => Promise.resolve({ rewarded: adOutcome });
+  shell.iap.available = () => true;
+  const dev = device();
+  const pg = page([], { storage: dev, shell, timers: 'hold' });
+  const win = runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',tokens,setTokens,adRemainingToday,canWatchBonusAd,recordAdCompletion,canUseBonus,openBonusSheet,closeBonusSheet,bonusSheetHTML,redeemBonus,rollEra,bonusRollEra,bonusEraSpin,setPerk,simNBA,playSeason,applyClinicDecision,resolveClinic,rehabClinicHTML,openPortal,cancelPortal,portalRefresh,applyPortalRefresh,secretWorkout,applySecretWorkout,simCol,mmSkip,shopCard,dailyStripHTML,dailyHubHTML,drawerHTML,makeRng};',
+    pg
+  );
+  const g = win.__g;
+  await g.Plat.boot(); await tick();
+
+  // 1. Remove Ads copy updated & Daily Hub/Strip/Drawer render cleanly
+  ok(g.shopCard().includes('Permanently removes banner ads. Rewarded videos remain completely optional.'), 'Remove Ads copy updated');
+  ok(g.dailyStripHTML().includes('Daily Streak') && g.dailyHubHTML().includes('GOAT Token Wallet') && g.drawerHTML().includes('Token'), 'Daily Strip, Hub & Drawer Token chip render');
+
+  // 2. Daily 4/day non-recap ad cap (career_double uncapped)
+  eq(g.adRemainingToday('2026-12-26'), 4);
+  for (let i = 0; i < 4; i++) {
+    eq(g.canWatchBonusAd('era_spin', '2026-12-26'), true);
+    g.recordAdCompletion('era_spin', '2026-12-26');
+  }
+  eq(g.adRemainingToday('2026-12-26'), 0, '4 non-recap ads exhaust daily cap');
+  eq(g.canWatchBonusAd('secret_workout', '2026-12-26'), false, '5th non-recap ad blocked same day');
+  eq(g.canWatchBonusAd('career_double', '2026-12-26'), true, 'career_double remains uncapped');
+  eq(g.adRemainingToday('2026-12-27'), 4, 'next UTC day resets ad cap to 4/4');
+  // Clear bag_ad_day so today has 4/4 for interactive modal tests below
+  g.Store.remove('bag_ad_day');
+
+  // 3. Extra Era Spin: requires spins <= 0, guaranteed different era, once/build, does NOT unlock GTP spin refund
+  g.setGtp(500);
+  g.rollEra(); // use free spin -> spins=0
+  ok(g.setPerk('spin', 1), 'buy Extra Era Spin GTP perk -> spins=2');
+  g.rollEra(); // use 1 of 2 paid spins -> spins=1 (spin refund now locked because S.spins < 2)
+  g.rollEra(); // use last paid spin -> spins=0
+  eq(g.getS().spins, 0);
+  eq(g.canUseBonus('era_spin'), true, 'bonus era spin available when spins===0');
+  const eraBefore = g.getS().era;
+
+  // Cancelled ad does NOT debit token or ad cap and keeps bonus sheet open
+  g.setTokens(2);
+  g.openBonusSheet('era_spin');
+  ok(g.bonusSheetHTML().includes('Extra League Era Spin') && g.bonusSheetHTML().includes('Use 1 GOAT Token') && g.bonusSheetHTML().includes('Watch a Rewarded Ad'), 'dual-choice sheet shows both Token and Ad');
+  adOutcome = false;
+  await g.redeemBonus('ad');
+  eq([g.tokens(), g.adRemainingToday(), g.getS().era, g.getS().bonusSpinUsed, g.UI().bonusSheet], [2, 4, eraBefore, undefined, 'era_spin'], 'cancelled ad keeps token, ad cap, era and modal intact');
+
+  // Rewarded ad succeeds -> guaranteed different era, once/build, spins stays 0
+  adOutcome = true;
+  await g.redeemBonus('ad');
+  ok(g.getS().era !== eraBefore, 'bonus era spin rolled guaranteed different era (' + eraBefore + ' -> ' + g.getS().era + ')');
+  eq(g.getS().bonusSpinUsed, true);
+  eq(g.getS().spins, 0, 'S.spins untouched so paid GTP spin refund remains locked');
+  ok(!g.setPerk('spin', -1) && g.getS().perks.spin === 1, 'paid GTP spin refund stays locked after bonus era spin');
+  eq(g.adRemainingToday(), 3, 'non-recap ad decremented daily cap to 3/4');
+  eq(g.canUseBonus('era_spin'), false, 'cannot use bonus era spin twice on same build');
+
+  // 4. Transfer Portal Refresh + Secret Workout share S.extraDevUsed (1x/career)
+  g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
+  const s = g.getS();
+  g.simCol();
+  if (s.mm) g.mmSkip();
+  g.openPortal();
+  const prevOffers = s.portal.map((o) => o.name + '|' + o.perk[0]);
+  eq(g.canUseBonus('portal_refresh'), true);
+  g.openBonusSheet('portal_refresh');
+  await g.redeemBonus('token');
+  eq(g.tokens(), 1, 'Portal Refresh spent 1 GOAT Token');
+  eq(s.extraDevUsed, true, 'Portal Refresh marked S.extraDevUsed');
+  const newOffers = s.portal.map((o) => o.name + '|' + o.perk[0]);
+  const changed = newOffers.filter((k) => !prevOffers.includes(k)).length;
+  ok(changed >= 2, 'Portal Refresh generated >=2 new offers (changed ' + changed + ')');
+  // Refreshed offers persist across cancel + reopen
+  g.cancelPortal();
+  g.openPortal();
+  eq(s.portal.map((o) => o.name + '|' + o.perk[0]), newOffers, 'refreshed portal offers persist across cancel+reopen');
+  eq(g.canUseBonus('portal_refresh'), false, 'cannot refresh portal twice');
+
+  // Verify Secret Workout is blocked when Portal Refresh already used S.extraDevUsed, and works on a fresh career
+  g.cancelPortal();
+  g.play(() => g.getS().stage === 'nba');
+  s.pend = { kind: 'summer', title: 'Summer', text: 'Pick', opts: [] };
+  eq(g.canUseBonus('secret_workout'), false, 'Secret Workout blocked because Portal Refresh used shared S.extraDevUsed');
+  s.extraDevUsed = false;
+  const bank0 = s.bank;
+  eq(g.canUseBonus('secret_workout'), true);
+  g.openBonusSheet('secret_workout');
+  await g.redeemBonus('token');
+  eq(g.tokens(), 0, 'Secret Workout spent 1 GOAT Token');
+  eq(s.bank, bank0 + 8, 'Secret Workout added +8 points to S.bank');
+  eq(s.extraDevUsed, true);
+  ok(s.pend && s.pend.kind === 'summer', 'summer decision remains open after Secret Workout');
+
+  // 5. Injury Rehab Clinic: Season 1 rookie playSeason(simNBA) pause (no crash), accept -> minor (0 stat loss), decline -> major, fast sim unaffected
+  const triggerMajor = (fast) => {
+    const devC = device();
+    const w = runGame(
+      gameScript(HTML),
+      PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',simNBA,playSeason,applyClinicDecision,resolveClinic,rehabClinicHTML,makeRng,setTokens,tokens};',
+      page([], { storage: devC })
+    );
+    const x = w.__g;
+    x.play(() => x.getS().stage === 'nba');
+    const st = x.getS();
+    st.traits.dur = 1; st.injuryProne = true;
+    const baseAttrs = { ...st.attrs }, baseCeil = st.ceiling, baseBank = st.bank;
+    for (let sd = 1; sd < 600; sd++) {
+      st.nba = []; st.rehabPending = null; st.clinicUsed = false; st.midAt = 0; st.pend = null; st.poLive = null; st.age = 19; st.next = { inj: 1 };
+      st.attrs = { ...baseAttrs }; st.ceiling = baseCeil; st.bank = baseBank; st.injuryProne = false;
+      x.setDice(x.makeRng(sd));
+      if (fast) {
+        x.simNBA(true);
+        eq(st.rehabPending, null, 'simNBA(true) never pauses on S.rehabPending');
+        return { x, st };
+      }
+      x.playSeason(x.simNBA);
+      if (st.rehabPending) return { x, st };
+    }
+    throw new Error('did not trigger major injury in 600 seeds');
+  };
+
+  // Fast sim never pauses
+  triggerMajor(true);
+
+  // Interactive Season 1 rookie: Accept Rehab Clinic -> minor injury, zero speed/vert/ceiling loss
+  const acc = triggerMajor(false);
+  ok(acc.st.rehabPending && acc.st.rehabPending.games >= 45, 'interactive Season 1 major injury paused on S.rehabPending without crashing');
+  ok(acc.x.rehabClinicHTML().includes('Major Injury Alert'), 'rehabClinicHTML renders Major Injury Alert');
+  const spBefore = acc.st.attrs.speed, vtBefore = acc.st.attrs.vert, clBefore = acc.st.ceiling;
+  acc.x.resolveClinic(true);
+  eq(acc.st.rehabPending, null, 'rehabPending cleared after accept');
+  eq(acc.st.clinicUsed, true, 'clinicUsed set after accept');
+  eq([acc.st.attrs.speed, acc.st.attrs.vert, acc.st.ceiling], [spBefore, vtBefore, clBefore], 'accepting clinic prevents speed, vert, and ceiling loss');
+  if (acc.st.poLive) acc.x.play(() => acc.st.nba.length >= 1);
+  eq(acc.st.nba.length, 1, 'Season 1 completed cleanly after accepting Rehab Clinic');
+  ok(/Rehab Clinic!/.test(acc.st.nba[0].inj || ''), 'season injury log records Rehab Clinic downgrade');
+
+  // Interactive Season 1 rookie: Decline Rehab Clinic -> full major injury applied & season completes
+  const dec = triggerMajor(false);
+  const rp = { ...dec.st.rehabPending };
+  const sp0 = dec.st.attrs.speed, vt0 = dec.st.attrs.vert, cl0 = dec.st.ceiling;
+  dec.x.resolveClinic(false);
+  eq(dec.st.rehabPending, null, 'rehabPending cleared after decline');
+  eq(dec.st.clinicUsed, false, 'clinicUsed remains false after decline');
+  eq(dec.st.attrs.speed, Math.max(15, sp0 - rp.spDrop), 'declining clinic applies exact spDrop');
+  eq(dec.st.attrs.vert, Math.max(15, vt0 - rp.vtDrop), 'declining clinic applies exact vtDrop');
+  eq(dec.st.ceiling, cl0 - rp.clDrop, 'declining clinic applies exact clDrop');
+  if (dec.st.poLive) dec.x.play(() => dec.st.nba.length >= 1);
+  eq(dec.st.nba.length, 1, 'Season 1 completed cleanly after declining Rehab Clinic');
+
+  // 6. iOS mirror includes Phase 2 progress keys
+  pg.flushTimers();
+  const mirrored = JSON.parse(calls.put[calls.put.length - 1][1]);
+  ok('bag_tokens' in mirrored, 'bag_tokens mirrored to iOS bag_all');
+});
+
+test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Auto-Fit 120-perm, anti-cheese & 18 legal AI bots', () => {
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',RANKED_BOTS,ARCHS,FRAMES,SUBKEYS,rateRankedPlayer,rateRankedSquad,autoFitSquad,simRankedSeries,buildRankedSeriesBox};',
+    page([], { storage: device() })
+  );
+  const g = win.__g;
+
+  // 1. All 18 AI bots are legal HOF squads
+  eq(g.RANKED_BOTS.length, 18, '18 curated AI squads');
+  for (const bot of g.RANKED_BOTS) {
+    eq(bot.isAi, true, bot.id + ' labeled isAi');
+    eq(bot.cards.length, 5, bot.id + ' has 5 starters');
+    for (const c of bot.cards) {
+      ok(c.peak && g.FRAMES[c.peak.frame] && g.ARCHS[c.peak.archId], bot.id + ' ' + c.name + ' legal frame/arch');
+      ok(c.peak.height >= 68 && c.peak.height <= 88, bot.id + ' ' + c.name + ' legal height');
+      for (const k of g.SUBKEYS) {
+        const v = c.peak.attrs[k];
+        ok(typeof v === 'number' && v >= 35 && v <= 99, bot.id + ' ' + c.name + ' ' + k + '=' + v + ' in 35..99');
+      }
+    }
+  }
+
+  // 2. Determinism & zero global S/R mutation
+  const sqA = g.RANKED_BOTS[1].cards; // Five Out Contender
+  const sqB = g.RANKED_BOTS[7].cards; // All-Star squad
+  const sSnap = JSON.stringify(g.getS());
+  const raw1 = g.simRankedSeries('match-det-001', sqA, sqB);
+  const raw2 = g.simRankedSeries('match-det-001', sqA, sqB);
+  eq(JSON.stringify(g.getS()), sSnap, 'simRankedSeries never mutates global S');
+  eq(raw1.winner, raw2.winner, 'same matchId gives identical winner');
+  eq([raw1.winsA, raw1.winsB, raw1.homeA], [raw2.winsA, raw2.winsB, raw2.homeA], 'same matchId gives identical series score');
+  eq(raw1.games.map((x) => [x.scoreA, x.scoreB, x.qA, x.qB]), raw2.games.map((x) => [x.scoreA, x.scoreB, x.qA, x.qB]), 'identical quarter and final scores');
+
+  // 3. Box-score reconciliation (PTS === quarter sums === final score, no self-assists, blocks only on missed 2s, winning Series MVP)
+  const box1 = g.buildRankedSeriesBox('match-det-001', raw1, sqA, sqB);
+  const box2 = g.buildRankedSeriesBox('match-det-001', raw2, sqA, sqB);
+  eq(box1, box2, 'box scores are 100% deterministic');
+  eq(box1.mvp.team, box1.winner, 'Series MVP is on winning team');
+  for (const gm of box1.games) {
+    const sumQ = (arr) => arr.reduce((a, b) => a + b, 0);
+    eq(sumQ(gm.qA), gm.scoreA, 'Game ' + gm.game + ' qA sums to scoreA');
+    eq(sumQ(gm.qB), gm.scoreB, 'Game ' + gm.game + ' qB sums to scoreB');
+    const sumPtsA = gm.boxA.reduce((s, r) => s + r.pts, 0);
+    const sumPtsB = gm.boxB.reduce((s, r) => s + r.pts, 0);
+    eq(sumPtsA, gm.scoreA, 'Game ' + gm.game + ' player PTS A equals scoreA');
+    eq(sumPtsB, gm.scoreB, 'Game ' + gm.game + ' player PTS B equals scoreB');
+    for (const r of [...gm.boxA, ...gm.boxB]) {
+      eq(r.pts, 2 * (r.fgm - r.tpm) + 3 * r.tpm + r.ftm, r.name + ' PTS formula reconciles');
+      eq(r.reb, r.oreb + r.dreb, r.name + ' REB = OREB + DREB');
+      ok(r.fgm <= r.fga && r.tpm <= r.tpa && r.ftm <= r.fta && r.tpm <= r.fgm, r.name + ' shooting bounds valid');
+    }
+    const missed2A = gm.boxA.reduce((s, r) => s + ((r.fga - r.tpa) - (r.fgm - r.tpm)), 0);
+    const missed2B = gm.boxB.reduce((s, r) => s + ((r.fga - r.tpa) - (r.fgm - r.tpm)), 0);
+    ok(gm.boxB.reduce((s, r) => s + r.blk, 0) <= missed2A, 'Team B blocks <= Team A missed 2pt');
+    ok(gm.boxA.reduce((s, r) => s + r.blk, 0) <= missed2B, 'Team A blocks <= Team B missed 2pt');
+    ok(gm.highlights.length <= 6, 'at most 6 highlights per game');
+  }
+
+  // 4. Auto-Fit 120-permutation optimizer fixes scrambled lineup
+  const balanced = g.RANKED_BOTS[10].cards; // All-Star balanced squad (PG, SG, SF, PF, C)
+  const scrambled = [balanced[4], balanced[3], balanced[0], balanced[1], balanced[2]];
+  const badRated = g.rateRankedSquad(scrambled);
+  const opt = g.autoFitSquad(scrambled);
+  ok(opt.avgLoss < badRated.X - 2 && opt.avgLoss < 0.01, 'autoFitSquad cuts avg mismatch (' + badRated.X.toFixed(2) + ' -> ' + opt.avgLoss.toFixed(2) + ')');
+
+  // 5. Anti-cheese balance: Balanced beats 5-Center & 5-Short-Shooter decisively over 200 series
+  const mkCheese = (template, tag) => [0, 1, 2, 3, 4].map((i) => ({
+    ...JSON.parse(JSON.stringify(template)),
+    id: tag + '_' + i,
+    name: tag + ' #' + (i + 1)
+  }));
+  const fiveCenters = mkCheese(g.RANKED_BOTS[7].cards[4], 'Giant'); // 5x same-band 85" Rim Protector Centers
+  const fiveSnipers = mkCheese(g.RANKED_BOTS[4].cards[1], 'Sniper'); // 5x same-band 77" Sharpshooters
+  let winsVsBigs = 0, winsVsSmall = 0;
+  for (let i = 0; i < 200; i++) {
+    if (g.simRankedSeries('cheese-big-' + i, balanced, fiveCenters).winner === 0) winsVsBigs++;
+    if (g.simRankedSeries('cheese-sml-' + i, balanced, fiveSnipers).winner === 0) winsVsSmall++;
+  }
+  ok(winsVsBigs >= 160, 'Balanced beats 5 Centers decisively (' + winsVsBigs + '/200)');
+  ok(winsVsSmall >= 160, 'Balanced beats 5 Short Shooters decisively (' + winsVsSmall + '/200)');
+});
+
+test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salvage & Prism Press lock/cap', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',CARD_PARALLELS,PARALLEL_TOP3,PARALLEL_NEXT4,ARCHS,RANKED_BOTS,prismPoints,addPrismPoints,saveHofCard,rankCardList,upgradeCardParallel,recordCardRankedWins,salvagePrismRefund,salvageRankCard,saveRankedSquad,hasFullStarting5,prismPressInfo,convertGemsToPrism,cardBoostedAttr,calcRankedElo,rankedEnergyInfo,consumeRankedEnergy,grantRankedBonusTicket};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+
+  eq(g.CARD_PARALLELS.length, 10, '10-tier parallel ladder');
+  eq([g.CARD_PARALLELS[7].winGate, g.CARD_PARALLELS[8].winGate, g.CARD_PARALLELS[9].winGate], [5, 12, 25], 'Ranked Win Gates 5/12/25 on Tiers 7-9');
+
+  // Seed 6 owned HOF cards (5 for Starting 5 + 1 bench card for salvage test)
+  const sampleCards = [...g.RANKED_BOTS[0].cards, g.RANKED_BOTS[1].cards[0]].map((c, i) => ({
+    ...JSON.parse(JSON.stringify(c)),
+    id: 'hof_test_' + i,
+    parallel: 0,
+    rankedWins: 0
+  }));
+  // Set one top-3 core skill to 97 to verify hard 99 cap
+  const core0 = g.ARCHS[sampleCards[0].peak.archId].core;
+  sampleCards[0].peak.attrs[core0[0][0]] = 97;
+  sampleCards[0].peak.attrs[core0[3][0]] = 88;
+  const origBdg = JSON.stringify(sampleCards[0].peak.bdg);
+  for (const c of sampleCards) g.saveHofCard(c);
+
+  // Prism Press locked until full 5-man Starting 5 is saved
+  g.addGems(500);
+  eq(g.hasFullStarting5(), false);
+  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press locked without full Starting 5');
+
+  // Save 5-man Starting 5
+  const sqIds = sampleCards.slice(0, 5).map((c) => c.id);
+  eq(g.saveRankedSquad(sqIds).ok, true);
+  eq(g.hasFullStarting5(), true);
+
+  // Prism Press unlocks and enforces 600 PP / UTC week cap (360 + 160 + 60 = 580 OK; next 60 blocked)
+  g.addGems(1000);
+  eq(g.convertGemsToPrism(2, '2026-12-26').ppGranted, 360);
+  eq(g.convertGemsToPrism(1, '2026-12-26').ppGranted, 160);
+  eq(g.convertGemsToPrism(0, '2026-12-26').ppGranted, 60);
+  eq(g.prismPressInfo('2026-12-26').remaining, 20);
+  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press enforces 600 PP/week cap');
+
+  // Upgrade card 0 from Tier 0 -> Tier 6 (no win gates), then enforce 5 / 12 / 25 win gates on Tiers 7-9
+  g.addPrismPoints(5000);
+  for (let t = 1; t <= 6; t++) {
+    const res = g.upgradeCardParallel('hof_test_0');
+    eq([res.ok, res.tier.tier], [true, t], 'upgraded to tier ' + t);
+  }
+  // Tier 7 blocked at 4 wins, unlocked at 5 wins
+  for (let w = 0; w < 4; w++) g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').ok, false, 'Tier 7 blocked at 4 wins');
+  g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').tier.tier, 7, 'Tier 7 unlocked at 5 wins');
+  // Tier 8 blocked at 11, unlocked at 12
+  for (let w = 0; w < 6; w++) g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').ok, false, 'Tier 8 blocked at 11 wins');
+  g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').tier.tier, 8, 'Tier 8 unlocked at 12 wins');
+  // Tier 9 blocked at 24, unlocked at 25
+  for (let w = 0; w < 12; w++) g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').ok, false, 'Tier 9 blocked at 24 wins');
+  g.recordCardRankedWins(['hof_test_0']);
+  eq(g.upgradeCardParallel('hof_test_0').tier.tier, 9, 'Tier 9 unlocked at 25 wins');
+
+  // Core stat boosts capped at 99, peak badges frozen
+  const card0 = g.rankCardList().find((c) => c.id === 'hof_test_0');
+  eq(g.cardBoostedAttr(card0, core0[0][0]), 99, 'Top-3 core skill capped at 99 (97+5 -> 99)');
+  eq(g.cardBoostedAttr(card0, core0[3][0]), 93, 'Next-4 core skill boosted by +5 at Tier 9 (88+5 -> 93)');
+  eq(JSON.stringify(card0.peak.bdg), origBdg, 'peak badges remain frozen across parallel upgrades');
+
+  // Salvage refund math & Starting 5 lock (never touches bag_hof)
+  eq(g.salvagePrismRefund(0), 15, 'Base salvage refunds 15 PP');
+  eq(g.salvagePrismRefund(9), Math.ceil(3605 * 0.5), 'Tier 9 salvage refunds 50% cumulative PP');
+  eq(g.salvageRankCard('hof_test_0').ok, false, 'cannot salvage active Starting 5 card');
+  g.hallAdd({ name: 'KeepMe', score: 250 });
+  const ppPre = g.prismPoints();
+  const salv = g.salvageRankCard('hof_test_5');
+  eq([salv.ok, salv.refund, g.prismPoints()], [true, 15, ppPre + 15], 'bench card salvages for 15 PP');
+  eq(g.hallList().length, 1, 'salvage never removes entries from bag_hof');
+
+  // Elo AI cap at 1150 & Energy 5 free + 1 bonus/day
+  const aiCap = g.calcRankedElo(1145, 1180, true, 5, true);
+  ok(aiCap.nextMmr <= 1150, 'AI wins never push MMR above 1150 (got ' + aiCap.nextMmr + ')');
+  for (let i = 0; i < 5; i++) eq(g.consumeRankedEnergy(false, '2026-12-26').ok, true);
+  eq(g.consumeRankedEnergy(false, '2026-12-26').ok, false, '6th free energy ticket blocked');
+  eq(g.grantRankedBonusTicket('2026-12-26').ok, true);
+  eq(g.consumeRankedEnergy(true, '2026-12-26').ok, true, 'bonus energy ticket works');
+});
+
+test('Weekly Featured Challenges: 8 challenges, deterministic seed, 5\'9\" no-growth, Cinderella boost, 3-try cap & Gold Token', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',WEEKLY_CHALLENGES,currentWeekly,startWeeklyBuild,validateWeeklyBuild,scoreWeeklyCareer,settleWeeklyCareer,weeklyRecord,trophyCase,simHS,chooseSummer,chooseSchool,simCol,mmTeamStr,enterPortal,tokens,startCareer};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+
+  eq(g.WEEKLY_CHALLENGES.length, 8, 'all 8 launch weekly challenges present');
+  const ids = new Set(g.WEEKLY_CHALLENGES.map((c) => c.id));
+  eq(ids.size, 8, '8 distinct challenge IDs');
+
+  // Deterministic weekly seed
+  const w1 = g.currentWeekly('2026-01-05'); // Week 0 -> short_king
+  const w1b = g.currentWeekly('2026-01-08'); // Same UTC week
+  eq([w1.weekId, w1.id, w1.seed], [w1b.weekId, w1b.id, w1b.seed], 'same UTC week gives identical challenge and seed');
+  eq(w1.id, 'short_king');
+
+  // 5'9" Scoring Champ: fixed 69" height + no HS growth spurt
+  const st1 = g.startWeeklyBuild(false, '2026-01-05');
+  eq([st1.ok, g.getS().height, g.getS().frame, g.getS().era], [true, 69, 'Lean', '20s'], 'short_king fixes 69" Lean 2020s');
+  eq(g.validateWeeklyBuild('short_king').ok, true);
+  g.getS().picked = ['work', 'clutch'];
+  g.startCareer();
+  for (let i = 0; i < 4; i++) {
+    if (g.getS().summerPend) g.chooseSummer(0);
+    g.simHS();
+    eq(g.getS().height, 69, 'short_king suppresses HS growth spurt (yr ' + (i + 1) + ')');
+  }
+
+  // Mid-Major Cinderella (week 1: 2026-01-12): Mid-Major only, boosted teamStr=68 / mmTeamStr=76, portal blocked
+  const stC = g.startWeeklyBuild(false, '2026-01-12');
+  eq([stC.ok, stC.challenge.id], [true, 'cinderella']);
+  g.getS().picked = ['work', 'clutch'];
+  g.startCareer();
+  while (g.getS().stage === 'hs') {
+    if (g.getS().summerPend) g.chooseSummer(0);
+    else g.simHS();
+  }
+  eq(g.getS().stage, 'offers');
+  ok(g.getS().offers.every((o) => o.tier === 'mid'), 'Cinderella offers are Mid-Major only');
+  g.chooseSchool(0);
+  g.simCol();
+  eq(g.getS().teamStr, 68, 'Cinderella regular-season teamStr boosted to 68');
+  eq(g.mmTeamStr(), 76, 'Cinderella March Madness teamStr boosted to 76');
+  eq(g.enterPortal(), false, 'Cinderella blocks Transfer Portal');
+  // Confirm normal non-weekly career does NOT get Cinderella boost
+  g.getS().weekly = null;
+  ok(g.mmTeamStr() !== 76 || g.getS().teamStr === 76, 'non-weekly career does not get Cinderella mmTeamStr override');
+
+  // 3 scored attempts/week cap + unlimited practice + Gold medal pays Gems + Weekly Skill Token + trophy
+  const wkDay = '2026-01-05';
+  const gems0 = g.gems();
+  for (let a = 1; a <= 3; a++) {
+    const r = g.startWeeklyBuild(false, wkDay);
+    eq(r.ok, true, 'scored attempt ' + a + ' allowed');
+    g.getS().nba = [{ gp: 78, ppg: 36 }];
+    const settled = g.settleWeeklyCareer({ cnt: { 'Scoring Title': 2, MVP: 1 } }, 120, wkDay);
+    ok(settled && settled.challengeId === 'short_king', 'weekly career settled cleanly');
+    if (a === 1) {
+      ok(settled.medal === 'gold' || settled.medal === 'champion', 'high score earns Gold/Champion medal');
+      eq(settled.tokenAwarded, 1, 'Gold medal awards Weekly Skill Token');
+      ok(g.gems() > gems0, 'Gold medal awards Gems');
+    }
+  }
+  eq(g.weeklyRecord('2026-01-05').attempts, 3);
+  eq(g.startWeeklyBuild(false, wkDay).ok, false, '4th scored weekly attempt blocked');
+  eq(g.startWeeklyBuild(true, wkDay).ok, true, 'unlimited practice still allowed after 3 scored tries');
+  ok(g.trophyCase().some((t) => t.weekId === '2026-01-05'), 'permanent trophy recorded in bag_trophies');
+  eq(g.tokens(), 1, 'Weekly Skill Token credited');
+});
+
+test('Arcade Mini-Games: Shootout physics/grades/heat/cap & Draft Combine 24 reads/false-start/cap/Elite Token', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',shootoutCreate,shootoutGrade,shootoutArcPoint,shootoutStepBounce,shootoutEvalSequence,shootoutFinish,combineCreate,combineScoreRead,combineFinish,arcadeStatus,tokens};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+
+  // 1. Three-Point Shootout: deterministic 5x3=15 shots (20 max), rack 5 26ms perfect window, parabola & rim bounce
+  const g1 = g.shootoutCreate(777), g2 = g.shootoutCreate(777);
+  eq(g1, g2, 'shootoutCreate is deterministic');
+  eq([g1.shots.length, g1.maxScore], [15, 20]);
+  eq([g1.shots[0].perfectWin, g1.shots[12].perfectWin], [32, 26], 'rack 5 narrows perfect window to 26ms');
+  const s0 = g1.shots[0], s12 = g1.shots[12];
+  eq(g.shootoutGrade(s0, s0.targetMs + 30).grade, 'perfect');
+  eq(g.shootoutGrade(s12, s12.targetMs + 30).grade, 'clean', '30ms error is clean (not perfect) on rack 5');
+  eq(g.shootoutGrade(s0, s0.targetMs + 75).grade, 'rim_in');
+  eq(g.shootoutGrade(s0, s0.targetMs + 110).grade, 'rim_out');
+  eq(g.shootoutGrade(s0, s0.targetMs + 150).grade, 'miss');
+  const pMid = g.shootoutArcPoint(s0, 0.5, 0);
+  ok(pMid.y < s0.y && pMid.y < g1.court.rimY, 'parabolic arc rises above rim at apex');
+  const b0 = g.shootoutStepBounce({ x: g1.court.rimX - g1.court.rimR + 4, y: g1.court.rimY - 6, vx: -40, vy: 80, bounces: 0 }, 1 / 120);
+  ok(b0.hit && b0.bounces === 1, 'rim bounce step detects post collision');
+
+  // Perfect 20/20 run -> heatLevel 2 + Elite Token + 3 daily tries cap
+  const perfRel = g1.shots.map((s) => s.targetMs);
+  const ev = g.shootoutEvalSequence(g1, perfRel);
+  eq([ev.score, ev.perfects, ev.maxStreak, ev.heatLevel], [20, 15, 15, 2]);
+  const day = '2026-12-26';
+  const fin1 = g.shootoutFinish(ev, true, day);
+  eq([fin1.ok, fin1.gems, fin1.gtp, fin1.tokens], [true, 1, 1, 1], 'Elite Shootout pays +1 Gem, +1 GTP, +1 Arcade Token');
+  eq(g.shootoutFinish(ev, true, day).ok, true);
+  eq(g.shootoutFinish(ev, true, day).ok, true);
+  eq(g.shootoutFinish(ev, true, day).ok, false, '4th scored shootout attempt blocked same UTC day');
+  eq(g.shootoutFinish(ev, false, day).ok, true, 'unlimited shootout practice allowed');
+
+  // 2. Draft Combine: 24 reads, tightening window 660-8*i, false start -20 (floored 0), 3 daily tries & shared weekly skill cap overflow
+  const c1 = g.combineCreate(999), c2 = g.combineCreate(999);
+  eq(c1, c2, 'combineCreate is deterministic');
+  eq(c1.reads.length, 24);
+  eq([c1.reads[0].windowMs, c1.reads[23].windowMs], [660, 660 - 8 * 23]);
+  const fs = g.combineScoreRead(c1.reads[0], c1.reads[0].answer, -10, 0);
+  eq([fs.correct, fs.falseStart, fs.delta], [false, true, -20], 'false start deducts -20');
+  const badFin = g.combineFinish([fs, fs], false, day);
+  eq(badFin.score, 0, 'combine total score floored at 0');
+  const eliteReads = c1.reads.map((r, i) => g.combineScoreRead(r, r.answer, 100, i));
+  const cFin = g.combineFinish(eliteReads, true, day);
+  ok(cFin.ok && cFin.score >= 2350 && cFin.mistakes === 0, 'Elite Combine score >= 2350 with 0 mistakes (' + cFin.score + ')');
+  eq([cFin.tokens, cFin.overflowGems, g.tokens()], [0, 0, 1], 'arcade elite token is idempotent within the same UTC week');
+  eq(g.arcadeStatus(day).shootout.left, 0);
+  eq(g.arcadeStatus(day).combine.left, 2);
+});
+
+test('30-Item Milestone-Only Cosmetics: catalog integrity, locked equip rejection, legacy founder grant & unlocks', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',COSMETICS,COSMETIC_BY_ID,cosmeticHave,cosmeticLoadout,equipCosmetic,recordMilestoneProgress,evaluateCosmetics};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+
+  // Exact 30 items: 10 frames, 10 avatar unlocks, 10 titles; zero Gem price/buy bypass
+  eq(g.COSMETICS.length, 30, '30 total prestige cosmetics');
+  eq(g.COSMETICS.filter((c) => c.cat === 'frame').length, 10, '10 frames');
+  eq(g.COSMETICS.filter((c) => c.cat === 'avatar').length, 10, '10 avatar unlocks');
+  eq(g.COSMETICS.filter((c) => c.cat === 'title').length, 10, '10 titles');
+  ok(g.COSMETICS.every((c) => !c.price && !c.gems && typeof c.req === 'string' && c.req.length > 0), '100% milestone-only with zero gem purchase bypass');
+
+  // Equipping locked items fails strictly
+  eq(g.equipCosmetic('frame', 'crown').ok, false, 'cannot equip locked crown frame');
+  eq(g.equipCosmetic('title', 'immortal_title').ok, false, 'cannot equip locked title');
+  eq(g.equipCosmetic('avatar', 'aura', true).ok, false, 'cannot equip locked avatar cosmetic');
+
+  // Legacy HOF entry in bag_hof auto-grants 'founder' frame
+  eq(!!g.cosmeticHave().founder, false, 'founder locked before any HOF entry');
+  g.hallAdd({ name: 'Legacy Legend', diff: 'hof', score: 220 });
+  ok(g.cosmeticHave().founder, 'founder frame auto-granted when bag_hof has a HOF career');
+  eq(g.equipCosmetic('frame', 'founder').ok, true, 'unlocked founder frame can be equipped');
+  eq(g.cosmeticLoadout().frame, 'founder');
+
+  // Unlocking via milestones grants expected cosmetics and permits equipping
+  g.recordMilestoneProgress({
+    type: 'career_end',
+    diff: 'hof',
+    tier: '🐐 THE GOAT',
+    career: { cnt: { Champion: 5, 'All-Star': 12, DPOY: 3, 'Scoring Title': 1, 'Finals MVP': 3, '6MOY': 1 } },
+    state: { diff: 'hof', gw: 5, traits: { lead: 5 }, nba: [{ gp: 80, apg: 11.2 }, { gp: 80 }, { gp: 80 }, { gp: 80 }, { gp: 80 }] }
+  });
+  g.recordMilestoneProgress({ type: 'college_tourney', mop: true, weekly: { id: 'cinderella' } });
+  g.recordMilestoneProgress({ type: 'arcade', daysPlayed: 10 });
+  for (let w = 0; w < 2; w++) g.recordMilestoneProgress({ type: 'ranked_week', division: 'legend' });
+  const have = g.cosmeticHave();
+  for (const id of ['hardwood', 'allstar', 'foil', 'dynasty', 'obsidian', 'recspecs', 'tape', 'captain', 'pendant', 'goldband', 'visor', 'iced', 'rook', 'sixth', 'floor', 'paint_owner', 'clutch', 'underdog']) {
+    ok(have[id], 'milestone unlocked ' + id);
+  }
+  eq(g.equipCosmetic('title', 'clutch').ok, true);
+  eq(g.equipCosmetic('avatar', 'goldband', true).ok, true);
+  eq([g.cosmeticLoadout().title, g.cosmeticLoadout().avatar], ['clutch', ['goldband']]);
+});
+
+test('Phase 4 Visual Renderers: 10-tier Trading Cards + 3D flip, 30 Prestige Cosmetics, and 8 Weekly Trophies', () => {
+  const dev = device();
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',RANKED_BOTS,CARD_PARALLELS,COSMETICS,WEEKLY_CHALLENGES,teamPaletteOf,renderTradingCard,flipTradingCard,framedAvatar,prestigeTitleHTML,prestigePortraitLayers,weeklyTrophySVG};',
+    page([], { storage: dev })
+  );
+  const g = win.__g;
+
+  // 1. All 10 Trading Card tiers render front + flipped back with unique SVG IDs and team palette
+  const baseCard = JSON.parse(JSON.stringify(g.RANKED_BOTS[1].cards[0]));
+  const pal = g.teamPaletteOf('Boston Clovers');
+  ok(pal && pal.primary && pal.trim, 'teamPaletteOf resolves franchise palette');
+  const allIds = new Set();
+  for (let t = 0; t < 10; t++) {
+    const c = { ...baseCard, id: 'tc_t' + t, parallel: t, rankedWins: t * 3 };
+    const html = g.renderTradingCard(c, { id: 'card-t-' + t, flippable: true, showFlipBtn: true, slotLabel: 'PG' });
+    ok(html.includes('tc-card') && html.includes('tc-front') && html.includes('tc-back'), 'tier ' + t + ' renders front and back');
+    ok(!/NaN|undefined|null|Infinity/.test(html), 'tier ' + t + ' has no broken values');
+    const flipped = g.renderTradingCard(c, { id: 'card-f-' + t, flippable: true, flipped: true });
+    ok(flipped.includes('is-flipped'), 'flipped option sets is-flipped class');
+    for (const m of html.matchAll(/\bid="([^"]+)"/g)) {
+      const id = m[1];
+      ok(!allIds.has(id), 'unique DOM/SVG id across cards: ' + id);
+      allIds.add(id);
+    }
+  }
+  // flipTradingCard toggles classList cleanly on .tc-stage
+  const cls = new Set(['tc-stage']);
+  const fakeEl = {
+    classList: {
+      toggle(c) { cls.has(c) ? cls.delete(c) : cls.add(c); return cls.has(c); },
+      contains(c) { return cls.has(c); }
+    },
+    setAttribute() {},
+    hasAttribute() { return false; },
+    closest() { return null; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+  g.flipTradingCard(fakeEl);
+  eq(cls.has('is-flipped'), true, 'flipTradingCard toggles is-flipped on');
+  g.flipTradingCard(fakeEl);
+  eq(cls.has('is-flipped'), false, 'flipTradingCard toggles is-flipped off');
+
+  // 2. All 10 Prestige Frames, 10 Avatar Unlocks, and 10 Titles render cleanly
+  const look = { num: 23, skin: 3, hair: 2, hc: 0, fh: 5, bc: 0, face: 0, head: 0, arms: 0, jew: 0, guard: 0, jer: 1, trim: 0, js: 0 };
+  const frames = g.COSMETICS.filter((c) => c.cat === 'frame');
+  const avatars = g.COSMETICS.filter((c) => c.cat === 'avatar');
+  const titles = g.COSMETICS.filter((c) => c.cat === 'title');
+  for (const f of frames) {
+    const fh = g.framedAvatar(look, 26, 90, { frameId: f.id, cosmetics: ['goldband', 'aura'] });
+    ok(fh.includes('<svg') && !/NaN|undefined|Infinity/.test(fh), 'framedAvatar renders frame ' + f.id);
+  }
+  for (const a of avatars) {
+    const ah = g.avatar(look, 26, 90, 1, { cosmetics: [a.id] });
+    ok(ah.startsWith('<svg') && ah.endsWith('</svg>') && !/NaN|undefined|Infinity/.test(ah), 'drawPortrait renders avatar cosmetic ' + a.id);
+  }
+  for (const t of titles) {
+    const th = g.prestigeTitleHTML(t.id);
+    ok(th.includes(t.name) && !/NaN|undefined/.test(th), 'prestigeTitleHTML renders ' + t.id);
+  }
+
+  // 3. All 8 Weekly Challenge Trophies render across all medals + locked
+  for (const ch of g.WEEKLY_CHALLENGES) {
+    for (const med of ['bronze', 'silver', 'gold', 'champion', 'locked']) {
+      const svg = g.weeklyTrophySVG(ch.id, med, 48);
+      ok(svg.includes('<svg') && svg.includes('</svg>') && !/NaN|undefined|Infinity/.test(svg), ch.id + ' ' + med + ' trophy SVG valid');
+    }
+  }
+});
+
+test('Phase 4 Live Hubs & Mock Flows: Ranked Starting 5, Weekly Hub, Arcade, Wardrobe & Leaderboard Cosmetics', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const win = runGame(
+    gameScript(HTML),
+    EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,WEEKLY,LB,RANKED_BOTS,COSMETICS,saveHofCard,saveRankedSquad,prismPoints,addPrismPoints,rankCardList,rankedHTML,weeklyHTML,arcadeHTML,cosmeticsHTML,lbHTML,rkScoutOpp,rkPlaySeries,rkStepGame,rkSkipSeries,cosEquip,openMenu,recordMilestoneProgress};',
+    pg
+  );
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // Seed 5 owned HOF cards and save Starting 5
+  const cards = g.RANKED_BOTS[1].cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'live_hof_' + i, parallel: i, rankedWins: 0 }));
+  for (const c of cards) g.saveHofCard(c);
+  eq(g.saveRankedSquad(cards.map((c) => c.id)).ok, true);
+
+  // 1. Ranked Starting 5 mock flow: scout opponent, play rated Bo7 series, verify boxscore + PP award + step/skip + Defense Log revenge
+  await g.RANKED.open('squad');
+  ok(g.rankedHTML().includes('Starting 5') && !/NaN|undefined/.test(g.rankedHTML()), 'rankedHTML squad renders cleanly');
+  await g.RANKED.findOpponent(false);
+  ok(g.RANKED.state.opponent && g.RANKED.state.opponent.squad.length === 5, 'scouted 5-man opponent');
+  g.RANKED.state.tab = 'match';
+  ok(g.rankedHTML().includes(g.RANKED.state.opponent.display_name), 'matchup scout HTML displays opponent');
+  const pp0 = g.prismPoints();
+  await g.RANKED.startSeries('rated');
+  ok(g.RANKED.state.activeMatch && g.RANKED.state.matchBox && g.RANKED.state.matchBox.games.length >= 4, 'rated Bo7 series simulated with full boxscore');
+  ok(g.prismPoints() > pp0, 'Prism Points awarded after rated series (' + pp0 + ' -> ' + g.prismPoints() + ')');
+  g.rkStepGame();
+  eq(g.RANKED.state.gameIdx, 1, 'rkStepGame advances game index');
+  g.rkSkipSeries();
+  eq(g.RANKED.state.revealAll, true, 'rkSkipSeries reveals full series');
+  ok(g.rankedHTML().includes('Series MVP'), 'Series Theater renders Series MVP');
+
+  await g.RANKED.loadLadder();
+  g.RANKED.state.tab = 'ladder';
+  const ladHtml = g.rankedHTML().replace(/onclick="[^"]*"/g, '');
+  ok(ladHtml.length > 100 && !/undefined|NaN/.test(ladHtml), 'Ranked Ladder renders cleanly');
+  await g.RANKED.loadDefenseLog();
+  ok(Array.isArray(g.RANKED.state.defenseLog) && g.RANKED.state.defenseLog.length >= 1, 'Defense Log populated in mock mode');
+  g.RANKED.state.tab = 'defense';
+  ok(g.rankedHTML().includes('Revenge'), 'Defense Log renders Revenge CTA');
+  await g.RANKED.startSeries('revenge', g.RANKED.state.defenseLog[0]);
+  ok(g.RANKED.state.matchBox && g.RANKED.state.matchBox.games.length >= 4, 'Defense Log Revenge match plays cleanly');
+
+  // 2. Weekly Hub mock flow
+  await g.WEEKLY.open('play');
+  const wkPlayHtml = g.weeklyHTML().replace(/onclick="[^"]*"/g, '');
+  ok(wkPlayHtml.length > 200 && !/undefined|NaN/.test(wkPlayHtml), 'weeklyHTML play tab renders cleanly');
+  await g.WEEKLY.refresh();
+  g.WEEKLY.state.tab = 'board';
+  const wkBoardHtml = g.weeklyHTML().replace(/onclick="[^"]*"/g, '');
+  ok(wkBoardHtml.length > 100 && !/undefined|NaN/.test(wkBoardHtml), 'weeklyHTML leaderboard renders cleanly');
+  g.WEEKLY.state.tab = 'trophies';
+  const wkTrophyHtml = g.weeklyHTML().replace(/onclick="[^"]*"/g, '');
+  ok(wkTrophyHtml.includes('Trophy') && !/undefined|NaN/.test(wkTrophyHtml), 'weeklyHTML trophy case renders cleanly');
+
+  // 3. Arcade & Cosmetics Wardrobe + Leaderboard synced cosmetics
+  ok(g.arcadeHTML().includes('Three-Point Shootout') && g.arcadeHTML().includes('Draft Combine'), 'arcadeHTML renders both mini-games');
+  g.hallAdd({ name: 'Founder', diff: 'hof', score: 250 });
+  g.recordMilestoneProgress({ type: 'career_end', diff: 'hof', tier: 'All-Star', career: { cnt: {} }, state: { diff: 'hof', nba: [{ gp: 70, apg: 10.5 }] } });
+  g.cosEquip('frame', 'founder');
+  g.cosEquip('title', 'floor');
+  ok(g.cosmeticsHTML().includes('Founder Edition') && !/undefined/.test(g.cosmeticsHTML()), 'cosmeticsHTML renders cleanly');
+  await g.LB.loadGlobal('pro');
+  ok(g.lbHTML().length > 100 && !/undefined/.test(g.lbHTML()), 'lbHTML renders with equipped cosmetics');
 });
 
 (async () => {

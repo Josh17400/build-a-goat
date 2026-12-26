@@ -1,6 +1,6 @@
 // ---------- history: legends from past eras, the all-time lists and the GOAT debate ----------
 // legend legacy scores sit on the same scale as your GOAT score, so climbing the list means passing real thresholds
-function makeLegends(L){const out=[],mi=Math.max(0,ERA_ORDER.indexOf(S.era)),pre=['The 50s','The 60s','The 70s',...ERA_ORDER.slice(0,mi).map(id=>ERAS.find(e=>e.id===id).name.replace(/^\S+\s/,''))];
+function makeLegends(L){const out=[],eraKey=S.era==='pg'?'10s':S.era,mi=Math.max(0,ERA_ORDER.indexOf(eraKey)),pre=['The 50s','The 60s','The 70s',...ERA_ORDER.slice(0,mi).map(id=>{const e=ERAS.find(x=>x.id===id);return e?e.name.replace(/^\S+\s/,''):id;})];
   for(let i=0;i<30;i++){const sc=i<10?345-i*22.2:144-(i-10)*3.2,pos=pick(LPOS),era0=pick(pre);
     const pts=Math.round(17000+sc*58+gauss()*2500),fr=(m,k)=>Math.round(pts*m[pos]*(.85+R()*.3));
     out.push({name:lgName(L),pos,era:era0,score:Math.round(sc),pts,reb:fr({C:.42,PF:.36,SF:.24,SG:.17,PG:.15}),ast:fr({PG:.38,SG:.22,SF:.2,PF:.14,C:.11}),

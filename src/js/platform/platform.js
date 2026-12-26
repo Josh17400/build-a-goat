@@ -164,17 +164,24 @@ function shopCard(){if(!Plat.iapOn())return'';const u=UI(),b=Plat.busy()?'disabl
   if(SHOP_SKUS().some(k=>!Plat.known(k)))setTimeout(()=>Plat.loadProducts(),0);const note=Plat.storeNote();
   return`${starterCard(b)}<div class="card"><div class="sh">${icon('gem')} <span class="grow">Gem shop</span><b class="gold">${gems()} gems</b></div><div class="sub">Gems buy permanent Equipment. 100 gems is one Gold item.</div>
   ${SHOP_PACKS.map(p=>`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('sparkle')}</span><div class="grow"><b>${p.gems.toLocaleString()} gems</b>${p.tag?` <span class="gold">${p.tag}</span>`:''}</div><button class="sm" aria-label="Buy ${p.gems} gems" onclick="shopBuy('${p.sku}')" ${b}>${Plat.price(p.sku,p.usd)}</button></div>`).join('')}
-  <div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('ban')}</span><div class="grow"><b>Remove Ads</b><div class="sub">No more banner. The double-reward ad stays optional.</div></div>${noAds()?'<b class="gold">Owned</b>':`<button class="sm" aria-label="Buy Remove Ads" onclick="shopBuy('${SHOP_NOADS.sku}')" ${b}>${Plat.price(SHOP_NOADS.sku,SHOP_NOADS.usd)}</button>`}</div>
+  <div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('ban')}</span><div class="grow"><b>Remove Ads</b><div class="sub">Permanently removes banner ads. Rewarded videos remain completely optional.</div></div>${noAds()?'<b class="gold">Owned</b>':`<button class="sm" aria-label="Buy Remove Ads" onclick="shopBuy('${SHOP_NOADS.sku}')" ${b}>${Plat.price(SHOP_NOADS.sku,SHOP_NOADS.usd)}</button>`}</div>
   ${u.shopMsg?`<div class="ev good" style="margin-top:10px">${esc(u.shopMsg)}</div>`:''}
   <button class="ghost sm" style="margin-top:12px;width:100%" onclick="shopRestore()" ${b}>Restore purchases</button>
   ${note?`<div class="sub" style="margin-top:10px;font-size:.72rem;word-break:break-word">${esc(note)}</div>`:''}</div>`;}
-// end of a career: the gems card, with one rewarded ad that doubles this career's gems and GTP (never Rookie or the Daily Build)
-function rewardCard(){if(!S.gemsRun)return'';const can=!S.dbl&&!S.daily&&S.diff!=='rookie'&&Plat.adsOn();
+// end of a career: the gems card, with dual-choice Token or rewarded ad that doubles this career's gems and GTP (never Rookie or Daily Build)
+function applyCareerDouble(method,run){run=run||S;if(!run||run.dbl||run.stage!=='end'||run.daily||run.diff==='rookie'||!run.gemsRun)return false;
+  const g=run.gemsRun,t=run.gtpRun||0,lbl=method==='token'?'GOAT Token bonus':'Ad bonus';
+  run.dbl=true;addGems(g);run.gemsRun=g*2;
+  if(t){setGtp(gtpBank()+t);(run.gtpLog=run.gtpLog||[]).push([lbl,t]);run.gtpRun=t*2;}
+  // still on the recap: remember the bonus was used. Already building the next player: say what arrived
+  if(run===S)writeSnap();else platToast(`${lbl}: +${g} gems${t?` and +${t} GTP`:''}`);
+  render();return true;}
+function rewardCard(){if(!S.gemsRun)return'';
+  const ok=typeof canUseBonus==='function'?canUseBonus('career_double'):(!S.dbl&&!S.daily&&S.diff!=='rookie'&&S.stage==='end');
+  const hasTok=typeof canSpendToken==='function'&&canSpendToken(),hasAd=Plat.adsOn()&&(typeof canWatchBonusAd==='function'?canWatchBonusAd('career_double'):true);
+  const can=ok&&(hasTok||hasAd),via=hasAd?'Token or Ad':'GOAT Token';
   return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">+${S.gemsRun} gems${S.dbl?' <span class="gold">· doubled</span>':''}</span><b class="gold">${gems()} total</b></div><div class="sub">Spend them on permanent Equipment from the menu. Better careers pay more: ${[['Role Player'],['Solid Starter'],['All-Star'],['Hall of Famer'],['🐐 THE GOAT','THE GOAT']].map(([t,l])=>`${l||t} ${Math.round(GEM_TIER[t]*EARN)}`).join(' · ')}${S.diff==='hof'?' (×1.5 on Hall of Fame)':''}.</div>
-  ${can?`<button class="wide" style="margin-top:12px" onclick="doubleRewards()" ${Plat.busy()?'disabled':''}>${icon('video')} Watch an ad: double to +${S.gemsRun*2} gems${S.gtpRun?` and +${S.gtpRun*2} GTP`:''}</button>`:''}</div>`;}
-function doubleRewards(){if(S.dbl||Plat.busy()||S.stage!=='end')return;const run=S,g=S.gemsRun,t=S.gtpRun;const go=Plat.ad();render();
-  go.then(ok=>{if(!ok||run.dbl){render();return;}run.dbl=true;addGems(g);run.gemsRun=g*2;
-    if(t){setGtp(gtpBank()+t);(run.gtpLog=run.gtpLog||[]).push(['Ad bonus',t]);run.gtpRun=t*2;}
-    // still on the recap: remember the ad was used. Already building the next player: say what arrived
-    if(run===S)writeSnap();else platToast(`Ad bonus: +${g} gems${t?` and +${t} GTP`:''}`);render();});}
+  ${can?`<button class="wide" style="margin-top:12px" onclick="openBonusSheet('career_double')" ${Plat.busy()?'disabled':''}>${icon('sparkle','ici')}Double Rewards (${via}) · +${S.gemsRun*2} gems${S.gtpRun?` & +${S.gtpRun*2} GTP`:''}</button>`:''}</div>`;}
+function doubleRewards(){if(S.dbl||Plat.busy()||S.stage!=='end')return;const run=S;const go=Plat.ad();render();
+  go.then(ok=>{if(!ok||run.dbl){render();return;}if(typeof recordAdCompletion==='function')recordAdCompletion('career_double');applyCareerDouble('ad',run);});}
 Plat.boot();

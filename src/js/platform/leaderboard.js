@@ -71,26 +71,48 @@ const LB=(()=>{
   // ---------- ?dev=1 local mock store ----------
   const SEED_PLAYERS=[
     {player_id:'gc_demo_1',display_name:'CoachK23',friend_code:'HOOP23',avatar_look:{skin:5,hair:1,hc:0,fh:3,face:0,head:1,arms:0,jew:1,guard:0,jer:0,trim:0,js:0,num:23},
+      equipped_frame:'crown',equipped_title:'immortal_title',equipped_cosmetics:['aura','iced'],
       pro:{goat_score:418,build_name:'Marcus Vance',archetype:'Two-Way Shot Creator',tier:'🐐 THE GOAT',rings:7,mvps:5,ppg:31.4,peak_ovr:99,seasons:19},
       hof:{goat_score:362,build_name:'Marcus Vance',archetype:'Two-Way Shot Creator',tier:'🐐 THE GOAT',rings:5,mvps:4,ppg:29.8,peak_ovr:98,seasons:18}},
     {player_id:'gc_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',avatar_look:{skin:2,hair:3,hc:1,fh:2,face:0,head:0,arms:1,jew:0,guard:0,jer:2,trim:1,js:0,num:30},
+      equipped_frame:'obsidian',equipped_title:'untouchable',equipped_cosmetics:['goldband','pendant'],
       pro:{goat_score:374,build_name:'Devon Curry',archetype:'Playmaking Sharpshooter',tier:'🐐 THE GOAT',rings:6,mvps:4,ppg:30.2,peak_ovr:98,seasons:18},
       hof:{goat_score:312,build_name:'Devon Curry',archetype:'Playmaking Sharpshooter',tier:'Top 10 All-Time',rings:4,mvps:3,ppg:28.1,peak_ovr:96,seasons:17}},
     {player_id:'gc_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',avatar_look:{skin:6,hair:6,hc:0,fh:1,face:0,head:0,arms:2,jew:0,guard:0,jer:4,trim:2,js:1,num:34},
+      equipped_frame:'prism',equipped_title:'paint_owner',equipped_cosmetics:['visor','captain'],
       pro:{goat_score:338,build_name:'Tyson Okafor',archetype:'High-Flying Rim Protector',tier:'Top 10 All-Time',rings:5,mvps:3,ppg:27.6,peak_ovr:97,seasons:17},
       hof:{goat_score:289,build_name:'Tyson Okafor',archetype:'High-Flying Rim Protector',tier:'Top 10 All-Time',rings:4,mvps:2,ppg:26.4,peak_ovr:96,seasons:16}},
     {player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:{skin:3,hair:2,hc:0,fh:0,face:1,head:0,arms:0,jew:0,guard:0,jer:1,trim:0,js:0,num:7},
+      equipped_frame:'foil',equipped_title:'clutch',equipped_cosmetics:['patch'],
       pro:{goat_score:264,build_name:'Jalen Brooks',archetype:'Slashing Floor General',tier:'Top 10 All-Time',rings:3,mvps:2,ppg:26.1,peak_ovr:95,seasons:16},
       hof:{goat_score:210,build_name:'Jalen Brooks',archetype:'Slashing Floor General',tier:'Top 10 All-Time',rings:2,mvps:2,ppg:24.8,peak_ovr:94,seasons:15}},
     {player_id:'gc_demo_5',display_name:'HoopDreamer',friend_code:'GOAT77',avatar_look:{skin:4,hair:4,hc:0,fh:4,face:0,head:0,arms:0,jew:1,guard:0,jer:3,trim:1,js:0,num:1},
+      equipped_frame:'allstar',equipped_title:'floor',equipped_cosmetics:['recspecs'],
       pro:{goat_score:196,build_name:'Andre Mercer',archetype:'Lockdown Two-Way Wing',tier:'Top 10 All-Time',rings:2,mvps:1,ppg:23.9,peak_ovr:93,seasons:15},
       hof:{goat_score:154,build_name:'Andre Mercer',archetype:'Lockdown Two-Way Wing',tier:'Top 10 All-Time',rings:2,mvps:0,ppg:22.2,peak_ovr:91,seasons:14}}
   ];
+  function myCosmetics(){
+    const lo=typeof cosmeticLoadout==='function'?cosmeticLoadout():{frame:null,title:null,avatar:[]};
+    return{
+      equipped_frame:lo.frame||'',
+      equipped_title:lo.title||'',
+      equipped_cosmetics:Array.isArray(lo.avatar)?lo.avatar.slice():[]
+    };
+  }
+  function normRow(r){
+    if(!r||typeof r!=='object')return r;
+    return{
+      ...r,
+      equipped_frame:r.equipped_frame||'',
+      equipped_title:r.equipped_title||'',
+      equipped_cosmetics:Array.isArray(r.equipped_cosmetics)?r.equipped_cosmetics.slice():[]
+    };
+  }
   function loadMock(){
     const m=Store.obj(MOCK_KEY);
     if(!Array.isArray(m.scores))m.scores=[];
     if(!Array.isArray(m.friends))m.friends=['gc_demo_2'];
-    if(!Array.isArray(m.incoming))m.incoming=[{id:'req_demo_1',player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:SEED_PLAYERS[3].avatar_look}];
+    if(!Array.isArray(m.incoming))m.incoming=[{id:'req_demo_1',player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:SEED_PLAYERS[3].avatar_look,equipped_frame:SEED_PLAYERS[3].equipped_frame,equipped_title:SEED_PLAYERS[3].equipped_title,equipped_cosmetics:SEED_PLAYERS[3].equipped_cosmetics}];
     if(!Array.isArray(m.outgoing))m.outgoing=[];
     if(!Array.isArray(m.boards))m.boards=[{id:'brd_demo_1',name:'Squad GOAT Race',invite_code:'SQUAD1',owner_id:'gc_demo_2',members:['gc_demo_2','gc_demo_5']}];
     return m;
@@ -100,13 +122,16 @@ const LB=(()=>{
     const m=loadMock(),rows=[];
     for(const p of SEED_PLAYERS){
       const s=p[d];if(!s)continue;
-      rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,diff:d,...s});
+      rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,equipped_frame:p.equipped_frame||'',equipped_title:p.equipped_title||'',equipped_cosmetics:Array.isArray(p.equipped_cosmetics)?p.equipped_cosmetics.slice():[],diff:d,...s});
     }
     const mine=m.scores.filter(x=>x.diff===d).sort((a,b)=>b.goat_score-a.goat_score)[0];
     // Also fold in the best local Hall of Builds run for this difficulty so dev preview feels alive
     const hofBest=(!mine&&typeof hallList==='function')?hallList().filter(x=>x.diff===d).sort((a,b)=>b.score-a.score)[0]:null;
     const myEntry=mine||(hofBest?{goat_score:hofBest.score,build_name:hofBest.name,archetype:hofBest.arch||hofBest.pos||'',tier:hofBest.tier||'',rings:hofBest.rings||0,mvps:hofBest.mvp||0,ppg:+(hofBest.ppg||0).toFixed(1),peak_ovr:90,seasons:12,avatar_look:bestLook()}:null);
-    if(myEntry&&me)rows.push({player_id:me.player_id,display_name:me.display_name,friend_code:me.friend_code,diff:d,...myEntry});
+    if(myEntry&&me){
+      const cos=myCosmetics();
+      rows.push({player_id:me.player_id,display_name:me.display_name,friend_code:me.friend_code,...cos,diff:d,...myEntry});
+    }
     rows.sort((a,b)=>b.goat_score-a.goat_score);
     return rows.map((r,i)=>({rank:i+1,...r}));
   }
@@ -137,9 +162,40 @@ const LB=(()=>{
     }else{
       Store.set('bag_lb_code',code);
     }
-    state.profile={player_id:pid,display_name:dname,friend_code:code,source};
+    state.profile={player_id:pid,display_name:dname,friend_code:code,source,...myCosmetics()};
     state.ready=true;
     return state.profile;
+  }
+
+  // ---------- cosmetics sync ----------
+  async function syncCosmetics(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return{ok:false,skipped:true};
+    const cos=myCosmetics();
+    if(state.profile)Object.assign(state.profile,cos);
+    if(isMock()||Plat.dev()){
+      const m=loadMock();
+      m.cosmetics=cos;
+      saveMock(m);
+      state.global={pro:null,hof:null};
+      state.friends={pro:null,hof:null};
+      return{ok:true,mock:true,...cos};
+    }
+    if(!configured())return{ok:false,offline:true,...cos};
+    try{
+      const me=await ensureProfile();
+      if(state.profile)Object.assign(state.profile,cos);
+      const res=await rpc('save_profile_cosmetics',{
+        p_player_id:me.player_id,
+        p_frame:cos.equipped_frame||'',
+        p_title:cos.equipped_title||'',
+        p_cosmetics:cos.equipped_cosmetics
+      });
+      state.global={pro:null,hof:null};
+      state.friends={pro:null,hof:null};
+      return res||{ok:true,...cos};
+    }catch(e){
+      return{ok:false,error:String(e&&e.message||e)};
+    }
   }
 
   // ---------- career submission ----------
@@ -194,7 +250,8 @@ const LB=(()=>{
       const me=await ensureProfile();
       if(configured()){
         const res=await rpc('get_global_leaderboard',{p_diff:d,p_limit:50,p_player_id:me.player_id});
-        state.global[d]=res||{entries:[],me:null,total:0};
+        const entries=Array.isArray(res&&res.entries)?res.entries.map(normRow):[];
+        state.global[d]={entries,me:res&&res.me?normRow(res.me):null,total:(res&&res.total)||entries.length};
       }else if(isMock()){
         const entries=mockAllEntries(d,me);
         state.global[d]={entries,me:entries.find(x=>x.player_id===me.player_id)||null,total:entries.length};
@@ -211,7 +268,11 @@ const LB=(()=>{
       const me=await ensureProfile();
       if(configured()){
         const res=await rpc('get_friends_bundle',{p_player_id:me.player_id,p_diff:d});
-        state.friends[d]=res||{entries:[],incoming:[],outgoing:[]};
+        state.friends[d]={
+          entries:Array.isArray(res&&res.entries)?res.entries.map(normRow):[],
+          incoming:Array.isArray(res&&res.incoming)?res.incoming:[],
+          outgoing:Array.isArray(res&&res.outgoing)?res.outgoing:[]
+        };
       }else if(isMock()){
         const m=loadMock(),all=mockAllEntries(d,me),fset=new Set([...m.friends,me.player_id]);
         const entries=all.filter(x=>fset.has(x.player_id)).map((x,i)=>({...x,rank:i+1}));
@@ -219,7 +280,7 @@ const LB=(()=>{
         for(const fid of m.friends){
           if(!entries.some(x=>x.player_id===fid)){
             const p=SEED_PLAYERS.find(s=>s.player_id===fid);
-            if(p)entries.push({rank:entries.length+1,player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,goat_score:null});
+            if(p)entries.push({rank:entries.length+1,player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look,equipped_frame:p.equipped_frame||'',equipped_title:p.equipped_title||'',equipped_cosmetics:Array.isArray(p.equipped_cosmetics)?p.equipped_cosmetics.slice():[],goat_score:null});
           }
         }
         state.friends[d]={entries,incoming:m.incoming,outgoing:m.outgoing};
@@ -374,7 +435,8 @@ const LB=(()=>{
       const b=(state.boards||[]).find(x=>x.id===boardId)||state.activeBoard;
       state.activeBoard=b||{id:boardId,name:'Private League',invite_code:''};
       if(configured()){
-        state.boardRows=await rpc('get_private_board_standings',{p_board_id:boardId,p_diff:d})||[];
+        const rows=await rpc('get_private_board_standings',{p_board_id:boardId,p_diff:d});
+        state.boardRows=Array.isArray(rows)?rows.map(normRow):[];
       }else if(isMock()){
         const m=loadMock(),mb=m.boards.find(x=>x.id===boardId);
         const all=mockAllEntries(d,me),rows=[];
@@ -384,7 +446,8 @@ const LB=(()=>{
             if(hit)rows.push({...hit});
             else{
               const p=mid===me.player_id?me:SEED_PLAYERS.find(s=>s.player_id===mid);
-              if(p)rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look||bestLook(),goat_score:null});
+              const cos=mid===me.player_id?myCosmetics():{equipped_frame:(p&&p.equipped_frame)||'',equipped_title:(p&&p.equipped_title)||'',equipped_cosmetics:Array.isArray(p&&p.equipped_cosmetics)?p.equipped_cosmetics.slice():[]};
+              if(p)rows.push({player_id:p.player_id,display_name:p.display_name,friend_code:p.friend_code,avatar_look:p.avatar_look||bestLook(),...cos,goat_score:null});
             }
           }
         }
@@ -479,7 +542,7 @@ const LB=(()=>{
   }
 
   return{
-    state,configured,isMock,enabled,boot,ensureProfile,submitCareer,onEndScreen,
+    state,configured,isMock,enabled,rpc,boot,ensureProfile,syncCosmetics,submitCareer,onEndScreen,
     open,refresh,loadGlobal,loadFriends,searchPlayers,addFriend,respondFriend,removeFriend,
     loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText
   };
