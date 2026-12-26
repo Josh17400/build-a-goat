@@ -2082,6 +2082,73 @@ test('Phase 4 Live Hubs & Mock Flows: Ranked Starting 5, Weekly Hub, Arcade, War
   ok(g.lbHTML().length > 100 && !/undefined/.test(g.lbHTML()), 'lbHTML renders with equipped cosmetics');
 });
 
+test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live builds, valid 7-card seed on TestFlight', async () => {
+  const exports = EXPORTS.replace(/};$/, '') + ',ICONS,icon,drawerHTML,rankedHTML,settingsCard,seedTestFlightSave,seedTestFlightCosmetics,clearTestFlightSeed,rankCardList,hasFullStarting5,prismPoints,tokens,cosmeticHave,upgradeCardParallel,ARCHS,BADGE,SUBKEYS,COSMETICS,RANKED};';
+
+  // 1. Optical Prism icon has zero <defs>/id collisions and renders in drawer & ranked without touching Gems
+  const dev0 = device();
+  const w0 = runGame(gameScript(HTML), exports, page([], { storage: dev0 }));
+  const g0 = w0.__g;
+  const pSvg = g0.icon('prism', 'ici');
+  ok(pSvg.includes('ic-prism') && pSvg.includes('<svg') && !/id="/.test(pSvg), 'icon(prism) is crisp SVG with zero colliding IDs');
+  ok(g0.drawerHTML().includes('ic-prism') && g0.drawerHTML().includes('ppchip'), 'drawerHTML renders Optical Prism PP chip');
+  ok(g0.rankedHTML().includes('ic-prism'), 'rankedHTML renders Optical Prism PP pill');
+
+  // 2. Regular non-dev web: Plat.testBuild() === false, Settings hides Sandbox, seeder is no-op
+  eq(g0.Plat.testBuild(), false, 'regular web has Plat.testBuild() === false');
+  ok(!g0.settingsCard().includes('TestFlight Sandbox'), 'regular web hides TestFlight Sandbox');
+  g0.seedTestFlightSave();
+  eq(g0.rankCardList().length, 0, 'seedTestFlightSave is a no-op on regular web');
+
+  // 3. Live App Store release build (native + liveAds: true): Plat.testBuild() === false
+  const { shell: liveShell } = fakeShell();
+  liveShell.liveAds = true;
+  const wLive = runGame(gameScript(HTML), exports, page([], { storage: device(), shell: liveShell }));
+  const gLive = wLive.__g;
+  eq(gLive.Plat.testBuild(), false, 'App Store release build (liveAds=true) has Plat.testBuild() === false');
+  ok(!gLive.settingsCard().includes('TestFlight Sandbox'), 'App Store release build hides TestFlight Sandbox');
+  gLive.seedTestFlightSave();
+  eq(gLive.rankCardList().length, 0, 'seedTestFlightSave is a strict no-op on live App Store builds');
+
+  // Also verify BAG_ADS='live' blocks even on ?dev=1
+  const pgLiveDev = page([], { storage: device() });
+  pgLiveDev.win.location = { search: '?dev=1' };
+  const wLiveDev = runGame(gameScript(HTML), exports, pgLiveDev);
+  wLiveDev.BAG_ADS = 'live';
+  eq(wLiveDev.__g.Plat.testBuild(), false, 'BAG_ADS=live forces Plat.testBuild() === false');
+
+  // 4. TestFlight build (native + liveAds: false): Plat.testBuild() === true, seeds 7 valid cards + 5-man Starting 5
+  const { shell: tfShell } = fakeShell();
+  tfShell.liveAds = false;
+  const wTf = runGame(gameScript(HTML), exports, page([], { storage: device(), shell: tfShell }));
+  const gTf = wTf.__g;
+  eq(gTf.Plat.testBuild(), true, 'TestFlight build has Plat.testBuild() === true');
+  ok(gTf.settingsCard().includes('TestFlight Sandbox'), 'TestFlight Settings shows Sandbox card');
+
+  gTf.seedTestFlightSave();
+  const cards = gTf.rankCardList();
+  eq(cards.length, 7, 'seeded 7 HOF cards');
+  eq(gTf.hasFullStarting5(), true, 'cards 1-5 saved into active Starting 5');
+  ok(gTf.prismPoints() >= 2500 && gTf.gems() >= 500 && gTf.gtpBank() >= 150 && gTf.tokens() >= 3, 'seeded PP, Gems, GTP, and Tokens');
+  for (const c of cards) {
+    ok(gTf.ARCHS[c.peak.archId], c.name + ' uses valid ARCHS key ' + c.peak.archId);
+    for (const k of gTf.SUBKEYS) ok(c.peak.attrs[k] >= 35 && c.peak.attrs[k] <= 99, c.name + ' valid ' + k);
+    for (const b of Object.keys(c.peak.bdg || {})) ok(gTf.BADGE[b], c.name + ' uses valid BADGE key ' + b);
+  }
+  // Marcus Vance (Tier 8, 26W) upgrades cleanly to Tier 9 1-of-1 Black Finite GOAT 10 Slab
+  const marcus = cards.find((c) => /Marcus Vance/.test(c.name));
+  ok(marcus && marcus.parallel === 8 && marcus.rankedWins >= 25, 'Marcus Vance ready for Tier 9 upgrade');
+  eq(gTf.upgradeCardParallel(marcus.id).tier.tier, 9, 'Marcus Vance upgrades to Tier 9 1-of-1');
+
+  // Unlock all 30 cosmetics & clear sandbox cleanly
+  gTf.seedTestFlightCosmetics();
+  eq(Object.keys(gTf.cosmeticHave()).length, gTf.COSMETICS.length, 'all 30 cosmetics unlocked');
+  gTf.clearTestFlightSeed();
+  eq(gTf.rankCardList().length, 0, 'clearTestFlightSeed clears cards');
+  eq(gTf.prismPoints(), 0, 'clearTestFlightSeed clears PP');
+  eq(Object.keys(gTf.cosmeticHave()).length, 0, 'clearTestFlightSeed clears cosmetics');
+});
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of tests) {

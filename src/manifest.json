@@ -87,6 +87,7 @@
   "platform/ranked.js",
   "platform/weekly.js",
   "dev/autosim.js",
+  "dev/testflight-seed.js",
   "dev/witness-hook.js"
  ]
 }

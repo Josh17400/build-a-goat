@@ -1029,20 +1029,24 @@ html.wt .pf-t-mythic::after { opacity: 0 }
   .arc-hub button:active,.arc-summary button:active,.arc-game button:active,.arc-game .arc-pressed{transform:none}
 }
 
-/* Prism Points and the ranked balance share the same foil. */
-.curchips .gtpchip.ppchip,.rk-hdr .pill.gold{
-  color:#fff1c9;
+/* Prism Points: dark glass inside a spectrum rim. */
+.rk-pp:not(.pill){display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px}
+:is(.curchips .gtpchip.ppchip,.rk-pp,.rk-hdr .pill.gold,.rk-theater .pill.gold:has(.ic-prism)){
+  color:#f1f6ff;
   border:1px solid transparent;
   background:
-    linear-gradient(118deg,#142636,#35344a 37%,#524c50 45%,#302a2d 53%,#39280e) padding-box,
-    linear-gradient(123deg,#78deff,#f7feff 26%,#ae9ff2 45%,#fff5ca 63%,#fdbb4d 83%,#fff6da) border-box;
-  box-shadow:inset 0 1px #ffffff26,0 0 12px #ffda8121;
+    linear-gradient(115deg,transparent 24%,#c9eaff14 42%,transparent 43%) padding-box,
+    linear-gradient(155deg,#203b52,#191d38 52%,#291c38) padding-box,
+    linear-gradient(115deg,#38bdf8 6%,#a5f3ff 20%,#a855f7 44%,#f472b6 70%,#fbbf24 94%) border-box;
+  box-shadow:inset 0 1px #ffffff2e,inset 0 -2px 4px #080a1f80,0 0 9px #8b80ff2b;
   font-variant-numeric:tabular-nums;
   text-shadow:0 1px 2px #080712
 }
-.curchips .ppchip .ic,.rk-hdr .pill.gold .ic{
-  margin:0;color:#c1f3ff;fill:#fff4c82b;filter:drop-shadow(0 0 3px #7adfff80)
+.ic-prism,.ppchip .ic,.rk-pp .ic,.rk-hdr .pill.gold .ic{
+  width:1.25em;height:1.25em;
+  filter:drop-shadow(0 0 2px #72dfff59)
 }
+.ppchip .ic,.rk-pp .ic,.rk-hdr .pill.gold .ic{margin:0}
 
 /* The SVG already reserves the top 24 units. Allow for its side rails and lower lip. */
 :is(.hero,.plaque,.avwrap,.lbav):has(.pf-frame-crown){overflow:visible}

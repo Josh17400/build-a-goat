@@ -226,12 +226,12 @@ function rkHeaderHTML(st){
         <div class="sub" style="margin-top:3px">Record <b>${wins}-${losses}</b>${season.streak>=2?` · <span class="gold">🔥 ${season.streak}W streak</span>`:''}${season.provisional?' · <span class="muted">Provisional</span>':''}</div>
       </div>
       <div style="text-align:right">
-        <div class="pill gold" style="margin:0;font-weight:800">💎 ${pp.toLocaleString()} PP</div>
+        <div class="pill gold rk-pp" style="margin:0;font-weight:800">${icon('prism','ici')}${pp.toLocaleString()} PP</div>
         <div class="sub" style="margin-top:4px;font-size:.78rem">Energy: <b>${en.freeLeft}/${en.freeCap}</b> free${en.bonusTickets?` + <b class="gold">${en.bonusTickets}</b> ticket`:''}</div>
       </div>
     </div>
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.8rem">
-      <span class="muted">Weekly Rated Cap: <b>${en.weekCap-en.weekLeft}/${en.weekCap}</b>${!en.firstWinDone?' · <span class="gold">+25 PP First Win bonus ready</span>':''}</span>
+      <span class="muted">Weekly Rated Cap: <b>${en.weekCap-en.weekLeft}/${en.weekCap}</b>${!en.firstWinDone?` · <span class="gold">${icon('prism','ici')}+25 PP First Win bonus ready</span>`:''}</span>
       ${canTicket?`<button class="ghost sm" onclick="typeof rkBuyRankedTicket==='function'?rkBuyRankedTicket():openBonusSheet('ranked_ticket')">🎟️ +1 Ticket</button>`:''}
     </div>
   </div>`;
@@ -335,7 +335,7 @@ function rkPrismPressHTML(st){
   const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:600,remaining:600,bundles:[]};
   const g=typeof gems==='function'?gems():0;
   return`<div class="card rk-press">
-    <div class="sh">💎 <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
+    <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
       ?`<div class="ev bad">🔒 <span>Complete your <b>5-man HOF Starting 5</b> to unlock the Prism Press. Weekly cap: 600 PP.</span></div>`
       :`<div class="sub">Convert Gems into Prism Points to upgrade your trading cards (capped at ${info.cap} PP/week · <b>${info.remaining} PP</b> left · You have <b>${g} gems</b>).</div>
@@ -346,7 +346,7 @@ function rkPrismPressHTML(st){
             const cant=g<b.gems||b.pp>info.remaining;
             return`<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">
               <b>${esc(b.name)}</b>
-              <div class="gold" style="font-weight:800;font-size:1.05rem">+${b.pp} PP</div>
+              <div class="gold" style="font-weight:800;font-size:1.05rem">${icon('prism','ici')}+${b.pp} PP</div>
               <button class="sm wide" onclick="rkPressGems(${i})" ${cant?'disabled':''}>${icon('gem','ici')}${b.gems} Gems</button>
             </div>`;
           }).join('')}
@@ -389,7 +389,7 @@ function rkVaultTabHTML(st){
             <b class="gold">${wins} W</b>
           </div>
           ${next?`${next.winGate>0?`<div class="sub" style="font-size:.76rem;color:${winOk?'var(--green)':'var(--gold)'}">${winOk?'✅':'🔒'} Win Gate: ${wins}/${next.winGate} human Ranked wins</div>`:''}
-            <button class="sm wide" onclick="rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)} · ${next.cost} PP</button>`
+            <button class="sm wide" onclick="rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)} · ${icon('prism','ici')}${next.cost} PP</button>`
             :`<div class="pill gold" style="justify-content:center;width:100%;margin:0">👑 MAX 1-of-1 GOAT 10 SLAB</div>`}
           ${inSq
             ?`<div class="note" style="text-align:center;margin:0;font-size:.74rem">In active Starting 5 (swap out to melt)</div>`
@@ -399,7 +399,7 @@ function rkVaultTabHTML(st){
                   <button class="ghost sm" onclick="rkArmMelt('${esc(c.id)}')">Cancel</button>
                   <button class="danger sm" onclick="rkConfirmMelt('${esc(c.id)}')">🔥 Confirm Melt</button>
                 </div>`
-              :`<button class="ghost sm wide" onclick="rkArmMelt('${esc(c.id)}')">♻️ Melt Card (+${refund} PP)</button>`}
+              :`<button class="ghost sm wide" onclick="rkArmMelt('${esc(c.id)}')">♻️ Melt Card (${icon('prism','ici')}+${refund} PP)</button>`}
         </div>
       </div>`;
     }).join('')}
@@ -493,7 +493,7 @@ function rkSeriesTheaterHTML(st){
     ${done?`<div class="row" style="gap:8px;margin-top:10px;justify-content:center">
       ${isExh?`<span class="pill">🏀 Exhibition Practice · 0 Energy / 0 MMR</span>`
         :`${eloDelta!=null?`<span class="pill ${eloDelta>=0?'gold':'bad'}">${eloDelta>=0?'+':''}${eloDelta} MMR${nextMmr!=null?' → '+nextMmr:''}</span>`:''}
-          ${ppTotal!=null?`<span class="pill gold">💎 +${ppTotal} PP${ppObj&&ppObj.firstWinBonus?` (incl. +${ppObj.firstWinBonus} First Win)`:''}</span>`:''}
+          ${ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP${ppObj&&ppObj.firstWinBonus?` (incl. +${ppObj.firstWinBonus} First Win)`:''}</span>`:''}
           ${wonSeries&&!(m.opponent&&m.opponent.isAi)?`<span class="pill" style="color:var(--green)">✅ +1 Ranked Win on all 5 cards</span>`:''}`}
     </div>`:''}
 

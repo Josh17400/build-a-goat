@@ -65,6 +65,7 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     if(!el){el=document.createElement('div');el.id='adStrip';el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
     el.textContent=r.classList.contains('adsim')?'Banner ad (dev preview)':'';r.classList.toggle('adb',h>0);r.style.setProperty('--adH',h+'px');}
   const P={busy:()=>busy,native:()=>!!sh(),dev,
+    testBuild:()=>globalThis.BAG_ADS!=='live'&&(P.dev()||(P.native()&&!live())),
     adsOn:()=>{const s=sh();return s?s.ads.available():dev();},
     iapOn:()=>{const s=sh();return s?s.iap.available():dev();},
     price(sku,usd){const s=sh(),p=s&&s.iap.price(sku);return p||'$'+usd.toFixed(2);},

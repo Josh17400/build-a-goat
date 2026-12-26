@@ -12,6 +12,19 @@ const ICONS={
   goat:'<path d="M7.5 8h9c0 3.5-.9 6.6-2 8.7-.5 1-1.4 1.6-2.5 1.6s-2-.6-2.5-1.6C8.4 14.6 7.5 11.5 7.5 8z"/><path d="M11 8C10.6 4.8 8.3 2.8 4.6 2.8c2 1.2 3.4 3 3.9 5.2"/><path d="M13 8c.4-3.2 2.7-5.2 6.4-5.2-2 1.2-3.4 3-3.9 5.2"/><path d="M7.6 9.2c-1.6-.4-3.4 0-4.6 1 1.3.9 3.1 1.1 4.9.8"/><path d="M16.4 9.2c1.6-.4 3.4 0 4.6 1-1.3.9-3.1 1.1-4.9.8"/><path d="M11 18l1 3.5 1-3.5"/><circle cx="10.2" cy="11.7" r="1" fill="currentColor" stroke="none"/><circle cx="13.8" cy="11.7" r="1" fill="currentColor" stroke="none"/>',
   gtp:'<path d="M12 2.6l8 4.6v9.6l-8 4.6-8-4.6V7.2z"/><path d="M12 7.6l1.3 2.7 2.9.3-2.2 2 .7 2.9L12 14l-2.7 1.5.7-2.9-2.2-2 2.9-.3z"/>',
   gem:'<path d="M6.5 4h11L21 9l-9 11L3 9z"/><path d="M3 9h18"/><path d="M12 20L8.5 9l2-5M12 20l3.5-11-2-5"/>',
+  prism:`<path d="M13.2 10.1L22.8 4.5" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="1"/>
+    <path d="M14 12L22.8 10.1" fill="none" stroke="#a855f7" stroke-width="2.2" opacity="1"/>
+    <path d="M14.7 13.9L22.8 15" fill="none" stroke="#f472b6" stroke-width="2.2" opacity="1"/>
+    <path d="M15.4 15.8L22.8 20.7" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="1"/>
+    <polygon points="10.5,3 3.6,19.6 16.8,19.6" fill="#29354d" stroke="none" stroke-width="0" opacity="1"/>
+    <polygon points="10.5,3 3.6,19.6 9.3,15.8" fill="#cbd5e1" stroke="none" stroke-width="0" opacity=".88"/>
+    <polygon points="3.6,19.6 9.3,15.8 16.8,19.6" fill="#1e293b" stroke="none" stroke-width="0" opacity="1"/>
+    <polygon points="3.6,19.6 9.3,15.8 12.5,17.4" fill="#91b5ed" stroke="none" stroke-width="0" opacity=".8"/>
+    <polygon points="10.5,3 8.6,7.6 10.2,6.5 12.1,7" fill="#ffffff" stroke="none" stroke-width="0" opacity="1"/>
+    <polygon points="6.8,12.2 12.8,9 15.8,17" fill="#e2f1ff" stroke="none" stroke-width="0" opacity=".5"/>
+    <path d="M6.8 12.2L13.8 11.8" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>
+    <path d="M10.5 3L3.6 19.6H16.8Z" fill="none" stroke="#e6f2ff" stroke-width="1.25" opacity="1"/>
+    <path d="M1.2 14.2L6.8 12.2" fill="none" stroke="#f8fafc" stroke-width="2.2" opacity="1"/>`,
   ring:'<path d="M10 3.5h4l1.6 2.2L12 9.4 8.4 5.7z"/><circle cx="12" cy="15.2" r="5.6"/>',
   pillars:'<path d="M3.5 8.5L12 3.5l8.5 5z"/><path d="M5 11h14"/><path d="M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/><path d="M4.5 17.5h15M3 20.5h18"/>',
   ball:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><path d="M6.2 5.2c2 1.9 3.1 4.2 3.1 6.8s-1.1 4.9-3.1 6.8"/><path d="M17.8 5.2c-2 1.9-3.1 4.2-3.1 6.8s1.1 4.9 3.1 6.8"/>',
@@ -101,7 +114,7 @@ const ICONS={
   faceWink:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M13.6 10.4q1.4-1.4 2.8 0"/><path d="M8.5 14.3q3.5 3.2 7 0"/>',
   faceSad:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M8.8 16.6q3.2-2.6 6.4 0"/>'
 };
-function icon(name,cls){return `<svg class="ic ${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.dot}</svg>`;}
+function icon(name,cls){return `<svg class="ic ${name==='prism'?'ic-prism ':''}${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.dot}</svg>`;}
 // emoji (no U+FE0F) -> icon name, or [name, tint class]
 const EMOJI_ICON={
   "🎯":['target','c-orange'],
