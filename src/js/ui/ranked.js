@@ -4,7 +4,7 @@
 // Matchup Scout View (tap-to-flip all 10 cards), 7-Game Series Theater, Ranked Ladder & Defense Log.
 
 let rkFastTimer=null;
-function rkStopFastSim(){if(rkFastTimer){clearInterval(rkFastTimer);rkFastTimer=null;}}
+function rkStopFastSim(){if(rkFastTimer){clearInterval(rkFastTimer);rkFastTimer=null;}if(typeof scStop==='function')scStop();}
 
 function rkState(){
   if(typeof RANKED!=='undefined'&&RANKED.state)return RANKED.state;
@@ -58,15 +58,26 @@ function rkPickSlotCard(slotIdx,cardId){
 }
 
 function rkAutoFill5(){
-  const cards=rankCardList();
+  const cards=typeof eligibleGoatCards==='function'?eligibleGoatCards():rankCardList();
   if(cards.length<5)return;
   const top5=cards.slice().sort((a,b)=>(b.peak?.ovrDisplay||0)-(a.peak?.ovrDisplay||0)||(b.parallel||0)-(a.parallel||0)).slice(0,5);
   const fit=typeof autoFitSquad==='function'?autoFitSquad(top5):{cards:top5};
   saveRankedSquad(fit.cards.map(c=>c.id));
   if(typeof RANKED!=='undefined'&&typeof RANKED.syncSquad==='function')RANKED.syncSquad();
   const st=rkState();
-  st.notice='Auto-filled and optimized your Starting 5!';
+  st.notice='Auto-filled and optimized your GOAT Starting 5!';
   render();
+}
+
+function rkTipOffSeries(mode,revengeRow){
+  if(typeof rkPlaySeries==='function'){
+    const p=rkPlaySeries(mode,revengeRow);
+    if(p&&typeof p.then==='function')p.then(r=>{if(r&&r.ok&&typeof scStart==='function')scStart();});
+    else if(typeof scStart==='function')scStart();
+  }else if(typeof RANKED!=='undefined'&&typeof RANKED.startSeries==='function'){
+    const p=RANKED.startSeries(mode,revengeRow);
+    if(p&&typeof p.then==='function')p.then(r=>{if(r&&r.ok&&typeof scStart==='function')scStart();});
+  }
 }
 
 function rkArmMelt(cardId){
@@ -130,11 +141,7 @@ function rkStartRevenge(idx){
   if(!row)return;
   st.tab='match';
   UI().rkViewGame=null;UI().rkShowBox=true;
-  if(typeof rkPlaySeries==='function'){
-    rkPlaySeries('revenge',row);
-  }else if(typeof RANKED!=='undefined'&&typeof RANKED.startSeries==='function'){
-    RANKED.startSeries('revenge',row);
-  }
+  rkTipOffSeries('revenge',row);
 }
 
 function rkClearMatch(){
@@ -269,26 +276,31 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
 
 function rkSquadTabHTML(st){
   const allCards=typeof rankCardList==='function'?rankCardList():[];
+  const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():allCards;
+  const prog=typeof rankedProgress==='function'?rankedProgress():{qualifyingRetirements:goatCards.length,unlocked:goatCards.length>=5};
+  const unlocked=!!prog.unlocked;
   const sq=typeof rankedSquad==='function'?rankedSquad():{ids:[],rev:0};
   const activeIds=sq.ids.length===5?sq.ids:(Array.isArray(st.draftIds)&&st.draftIds.length?st.draftIds:sq.ids);
-  const byId=new Map(allCards.map(c=>[c.id,c]));
+  const byId=new Map(goatCards.map(c=>[c.id,c]));
   const slotCards=[0,1,2,3,4].map(i=>activeIds[i]?byId.get(activeIds[i])||null:null);
   const full=slotCards.every(Boolean);
-  const rated=full&&typeof rateRankedSquad==='function'?rateRankedSquad(slotCards):null;
+  const chemObj=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable',streak:0,bonus:0};
+  const rated=full&&typeof rateRankedSquad==='function'?rateRankedSquad(slotCards,{chemistry:chemObj.value}):null;
   const en=typeof rankedEnergyInfo==='function'?rankedEnergyInfo():{totalAvailable:5};
   const pickerSlot=UI().rkPickerSlot!=null?UI().rkPickerSlot:st.slotPickIdx;
 
-  const progressCard=allCards.length<5?`<div class="card">
-    <div class="sh">🃏 <span class="grow">Build Your 5-Man HOF Squad</span><b class="gold">${allCards.length} / 5 cards</b></div>
-    <div class="sub">Every completed <b>Hall of Fame</b> career mints a peak trading card for your Vault. Collect 5 HOF cards to enter Ranked Series — or play <b>Exhibition Practice</b> right now with ${allCards.length?`${allCards.length} card${allCards.length===1?'':'s'} + loaner starters`:'your first HOF card'}!</div>
-    <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,allCards.length*20)}%"></i></div>
+  const progressCard=!unlocked||goatCards.length<5?`<div class="card">
+    <div class="sh">🐐 <span class="grow">${!unlocked?'Unlock Ranked Starting 5':'Build Your 5-Man GOAT Squad'}</span><b class="gold">${!unlocked?`${Math.min(5,prog.qualifyingRetirements||0)} / 5 retired`:`${goatCards.length} / 5 GOAT cards`}</b></div>
+    <div class="sub">${!unlocked?`Retire <b>${Math.max(0,5-(prog.qualifyingRetirements||0))} more GOAT-difficulty build${Math.max(0,5-(prog.qualifyingRetirements||0))===1?'':'s'}</b> to unlock Rated Ranked Starting 5. Legacy HOF cards remain viewable in your Vault and playable in Exhibition Practice!`:`Collect 5 GOAT-difficulty trading cards to enter Rated Series — or play <b>Exhibition Practice</b> right now with ${allCards.length?`${allCards.length} card${allCards.length===1?'':'s'} + loaner starters`:'your first card'}!`}</div>
+    <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,(!unlocked?(prog.qualifyingRetirements||0):goatCards.length)*20)}%"></i></div>
+    ${!unlocked?`<button class="wide sm diff-goat" style="margin-top:10px" onclick="typeof enterMode==='function'?enterMode('career',{startGoat:true}):openMenu(null)">🐐 Start Your Next GOAT Build</button>`:''}
   </div>`:'';
 
   const courtSlots=`<div class="card rk-court">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
       <div class="sh" style="margin:0">🏟️ <span>All-Time Starting 5</span></div>
       <div class="row" style="gap:6px">
-        ${!full&&allCards.length>=5?`<button class="sm" onclick="rkAutoFill5()">✨ Auto-Fill Best 5</button>`:''}
+        ${!full&&goatCards.length>=5?`<button class="sm" onclick="rkAutoFill5()">✨ Auto-Fill Best 5</button>`:''}
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
       </div>
     </div>
@@ -299,7 +311,7 @@ function rkSquadTabHTML(st){
           return`<div class="rk-slot empty" style="border:1px dashed var(--line2);border-radius:14px;padding:16px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:190px;background:var(--bg2)">
             <span class="pill" style="align-self:center">${sl}</span>
             <div class="muted" style="font-size:.82rem">Empty Slot</div>
-            <button class="ghost sm" onclick="rkOpenPicker(${i})" ${!allCards.length?'disabled':''}>+ Assign</button>
+            <button class="ghost sm" onclick="rkOpenPicker(${i})" ${!goatCards.length?'disabled':''}>+ Assign</button>
           </div>`;
         }
         const sf=rated?rated.players[i]:(typeof slotFit==='function'?slotFit(c,i):{fit:90});
@@ -312,21 +324,23 @@ function rkSquadTabHTML(st){
         </div>`;
       }).join('')}
     </div>
-    <div class="note" style="margin-top:10px">Tap any card to flip it in 3D and inspect full career stats, core skills, badges & traits.</div>
+    <div class="note" style="margin-top:10px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>`;
 
   const ctas=`<div class="card rk-cta">
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button onclick="rkScoutOpp(false)" ${!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Opponent</button>
+      <button onclick="rkScoutOpp(false)" ${!unlocked||!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Opponent</button>
       <button class="ghost" onclick="rkScoutOpp(true)" ${!allCards.length||st.busy?'disabled':''}>🏀 Exhibition Practice</button>
     </div>
-    ${!full?`<div class="note" style="margin-top:8px">Rated matches require a full 5-man HOF Starting 5. Exhibition Practice is free with 1+ HOF cards + loaners!</div>`
+    ${!unlocked?`<div class="note" style="margin-top:8px">Retire 5 GOAT-difficulty builds to unlock Rated matches. Exhibition Practice is open with any card + loaners!</div>`
+      :!full?`<div class="note" style="margin-top:8px">Rated matches require a full 5-man GOAT Starting 5. Exhibition Practice is free with 1+ cards + loaners!</div>`
       :en.totalAvailable<=0?`<div class="note" style="margin-top:8px">Daily free Ranked energy used (0 left). Grab a Bonus Ticket above or play unlimited Exhibition Practice!</div>`:''}
   </div>`;
 
   return progressCard
-    +(pickerSlot!=null?rkSlotPickerHTML(pickerSlot,allCards,activeIds):'')
+    +(pickerSlot!=null?rkSlotPickerHTML(pickerSlot,goatCards,activeIds):'')
     +courtSlots
+    +(rated&&typeof rankedTeamIdentityHTML==='function'?rankedTeamIdentityHTML(rated,chemObj):'')
     +(rated?rkChemBlock(rated):'')
     +ctas;
 }
@@ -362,12 +376,12 @@ function rkVaultTabHTML(st){
   const meltId=UI().rkMeltId;
 
   let list=allCards.slice();
-  if(flt==='squad')list=list.filter(c=>sqIds.has(c.id));
+  if(flt==='goat')list=list.filter(c=>typeof isCardRankedEligible==='function'?isCardRankedEligible(c):c.diff==='goat');
+  else if(flt==='legacy')list=list.filter(c=>typeof isCardRankedEligible==='function'?!isCardRankedEligible(c):c.diff!=='goat');
+  else if(flt==='squad')list=list.filter(c=>sqIds.has(c.id));
   else if(flt==='up')list=list.filter(c=>{const p=clamp(c.parallel|0,0,9);if(p>=9)return false;const nx=CARD_PARALLELS[p+1];return bal>=nx.cost&&(c.rankedWins|0)>=nx.winGate;});
-  else if(flt==='tier')list.sort((a,b)=>(b.parallel||0)-(a.parallel||0)||(b.peak?.ovrDisplay||0)-(a.peak?.ovrDisplay||0));
-  else if(flt==='ovr')list.sort((a,b)=>(b.peak?.ovrDisplay||0)-(a.peak?.ovrDisplay||0)||(b.parallel||0)-(a.parallel||0));
 
-  const filters=[['all',`All (${allCards.length})`],['squad','Starting 5'],['up','Ready'],['tier','By Tier'],['ovr','By OVR']];
+  const filters=[['all',`All (${allCards.length})`],['goat','GOAT Ranked'],['legacy','Legacy HOF'],['squad','Starting 5'],['up','Ready']];
 
   const vaultGrid=list.length?`<div class="rk-vault-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
     ${list.map(c=>{
@@ -389,7 +403,7 @@ function rkVaultTabHTML(st){
             <b class="gold">${wins} W</b>
           </div>
           ${next?`${next.winGate>0?`<div class="sub" style="font-size:.76rem;color:${winOk?'var(--green)':'var(--gold)'}">${winOk?'✅':'🔒'} Win Gate: ${wins}/${next.winGate} human Ranked wins</div>`:''}
-            <button class="sm wide" onclick="rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)} · ${icon('prism','ici')}${next.cost} PP</button>`
+            <button class="sm wide" onclick="typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal('${esc(c.id)}'):rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)} · ${icon('prism','ici')}${next.cost} PP</button>`
             :`<div class="pill gold" style="justify-content:center;width:100%;margin:0">👑 MAX 1-of-1 GOAT 10 SLAB</div>`}
           ${inSq
             ?`<div class="note" style="text-align:center;margin:0;font-size:.74rem">In active Starting 5 (swap out to melt)</div>`
@@ -403,12 +417,12 @@ function rkVaultTabHTML(st){
         </div>
       </div>`;
     }).join('')}
-  </div>`:`<div class="card"><div class="sub" style="text-align:center;padding:14px 0">${allCards.length?'No cards match this filter.':'Your Card Vault is empty. Finish a Hall of Fame career to mint your first collectible trading card!'}</div></div>`;
+  </div>`:`<div class="card"><div class="sub" style="text-align:center;padding:14px 0">${allCards.length?'No cards match this filter.':'Your GOAT Card Vault is empty. Finish a GOAT-difficulty career to mint your first Ranked trading card!'}</div></div>`;
 
   return`<div class="card" style="padding:10px 14px">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div class="sh" style="margin:0">🃏 <span>HOF Card Vault</span></div>
-      <span class="sub" style="margin:0;font-size:.78rem">Tap any card to flip in 3D</span>
+      <div class="sh" style="margin:0">🃏 <span>GOAT CARD VAULT</span></div>
+      <span class="sub" style="margin:0;font-size:.76rem">Tap to flip · Double-tap to enlarge</span>
     </div>
     <div class="seg sm">${filters.map(([k,l])=>`<button class="${flt===k?'on':''}" onclick="rkSetFilter('${k}')">${l}</button>`).join('')}</div>
   </div>${vaultGrid}${rkPrismPressHTML(st)}`;
@@ -531,17 +545,21 @@ function rkSeriesTheaterHTML(st){
 }
 
 function rkMatchTabHTML(st){
-  if(st.activeMatch&&st.matchBox)return rkSeriesTheaterHTML(st);
+  if(st.activeMatch&&st.matchBox){
+    if(typeof rankedTheaterHTML==='function')return rankedTheaterHTML();
+    return rkSeriesTheaterHTML(st);
+  }
   const allCards=typeof rankCardList==='function'?rankCardList():[];
+  const unlocked=typeof isRankedUnlocked==='function'?isRankedUnlocked():true;
   const full=typeof hasFullStarting5==='function'&&hasFullStarting5();
   const en=typeof rankedEnergyInfo==='function'?rankedEnergyInfo():{totalAvailable:5};
 
   if(!st.opponent){
     return`<div class="card" style="text-align:center;padding:22px 14px">
-      <div class="sh" style="justify-content:center">⚔️ <span>Matchup &amp; 7-Game Series</span></div>
-      <div class="sub">Scout an opponent's Starting 5, flip every card to inspect their badges and core skills, then tip off a Best-of-7 series!</div>
+      <div class="sh" style="justify-content:center">⚔️ <span>Matchup &amp; 2K SimCast Series</span></div>
+      <div class="sub">Scout an opponent's Starting 5, check Tactical Style Edge &amp; Locker-Room Chemistry, flip or double-tap any card, then tip off a Best-of-7 SimCast!</div>
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-        <button onclick="rkScoutOpp(false)" ${!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Rated Opponent</button>
+        <button onclick="rkScoutOpp(false)" ${!unlocked||!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Rated Opponent</button>
         <button class="ghost" onclick="rkScoutOpp(true)" ${!allCards.length||st.busy?'disabled':''}>🏀 Exhibition Practice</button>
       </div>
     </div>`;
@@ -550,8 +568,11 @@ function rkMatchTabHTML(st){
   const opp=st.opponent;
   const oppCards=Array.isArray(opp.squad)?opp.squad:(Array.isArray(opp.cards)?opp.cards:[]);
   const myCards=full?rankedSquadCards():(Array.isArray(st.exhibitionMySquad)&&st.exhibitionMySquad.length===5?st.exhibitionMySquad:allCards.slice(0,5));
-  const myRated=myCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(myCards):null;
-  const oppRated=oppCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(oppCards):null;
+  const myChem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
+  const oppChem={value:clamp(parseInt(opp.chemistry,10)||0,-10,10),label:typeof chemStateLabel==='function'?chemStateLabel(opp.chemistry||0):'Stable'};
+  const myRated=myCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(myCards,{chemistry:myChem.value}):null;
+  const oppRated=oppCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(oppCards,{chemistry:oppChem.value}):null;
+  if(typeof rankedMatchupScoutHTML==='function')return rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,opp);
   const isExh=!!opp.isExhibition||!full;
   const isRev=!!opp.isRevenge;
   const mode=isRev?'revenge':isExh?'exhibition':'rated';

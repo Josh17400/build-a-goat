@@ -1,6 +1,15 @@
 // ---------- state ----------
 let S;
 function newPlayer(){return{diff:savedDiff(),perks:{},gtpRun:0,look:randLook(),era:pick(ERAS).id,spins:1,daily:false,stage:'build',name:'',pos:'SF',height:79,frame:'Balanced',attrs:Object.fromEntries(SUBKEYS.map(k=>[k,START_A])),picked:[],traits:{},bank:0,hype:0,age:14,hs:[],col:[],nba:[],ceiling:0,injuryProne:false,badges:[],bdg:{},redshirt:false,flags:{}};}
+// Stable per-career retirement identity for idempotent Ranked progress tracking (only stamped onto S for GOAT careers so Rookie/Pro/HOF state stays identical)
+function runUidOf(st){
+  const x=st||S;if(!x)return null;
+  if(x.runUid)return x.runUid;
+  const sig=`${x.diff||'pro'}|${x.seed||0}|${x.name||''}|${x.pick||0}|${x.eraStart||x.era||''}|${x.nba?x.nba.length:0}|${x.age||0}`;
+  const uid='run_'+((x.seed||0)>>>0).toString(36)+'_'+seedFrom(sig).toString(36);
+  if(x.diff==='goat')x.runUid=uid;
+  return uid;
+}
 
 const cost=v=>v<80?1:v<90?2:3;
 const costTo=v=>{let c=0;for(let x=START_A;x<v;x++)c+=cost(x);return c;};

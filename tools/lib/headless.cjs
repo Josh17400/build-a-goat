@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BOOT = '\nS=newPlayer();bootSave();render();\n';
+const BOOT = /\nS=newPlayer\(\);bootSave\(\);[^\n]*render\(\);[^\n]*\n/;
 const FROZEN_NOW = Date.UTC(2026, 10, 9, 15, 0, 0);
 
 // mulberry32: small, fast, and identical on every platform.
@@ -109,7 +109,8 @@ function gameScript(htmlFile, { boot = true } = {}) {
   const m = /<script>([\s\S]*)<\/script>/.exec(html);
   if (!m) throw new Error('no inline <script> in ' + htmlFile);
   if (boot) return m[1];
-  if (m[1].split(BOOT).length !== 2) throw new Error('the boot line was not found exactly once: ' + JSON.stringify(BOOT.trim()));
+  const matches = m[1].match(new RegExp(BOOT.source, 'g')) || [];
+  if (matches.length !== 1) throw new Error('the boot line was not found exactly once: ' + BOOT);
   return m[1].replace(BOOT, '\n');
 }
 

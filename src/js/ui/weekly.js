@@ -69,8 +69,8 @@ function wkPlayTabHTML(){
       </div>
     </div>
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-      <button onclick="wkStartChallenge(false)" ${left<=0?'disabled':''}>🎯 Start Scored Run (${left} left)</button>
-      <button class="ghost" onclick="wkStartChallenge(true)">🏀 Practice Run</button>
+      <button onclick="if(typeof APP_ROUTE!=='undefined'){APP_ROUTE.mode='career';APP_ROUTE.returnTo=null;}wkStartChallenge(false)" ${left<=0?'disabled':''}>🎯 Start Scored Run (${left} left)</button>
+      <button class="ghost" onclick="if(typeof APP_ROUTE!=='undefined'){APP_ROUTE.mode='career';APP_ROUTE.returnTo=null;}wkStartChallenge(true)">🏀 Practice Run</button>
     </div>
     <div class="note" style="margin-top:8px">Scored runs use the shared weekly seed on Pro with zero perks. Practice runs are unlimited and don't spend attempts.</div>
   </div>

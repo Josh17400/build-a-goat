@@ -37,7 +37,7 @@ function milestoneProgress(){
 
 function hasLegacyHofEntry(){
   if(typeof hallList!=='function')return false;
-  return hallList().some(x=>x&&x.diff==='hof');
+  return hallList().some(x=>x&&(x.diff==='hof'||x.diff==='goat'));
 }
 
 function cosmeticHave(){
@@ -92,12 +92,16 @@ function recordMilestoneProgress(event){
       const cnt=c.cnt||{};
       const diffKey=event.diff||(st&&st.diff)||'pro';
       const tier=event.tier||'';
-      const isProHof=diffKey==='pro'||diffKey==='hof';
-      const isHof=diffKey==='hof';
+      const isProHof=diffKey==='pro'||diffKey==='hof'||diffKey==='goat';
+      const isHof=diffKey==='hof'||diffKey==='goat';
       m.careers++;
       if(isProHof)m.proHofCareers++;
       if(isHof)m.hofCareers++;
       if(isHof&&String(tier).includes('GOAT'))m.hofGoats++;
+      if(diffKey==='goat'){
+        m.goatCareers=(m.goatCareers||0)+1;
+        if(String(tier).includes('GOAT'))m.goatVerdicts=(m.goatVerdicts||0)+1;
+      }
       if(isProHof&&(cnt['6MOY']||0)>=1)m.proHofSixMoy=true;
       const nba=Array.isArray(st&&st.nba)?st.nba:[];
       if(nba.some(s=>s&&(s.gp||0)>=65&&(s.apg||0)>=10))m.floor10Apg=true;

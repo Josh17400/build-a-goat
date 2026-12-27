@@ -73,12 +73,18 @@ const CARD_RENDER = (() => {
    });
   }
 
-  function playerData(card,t,prefix){
-   const pk=card.peak||card,legacy=card.legacy||{},cnt=legacy.cnt||{};
+  // The collector panel and the printed card must use the same serial and boosts.
+  function parallelInfo(card,t){
    const parallel=typeof CARD_PARALLELS!=='undefined'&&CARD_PARALLELS[t];
    const first=typeof PARALLEL_TOP3==='undefined'?top3[t]:PARALLEL_TOP3[t]??top3[t];
    const rest=typeof PARALLEL_NEXT4==='undefined'?next4[t]:PARALLEL_NEXT4[t]??next4[t];
    const stock=parallel?.serial||serials[t];
+   return {first,rest,gate:parallel?.winGate??gates[t],tierName:parallel?.name||NAMES[t],serial:serialOf(card,stock)};
+  }
+
+  function playerData(card,t,prefix){
+   const pk=card.peak||card,legacy=card.legacy||{},cnt=legacy.cnt||{};
+   const parallel=parallelInfo(card,t);
    const team=clean(pk.team,''),colors=palette(team);
    const look=team?uniform(card.look||{},team):card.look||{};
    const arch=typeof ARCHS!=='undefined'&&ARCHS[pk.archId];
@@ -99,9 +105,9 @@ const CARD_RENDER = (() => {
    const draft=count(card.pick);
    return {
     prefix,team:team||'NABL',colors,look,age:count(pk.age)||28,frame:clean(pk.frame,'Balanced'),
+    isGoat:card.diff==='goat'&&!card.legacyHof,
     name:clean(card.name,'Prospect'),pos:clean(pk.pos),height:count(pk.height),ovr,
-    archName:clean(pk.archName||arch?.n),core:coreRows(pk,arch,first,rest),
-    first,rest,gate:parallel?.winGate??gates[t],tierName:parallel?.name||NAMES[t],serial:serialOf(card,stock),
+    archName:clean(pk.archName||arch?.n),core:coreRows(pk,arch,parallel.first,parallel.rest),...parallel,
     line:avgs.map((n,i)=>n+' '+['PPG','RPG','APG'][i]),honors,badges,rankedWins:wins,
     record:{
      draft:draft>=61?'Undrafted':draft?`#${draft} Overall`:'--',
@@ -535,7 +541,7 @@ const CARD_RENDER = (() => {
     +letters(30,21,'BUILD A GOAT',4.2,'#ffd679',24);
    const frontLabel=rect(8,6,250,49,plate,'rx="2"')+rect(8,6,250,49,brush,'opacity=".4"')
     +path('M9 7H257V54H9ZM11 9H255V52H11Z','none',gold,1)+seal
-    +letters(124,19,'2026 HOF PEAK · BLACK FINITE',8.8,'#ffe396',126,'letter-spacing=".8"')
+    +letters(124,19,p.isGoat?'2026 GOAT PEAK · BLACK FINITE':'2026 HOF PEAK · BLACK FINITE',8.8,'#ffe396',126,'letter-spacing=".8"')
     +display(124,32,p.name.toUpperCase()+' · #'+clamp(count(p.look.num),0,99),14,'#fff7dd',Math.min(139,(p.name.length+5)*6.6))
     +letters(124,40,'1 OF 1 · BLACK LABEL · CERT #00000001',7.3,'#fbd671',139,'letter-spacing=".85"')
     +certificate()
@@ -687,20 +693,104 @@ const CARD_RENDER = (() => {
     +rect(16,324,220*(gate?Math.min(1,p.rankedWins/gate):1),4,matte?team.primary:t===9?gold:stock,'rx="1"')
     +path('M10 335H242V349L237 354H15L10 349Z',matte?'#4c2f1a':ice?'#182e46':shade(page,-.45))
     +rect(11,333.8,230,2.4,stripe||team.primary)
-    +text(126,348.2,'BUILD A GOAT · HOF COLLECTOR SERIES',10.3,light?'#fff4d8':lit,192,'letter-spacing=".9"');
+    +text(126,348.2,p.isGoat?'BUILD A GOAT · GOAT COLLECTOR SERIES':'BUILD A GOAT · HOF COLLECTOR SERIES',10.3,light?'#fff4d8':lit,192,'letter-spacing=".9"');
    return `<div class="tc-plate tc-back-plate"><svg class="tc-deck" viewBox="0 0 252 364" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
    <defs>${g.defs.join('')}</defs>${body+header+ledger+core+badges+tracker}</svg></div>`;
   }
+
+  // The scout can contain snapshots that never appear in the player's Vault.
+  const registry=new Map();
+  function remember(key,record){
+   registry.delete(key);
+   registry.set(key,record);
+   if(registry.size>250)registry.delete(registry.keys().next().value);
+  }
+  const lookup=cardId=>registry.get(String(cardId));
+  function forgetOwned(cardId){
+   for(const [key,rec] of registry){
+    if(!rec.readOnly&&rec.card.id===cardId)registry.delete(key);
+   }
+  }
+  function inspect(cardId,oppIdx,readOnly=false){
+   let rec=lookup(cardId);
+   if(oppIdx===undefined)oppIdx=rec?.oppIdx??null;
+   // The ranked action returns false for snapshots outside its squad lists.
+   if(typeof openCardLightbox==='function'&&openCardLightbox(cardId,oppIdx)!==false)return;
+   // A scout snapshot can share its ID with another copy on the same screen.
+   if(rec&&rec.oppIdx!==oppIdx){
+    for(const entry of registry.values()){
+     if(entry.oppIdx===oppIdx&&String(entry.card.id)===String(cardId))rec=entry;
+    }
+   }
+   const card=rec?.card||(typeof rankCardList==='function'?rankCardList().find(c=>c&&c.id===cardId):null);
+   if(card&&typeof openCardLightboxModal==='function'){
+    return openCardLightboxModal(card,{readOnly:readOnly||!!rec?.readOnly,oppIdx});
+   }
+  }
+
+  function editionTag(card,showLegacyTag){
+   if(card.diff==='goat'&&!card.legacyHof)return '<span class="tc-ed-goat" title="GOAT Edition · Ranked Eligible">GOAT</span>';
+   if(card.legacyHof||(card.diff&&card.diff!=='goat')||showLegacyTag){
+    return '<span class="tc-ed-legacy" title="Legacy HOF · Exhibition &amp; Vault">LEGACY HOF</span>';
+   }
+   return '';
+  }
+  function stylePill(cls,compact){
+   if(!cls?.style)return '';
+   const style=typeof RANKED_STYLES!=='undefined'&&RANKED_STYLES[cls.style];
+   const name=(compact&&style?.short)||style?.name||cls.styleName;
+   return name?`<span class="tc-style-pill" data-style="${escapeHTML(cls.style)}">${escapeHTML(name)}</span>`:'';
+  }
+  function metadata(card,opts){
+   if(opts.inLightbox)return '';
+   const cls=typeof classifyPlayerStyle==='function'?classifyPlayerStyle(card):null;
+   const tags=editionTag(card,opts.showLegacyTag)+stylePill(cls,opts.compact);
+   return tags?`<div class="tc-meta-bar">${tags}</div>`:'';
+  }
+
+  function installCardStyles(){
+   if(typeof document==='undefined'||!document.head||document.getElementById('tc-v2-styles'))return;
+   const style=document.createElement('style');
+   style.id='tc-v2-styles';
+   style.textContent=`
+.tc-meta-bar,.tc-footer-acts{display:flex;align-items:center;gap:5px}
+.tc-meta-bar{flex-wrap:wrap;justify-content:space-between;padding-bottom:7px}
+.tc-ed-goat,.tc-ed-legacy,.tc-style-pill{display:inline-flex;align-items:center;max-width:100%;font:700 13px/1.1 var(--fc,system-ui);padding:4px 8px;border-radius:5px;letter-spacing:.06em}
+.tc-ed-goat{color:#271906;background:linear-gradient(120deg,#e9ab45,#ffedaa 57%,#ffbe55);box-shadow:inset 0 1px #fff7}
+.tc-ed-legacy{background:#2a2a34;color:#e0d9ec;border:1px solid #bdaed644}
+.tc-style-pill{background:#171f29;color:#b5ddff;border:1px solid #91cbff42;border-radius:20px;letter-spacing:.02em}
+.tc-compact .tc-meta-bar{justify-content:center;gap:4px}
+.tc-compact .tc-meta-bar span{font-size:11px;padding:3px 5px}
+.tc-footer-acts{flex:none}
+.tc-inspect-btn{display:grid;place-items:center;width:40px;height:36px;min-height:0;padding:0;border:1px solid #f8e0b64d;border-radius:7px;color:#f6e8d2;background:#211e22;box-shadow:inset 0 1px #fff1}
+.tc-inspect-btn:hover{color:var(--tc-tone);border-color:currentColor}
+.tc-inspect-btn:focus-visible{outline:2px solid var(--tc-tone);outline-offset:3px}
+.tc-compact .tc-inspect-btn{width:32px;height:32px}
+.tc-compact .tc-footer{flex-direction:column;justify-content:flex-end;text-align:center}
+.tc-compact .tc-finish{display:flex;align-items:center;justify-content:center;min-height:2.1em;text-wrap:balance}
+.tc-compact .tc-footer-acts{width:100%}
+.tc-compact .tc-footer-acts button{flex:1}`;
+   document.head.appendChild(style);
+  }
+  installCardStyles();
 
   function render(card,opts){
    card=card||{};
    opts=opts||{};
    const prefix=`tc${++inst}-`,id=String(opts.id||`tc-card-${inst}`);
+   const cardId=String(card.id||id);
+   // Older Matchup Scout callers identify opponents only by their wrapper ID.
+   const scout=/^rk-opp-card-(\d+)$/.exec(id);
+   const oppIdx=opts.oppIdx??(scout?Number(scout[1]):null),readOnly=!!(opts.readOnly??scout);
+   const record={card,readOnly,oppIdx};
+   remember(cardId,record);
+   remember(id,record);
    const t=clamp(card.parallel|0,0,9),slab=t===9,p=playerData(card,t,prefix);
    const flipped=!!opts.flipped,canFlip=opts.flippable!==false;
-   // onSelect is supplied by the calling UI. Snapshot text is never handler code.
+   // onSelect is supplied by the calling UI. Encode snapshot IDs as JS strings, then HTML.
    const select=typeof opts.onSelect==='string'?opts.onSelect.trim():'';
    const action=select||(canFlip?'flipTradingCard(this)':'');
+   const tap=select?' data-tc-tap="select"':canFlip?'':' data-tc-tap="none"';
    const title=`${p.name}, ${p.team}, ${p.tierName}, ${p.serial}`;
    const label=escapeHTML((select?'Select ':canFlip?'Flip ':'')+title);
    const frontInfo=[p.pos,`${p.ovr} peak OVR`,...p.line,...p.honors].join(', ');
@@ -712,14 +802,20 @@ const CARD_RENDER = (() => {
     ${opts.slotLabel?`<span class="tc-slot">${escapeHTML(opts.slotLabel)}</span>`:''}
     ${opts.badgeText?`<span class="tc-badge">${escapeHTML(opts.badgeText)}</span>`:''}
    </div>`:'';
-   const button=canFlip&&opts.showFlipBtn!==false?`<div class="tc-footer">
+   const meta=metadata(card,opts);
+   const inspectBtn=!opts.inLightbox&&opts.showInspectBtn!==false?`<button type="button" class="tc-inspect-btn" data-tc-inspect="1"
+    aria-label="Inspect ${escapeHTML(p.name)} full screen" onclick="event.stopPropagation();CARD_RENDER.inspect(${escapeHTML(JSON.stringify(cardId))}${oppIdx!=null?','+oppIdx:''})">
+    <svg class="tc-inspect-ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.7" cy="6.7" r="5"/><path d="m10.4 10.4 4 4"/></svg></button>`:'';
+   const flipBtn=!opts.inLightbox&&canFlip&&opts.showFlipBtn!==false?`<button type="button" class="tc-flip-btn" aria-label="Flip ${escapeHTML(p.name)}" aria-pressed="${flipped}"
+     aria-controls="${prefix}stage" onclick="event.stopPropagation();flipTradingCard(${escapeHTML(JSON.stringify(id))})"><svg class="tc-flip-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-.7 6M20 4v6h-6"/></svg></button>`:'';
+   const footer=opts.inLightbox?'':`<div class="tc-footer">
     <span class="tc-finish">${escapeHTML(slab?'Black Finite':p.tierName)}</span>
-    <button type="button" class="tc-flip-btn" aria-label="Flip ${escapeHTML(p.name)}" aria-pressed="${flipped}"
-     aria-controls="${prefix}stage" onclick="event.stopPropagation();flipTradingCard(${escapeHTML(JSON.stringify(id))})"><svg class="tc-flip-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-.7 6M20 4v6h-6"/></svg></button>
-   </div>`:'';
+    <div class="tc-footer-acts">${inspectBtn}${flipBtn}</div>
+   </div>`;
    return `<div id="${escapeHTML(id)}" class="tc-card${slab?' tc-slab':''}${opts.compact?' tc-compact':''}${flipped?' is-flipped':''}" data-tier="${t}"
-    style="--tc-tone:${fullMatch(t)?p.colors.glow:tones[t]}"${action?` onclick="${escapeHTML(action)}"`:''}>
-    ${header}
+    data-card-id="${escapeHTML(cardId)}" data-card-readonly="${readOnly?'1':'0'}"${oppIdx!=null?` data-opp-idx="${escapeHTML(oppIdx)}"`:''}
+    style="--tc-tone:${fullMatch(t)?p.colors.glow:tones[t]}"${tap}${action?` onclick="${escapeHTML(action)}"`:''}>
+    ${header&&meta?`<div class="tc-head">${header}${meta}</div>`:header||meta}
     <div class="tc-stage${flipped?' is-flipped':''}" id="${prefix}stage" ${keys}${pressed}
      aria-label="${label}" aria-describedby="${prefix}${flipped?'back':'front'}">
      <div class="tc-flipper">
@@ -727,7 +823,7 @@ const CARD_RENDER = (() => {
       <div class="tc-back" id="${prefix}back" role="img" aria-label="${escapeHTML(backInfo)}" aria-hidden="${!flipped}">${slab?slabShell(p,true):''}${cardBack(t,p)}</div>
      </div>
     </div>
-    ${button}
+    ${footer}
    </div>`;
   }
 
@@ -747,13 +843,33 @@ const CARD_RENDER = (() => {
    const card=stage.closest('.tc-card')||stage;
    if(card!==stage)card.classList.toggle('is-flipped',flipped);
    for(const btn of card.querySelectorAll('.tc-flip-btn'))btn.setAttribute('aria-pressed',String(flipped));
+   if(typeof CustomEvent==='function')card.dispatchEvent?.(new CustomEvent('tc-flip',{detail:flipped}));
    try{if(typeof sndFx==='function')sndFx('tap');}catch{}
    return flipped;
   }
 
-  return {palette,render,flip};
+  return {palette,render,flip,lookup,inspect,forgetOwned,editionTag,stylePill,parallelInfo};
 })();
 
 function teamPaletteOf(teamName){return CARD_RENDER.palette(teamName);}
 function renderTradingCard(card,opts){return CARD_RENDER.render(card,opts);}
 function flipTradingCard(elOrId){return CARD_RENDER.flip(elOrId);}
+
+function initCardGestures(rootEl){
+ if(!rootEl||typeof FoilRenderer==='undefined'||!FoilRenderer?.attachCardGestures)return;
+ if(typeof syncCardLightbox==='function'&&rootEl.querySelector?.('#clb-hero-card'))syncCardLightbox();
+ return FoilRenderer.attachCardGestures(rootEl,{
+  doubleTapMs:260,moveTolPx:12,
+  onFlip:cardEl=>{
+   // Gesture capture consumes the native click, including custom selection actions.
+   if(cardEl.dataset.tcTap==='select')return cardEl.click();
+   if(cardEl.dataset.tcTap!=='none')return flipTradingCard(cardEl);
+  },
+  onInspect:cardEl=>{
+   if(cardEl.id==='clb-hero-card')return;
+   const cid=cardEl.dataset.cardId||cardEl.id;
+   const oppIdx=cardEl.dataset.oppIdx!=null?parseInt(cardEl.dataset.oppIdx,10):null;
+   CARD_RENDER.inspect(cid,oppIdx,cardEl.dataset.cardReadonly==='1');
+  }
+ });
+}

@@ -49,13 +49,14 @@ function commitPeakCandidate(cand){
 }
 
 function buildHofCardSnapshot(c,sc,tier){
-  if(!S||S.diff!=='hof'||S.daily)return null;
+  if(!S||(S.diff!=='hof'&&S.diff!=='goat')||S.daily||S.weekly)return null;
+  const isGoat=S.diff==='goat';
   const car=c||career();
   const score=sc!=null?sc:goatScore(car);
   const t=tier||tierOf(score,car)[0];
   const pk=S.rankPeak&&S.rankPeak.gp>0?S.rankPeak:(car.gp>0?capturePeakCandidate(S.nba.length||1,S.age,S.nba.length?S.nba[S.nba.length-1].gp:car.gp,ovr()):null);
   if(!pk)return null;
-  const clean=!Object.values(S.perks||{}).some(Boolean)&&!Object.values(gear()).some(Boolean);
+  const clean=isGoat?true:(!Object.values(S.perks||{}).some(Boolean)&&!Object.values(gear()).some(Boolean));
   const attrs={};
   for(const k of SUBKEYS)attrs[k]=pk.attrs[k];
   const bdg={};
@@ -67,11 +68,11 @@ function buildHofCardSnapshot(c,sc,tier){
   const cnt={};
   for(const k in car.cnt||{})if(car.cnt[k]>0)cnt[k]=car.cnt[k];
   const ts=Date.now();
-  return{
+  const snap={
     v:1,
-    id:'hof_'+ts.toString(36)+'_'+(S.seed||0).toString(36),
+    id:(isGoat?'goat_':'hof_')+ts.toString(36)+'_'+(S.seed||0).toString(36),
     date:ts,
-    diff:'hof',
+    diff:S.diff,
     name:S.name||'Prospect',
     retired:S.retired||'Retires',
     pick:S.pick||61,
@@ -108,6 +109,8 @@ function buildHofCardSnapshot(c,sc,tier){
     },
     look
   };
+  if(isGoat){snap.legacyHof=false;snap.runUid=typeof runUidOf==='function'?runUidOf(S):null;}
+  return snap;
 }
 
 const rankCardList=()=>Store.list(RANK_CARDS_KEY);
@@ -117,6 +120,16 @@ function saveHofCard(card){
   if(!snap)return null;
   const list=rankCardList().filter(x=>!snap.id||x.id!==snap.id);
   list.unshift(snap);
-  Store.setJson(RANK_CARDS_KEY,list.slice(0,RANK_CARDS_MAX));
+  if(list.length<=RANK_CARDS_MAX){Store.setJson(RANK_CARDS_KEY,list);return snap;}
+  // Never evict active Starting 5 cards or newer GOAT cards when enforcing vault capacity
+  const activeIds=new Set(typeof rankedSquad==='function'?rankedSquad().ids:[]);
+  const kept=[];
+  const overflow=[];
+  for(const item of list){
+    if(kept.length<RANK_CARDS_MAX&&(activeIds.has(item.id)||item===snap))kept.push(item);
+    else overflow.push(item);
+  }
+  for(const item of overflow){if(kept.length<RANK_CARDS_MAX)kept.push(item);}
+  Store.setJson(RANK_CARDS_KEY,kept);
   return snap;
 }

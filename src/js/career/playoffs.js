@@ -313,7 +313,8 @@ function finalizeSeason(br,rounds,path,beatRival,lostRival,notes,poTotals){
   const msHit=[5000,10000,15000,20000,25000,30000].filter(m=>c0.pts<m&&c0.pts+ppg*gp>=m);
   if(msHit.length){bpAdd('milestone',5*msHit.length);notes.push(`🏅 Career milestone: ${msHit.map(m=>m.toLocaleString()).join(' and ')} points`);}
   const ageF=nablAgeF(a);
-  let bp=Math.round(bpParts.reduce((x,q)=>x+q[1],0)*(diff().nbaPts??1)*ageF);
+  const bpM=diff().primeAt&&o>=diff().primeAt&&diff().primePts?diff().primePts:(diff().nbaPts??1);
+  let bp=Math.round(bpParts.reduce((x,q)=>x+q[1],0)*bpM*ageF);
   // season goals pay out bonus points and GTP
   const gl=S.goals&&S.goals.yr===n+1?S.goals.list:[],gst={ppg,rpg,apg,tp,gp,wins,rounds,champ,aw,mvpRank,rvppg:rival&&!sameTeam?rival.ppg:null,ptsAfter:c0.pts+ppg*gp};
   const gres=gl.map(g=>{const ok=goalOk(g,gst),r=goalReward(g);return{text:g.text,tier:g.tier,ok,pts:ok?r.pts:0,gtp:ok?r.gtp:0};});

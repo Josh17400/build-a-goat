@@ -61,7 +61,8 @@ function rkSetSlot(slotIdx,cardId){
     render();
     return r;
   }
-  const owned=new Set(rankCardList().map(c=>c&&c.id).filter(Boolean));
+  const eligList=typeof eligibleGoatCards==='function'?eligibleGoatCards():rankCardList();
+  const owned=new Set(eligList.map(c=>c&&c.id).filter(Boolean));
   const draft=(st&&Array.isArray(st.draftIds)&&st.draftIds.length===5)?st.draftIds.slice():[0,1,2,3,4].map(i=>sq.ids[i]||null);
   for(let i=0;i<5;i++)if(draft[i]&&!owned.has(draft[i]))draft[i]=null;
   if(cardId&&owned.has(cardId)){
@@ -89,11 +90,12 @@ function rkAutoFit(){
   if(st){st.err='';st.notice='';}
   let cards=rankedSquadCards();
   if(cards.length!==5){
-    const all=rankCardList().slice().sort((a,b)=>((cardPeak(b)&&cardPeak(b).ovrDisplay)||0)-((cardPeak(a)&&cardPeak(a).ovrDisplay)||0));
+    const src=typeof eligibleGoatCards==='function'?eligibleGoatCards():rankCardList();
+    const all=src.slice().sort((a,b)=>((cardPeak(b)&&cardPeak(b).ovrDisplay)||0)-((cardPeak(a)&&cardPeak(a).ovrDisplay)||0));
     if(all.length<5){
-      if(st)st.err=`Retire at least 5 Hall of Fame careers to Auto-Fit a Starting 5 (${all.length}/5).`;
+      if(st)st.err=`Retire at least 5 GOAT-difficulty careers to Auto-Fit a Starting 5 (${all.length}/5).`;
       render();
-      return{ok:false,error:st?st.err:'Need 5 HOF cards'};
+      return{ok:false,error:st?st.err:'Need 5 GOAT cards'};
     }
     cards=all.slice(0,5);
   }
@@ -177,11 +179,15 @@ function rkStepGame(){
   render();
 }
 function rkSkipSeries(){
+  if(typeof SimCast!=='undefined'&&typeof SimCast.simSeries==='function'){SimCast.simSeries();return;}
   if(typeof RANKED==='undefined')return;
   const st=RANKED.state,box=st.matchBox;
   if(!box||!Array.isArray(box.games)||!box.games.length)return;
   st.gameIdx=box.games.length-1;
+  const lastGm=box.games[st.gameIdx];
+  if(lastGm&&Array.isArray(lastGm.simEvents)&&lastGm.simEvents.length)st.eventIdx=lastGm.simEvents.length-1;
   st.revealAll=true;
+  st.simTab='series';
   if(typeof SND!=='undefined')SND.play(st.activeMatch&&st.activeMatch.won?'fanfare':'buzzer');
   render();
 }
@@ -227,11 +233,15 @@ function cosEquip(cat,id,on){
   return r;
 }
 function startRecommendedBuild(archIdx,height){
-  if(canSave())clearRun();
+  // Never silently wipe an unfinished saved career; only clear a finished career recap.
+  const activeRun=typeof liveRun==='function'&&liveRun();
+  if(!activeRun&&canSave())clearRun();
   R=Math.random;
   S=newPlayer();
-  S.diff='hof';
-  Store.set('bag_diff','hof');
+  S.diff='goat';
+  Store.set('bag_diff','goat');
+  S.perks={};
+  S.spins=1;
   const a=typeof ARCH!=='undefined'&&ARCH[archIdx]?ARCH[archIdx]:null;
   if(height!=null)S.height=clamp(Math.round(+height),H_MIN,H_MAX);
   else if(a)S.height=clamp(a[2],H_MIN,H_MAX);
@@ -240,6 +250,81 @@ function startRecommendedBuild(archIdx,height){
   if(a)fillArch(archIdx);
   if(typeof stopArcadeGame==='function')stopArcadeGame();
   const u=UI();u.menu=null;u.tab='setup';u.open=null;u.spMsg=null;
-  render();
-  scrollTo(0,0);
+  if(typeof enterMode==='function')enterMode('career');
+  else{render();scrollTo(0,0);}
+}
+// v1.2.0 Wave 2 Navigation, Collector Lightbox, Parallel Reveal & Sandbox Progress actions
+function navHome(){
+  if(typeof goHome==='function'){goHome();return;}
+  if(typeof openMenu==='function')openMenu(null);
+}
+function navMode(mode,sub){
+  if(typeof enterMode==='function'){
+    enterMode(mode,sub?{sub}:undefined);
+  }else if(typeof openMenu==='function'){
+    openMenu(mode);
+  }
+  if(mode==='ranked'&&sub&&typeof RANKED!=='undefined'){
+    RANKED.state.tab=sub;
+    if(typeof RANKED.refresh==='function')RANKED.refresh();
+  }else if(mode==='weekly'&&sub&&typeof WEEKLY!=='undefined'){
+    WEEKLY.state.tab=sub;
+    if(typeof WEEKLY.refresh==='function')WEEKLY.refresh();
+  }
+}
+function openCardLightbox(cardId,oppIdx){
+  let card=null,readOnly=false;
+  const st=typeof RANKED!=='undefined'?RANKED.state:null;
+  if(oppIdx!=null&&st&&st.opponent&&Array.isArray(st.opponent.squad)){
+    card=st.opponent.squad[oppIdx|0]||null;
+    readOnly=true;
+  }
+  if(!card&&cardId&&typeof rankCardList==='function'){
+    card=rankCardList().find(c=>c&&c.id===cardId)||null;
+    readOnly=false;
+  }
+  if(!card&&cardId&&st){
+    const oppList=(st.opponent&&Array.isArray(st.opponent.squad)?st.opponent.squad:[])
+      .concat(st.activeMatch&&Array.isArray(st.activeMatch.oppSquad)?st.activeMatch.oppSquad:[]);
+    card=oppList.find(c=>c&&c.id===cardId)||null;
+    if(card)readOnly=true;
+    if(!card&&st.activeMatch&&Array.isArray(st.activeMatch.mySquad)){
+      card=st.activeMatch.mySquad.find(c=>c&&c.id===cardId)||null;
+    }
+  }
+  if(!card)return false;
+  if(typeof openCardLightboxModal==='function'){
+    openCardLightboxModal(card,{readOnly});
+    return true;
+  }
+  if(st){st.inspectCardId=card.id;render();return true;}
+  return false;
+}
+function closeCardLightbox(){
+  if(typeof closeCardLightboxModal==='function'){closeCardLightboxModal();return true;}
+  if(typeof RANKED!=='undefined'&&RANKED.state){RANKED.state.inspectCardId=null;render();return true;}
+  return false;
+}
+function rkUpgradeCardWithReveal(cardId){
+  const list=typeof rankCardList==='function'?rankCardList():[];
+  const existing=list.find(c=>c&&c.id===cardId);
+  const oldCard=existing?JSON.parse(JSON.stringify(existing)):null;
+  const oldHtml=oldCard&&typeof renderTradingCard==='function'
+    ?renderTradingCard(oldCard,{compact:false,flippable:false})
+    :'';
+  // Commit transaction BEFORE playing any visual reveal (skip/crash cannot double-spend)
+  const r=rkUpgradeCard(cardId);
+  if(!r||!r.ok)return r;
+  const newCard=r.card;
+  if(typeof triggerParallelReveal==='function'&&oldCard&&newCard){
+    triggerParallelReveal(oldCard,newCard);
+  }else if(typeof FoilRenderer!=='undefined'&&typeof FoilRenderer.playParallelReveal==='function'&&oldHtml&&newCard){
+    const newHtml=typeof renderTradingCard==='function'?renderTradingCard(newCard,{compact:false,flippable:false}):'';
+    if(newHtml)FoilRenderer.playParallelReveal(null,oldHtml,newHtml,r.tier?r.tier.tier:newCard.parallel,()=>render());
+  }
+  return r;
+}
+function tfSetGoatProgress(n){
+  if(typeof seedTestFlightGoatProgress==='function')return seedTestFlightGoatProgress(n);
+  return{ok:false};
 }

@@ -1,9 +1,10 @@
 // ---------- difficulty & Generational Talent Points (GTP) ----------
 const DIFFS={rookie:{name:'🟢 Rookie',budget:225,mult:0,lg:-8,nbaPts:.4,d:'Want a relaxed, less challenging career? Play Rookie: 225 skill points, start around 55 OVR, and great careers are common. You will not earn GTP, gems or achievements.'},
   pro:{name:'🟡 Pro',budget:205,mult:1,lg:3,nbaPts:.45,d:'The real challenge: 205 skill points, start around 50 OVR. Most careers end as role players and THE GOAT is rare. Earns GTP, gems and achievements.'},
-  hof:{name:'🔴 Hall of Fame',budget:120,mult:1.5,lg:3,nbaPts:.77,d:'The biggest challenge: 120 skill points, start around 45 OVR. Many players never stick in the league and THE GOAT is a legend-level feat. Earns 1.5× GTP, gems and achievements.'}};
+  hof:{name:'🔴 Hall of Fame',budget:120,mult:1.5,lg:3,nbaPts:.77,d:'A brutal climb: 120 skill points, start around 45 OVR. Many players never stick in the league and THE GOAT is a legend-level feat. Earns 1.5× GTP, gems and achievements.'},
+  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Standardized competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, and zero GTP perks or equipment boosts. Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
 const diff=()=>DIFFS[S.diff]||DIFFS.pro;
-Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+25*((S&&S.perks&&S.perks.pts)||0)});
+Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+(S&&S.diff==='goat'?0:25*((S&&S.perks&&S.perks.pts)||0))});
 const gtpBank=()=>Math.max(0,parseInt(Store.get('bag_gtp')||'0',10)||0);
 const setGtp=n=>{Store.set('bag_gtp',String(Math.max(0,Math.round(n))));};
 // what a season / college year / career is worth (before the difficulty multiplier)
@@ -30,8 +31,8 @@ const PERKS_GTP=[
   ['growth','📏 Growth genes','Height slider goes 3 inches taller',30,1],
   ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',10,1]];
 const cartCost=()=>S.stage==='build'?perkCost():0;
-const perkCost=()=>PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
-function setPerk(k,d){if(S.daily)return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
+const perkCost=()=>S&&S.diff==='goat'?0:PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
+function setPerk(k,d){if(S.daily||S.diff==='goat')return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
   if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spins<2)return;S.perks[k]=n;
   if(k==='spin')S.spins=Math.max(0,S.spins+2*d);
   if(k==='trait3'&&n===0&&S.picked.length>2)S.picked.length=2;
@@ -39,8 +40,11 @@ function setPerk(k,d){if(S.daily)return;S.perks=S.perks||{};const p=PERKS_GTP.fi
   trimToBudget();return true;}
 function trimToBudget(){let g=0;while(spent()>START_BUDGET&&g++<2000){const k=SUBKEYS.reduce((a,b)=>S.attrs[b]>S.attrs[a]?b:a);S.attrs[k]--;}}
 const savedDiff=()=>Store.get('bag_diff')||'pro';
-function chooseDiff(d){if(S.daily||S.stage!=='build')return;S.diff=d;Store.set('bag_diff',d);trimToBudget();return true;}
-const traitLimit=()=>S.perks&&S.perks.trait3?3:2;
+function chooseDiff(d){if(S.daily||S.stage!=='build')return;const wasGoat=S.diff==='goat';S.diff=d;Store.set('bag_diff',d);
+  if(d==='goat'){if(Object.keys(S.perks||{}).length)S.perksHeld={...S.perks};S.perks={};if(S.picked.length>2)S.picked.length=2;S.height=Math.min(S.height,H_MAX);}
+  else if(wasGoat&&S.perksHeld){S.perks=S.perksHeld;S.perksHeld=null;}
+  trimToBudget();return true;}
+const traitLimit=()=>S&&S.diff!=='goat'&&S.perks&&S.perks.trait3?3:2;
 // every NBA city, with a nickname that is close to but not the real one. Order matters: CONF() puts the first 15 in the East
 const TEAMS=['Atlanta Talons','Boston Clovers','Brooklyn Bridges','Charlotte Stingers','Chicago Bison','Cleveland Cavalry','Detroit Motors','Indiana Speedsters','Miami Blaze','Milwaukee Stags','New York Skyliners','Orlando Illusions','Philadelphia Founders','Toronto Dinos','Washington Warlocks','Dallas Wranglers','Denver Prospectors','Golden State Gladiators','Houston Orbiters','Los Angeles Schooners','Los Angeles Lagoons','Memphis Kodiaks','Minnesota Howlers','New Orleans Herons','Oklahoma City Twisters','Phoenix Scorch','Portland Pathfinders','Sacramento Crowns','San Antonio Rustlers','Utah Rhythm'];
 // the fictional names used before 2026-11-06, index-matched to TEAMS (by position, never by meaning, so a resumed run's

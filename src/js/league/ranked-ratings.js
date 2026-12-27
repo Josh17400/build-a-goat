@@ -1,5 +1,6 @@
-// ---------- Ranked Starting 5: pure player ratings, position fit, team chemistry & 120-perm Auto-Fit ----------
+// ---------- Ranked Starting 5 Engine v2: player ratings, 25-skill composites, style synergy & 120-perm Auto-Fit ----------
 // Pure math only: explicit card inputs, never reads or mutates global S or R.
+const RANKED_ENGINE_V=2;
 const RANKED_SLOTS=['PG','SG','SF','PF','C'];
 const RANKED_SLOT_H=[74,77,79,81,83];
 
@@ -36,6 +37,17 @@ function esDPlayer(card,k,refHeight){
   return clamp(v,1,99);
 }
 
+function cardDisplayedOvr(card,sk){
+  const pk=cardPeak(card)||{};
+  if(pk.ovrDisplay!=null&&Number.isFinite(+pk.ovrDisplay))return clamp(Math.round(+pk.ovrDisplay),35,99);
+  if(pk.ovrRaw!=null&&Number.isFinite(+pk.ovrRaw)&&typeof dsp==='function')return clamp(Math.round(dsp(+pk.ovrRaw)),35,99);
+  if(sk){
+    const vals=SUBKEYS.map(k=>sk[k]).sort((a,b)=>b-a);
+    return clamp(Math.round(vals.slice(0,10).reduce((a,b)=>a+b,0)/10),35,99);
+  }
+  return 80;
+}
+
 function rateRankedPlayer(card){
   const pk=cardPeak(card)||{};
   const sk={};
@@ -52,16 +64,36 @@ function rateRankedPlayer(card){
   const B_=clamp(.42*sk.dreb+.32*sk.oreb+.16*sk.str+.10*sk.vert+bBon(['vacuum','mgoat']),1,99);
   const F_=clamp(.45*bestFin+.35*secFin+.20*sk.str+bBon(['air','hook','contort','surgeon']),1,99);
   const Q_=clamp(.40*sk.cons+.30*sk.iq+.30*sk.ft+2*(clutchTr-3)+bBon(['metro','money']),1,99);
+
+  // Engine v2 direct 25-skill composites
+  const rim=(sk.close+sk.layup+sk.dunk+sk.vert)/4;
+  const low=(sk.post+sk.hook+sk.fade+sk.str)/4;
+  const two=.40*rim+.35*low+.25*sk.mid;
+  const safe=(sk.handle+sk.pass+sk.iq)/3;
+  const press=(sk.stl+sk.lat+sk.perD)/3;
+  const ovrDisplay=cardDisplayedOvr(card,sk);
+  const archId=pk.archId||'twoway';
+  const styleCls=typeof classifyPlayerStyle==='function'
+    ?classifyPlayerStyle({sk,archId})
+    :{style:'hybrid',styleName:'Balanced Hybrid',bestStyle:'hybrid',bestAffinity:0,avgAffinity:0,affinities:{}};
+
   return{
     id:(card&&card.id)||pk.id||'',
     name:(card&&card.name)||pk.name||'Player',
     height:pk.height!=null?pk.height:78,
     frame:pk.frame||'Balanced',
     pos:pk.pos||'SF',
-    archId:pk.archId||'twoway',
-    archName:pk.archName||(ARCHS[pk.archId]?ARCHS[pk.archId].n:'Two-Way Wing'),
+    archId,
+    archName:pk.archName||(ARCHS[archId]?ARCHS[archId].n:'Two-Way Wing'),
     parallel:clamp((card&&card.parallel)|0,0,9),
+    ovrDisplay,
     S:S_,P:P_,R:R_,D:D_,B:B_,F:F_,Q:Q_,
+    rim,low,two,safe,press,
+    style:styleCls.style,
+    styleName:styleCls.styleName,
+    bestStyle:styleCls.bestStyle,
+    bestAffinity:styleCls.bestAffinity,
+    affinities:styleCls.affinities,
     sk
   };
 }
@@ -89,8 +121,10 @@ function rankedTopAvg(vals,n,w){
   return w*top+(1-w)*all;
 }
 
-function rateRankedSquad(cards5){
+function rateRankedSquad(cards5,opts){
   if(!Array.isArray(cards5)||cards5.length!==5)throw new Error('rateRankedSquad requires 5 cards');
+  opts=opts||{};
+  const chemistry=clamp(Math.round(+(opts.chemistry!=null?opts.chemistry:opts.chem)||0),-10,10);
   const players=cards5.map((c,i)=>{
     const r=rateRankedPlayer(c);
     const sf=slotFit(r,i);
@@ -103,19 +137,48 @@ function rateRankedSquad(cards5){
   const B_=rankedTopAvg(players.map(p=>p.B),2,.45);
   const Q_=rankedTopAvg(players.map(p=>p.Q),2,.60);
   const X=players.reduce((s,p)=>s+p.L,0)/5;
-  const C=clamp(.06*(Math.min(S_,P_,D_,R_,B_)-62)-.22*X,-10,2);
+  const O=players.reduce((s,p)=>s+p.ovrDisplay,0)/5;
+  const speed=players.reduce((s,p)=>s+p.sk.speed,0)/5;
+  const oreb=players.reduce((s,p)=>s+p.sk.oreb,0)/5;
+  const dreb=players.reduce((s,p)=>s+p.sk.dreb,0)/5;
+
+  const teamStyle=typeof classifyTeamStyle==='function'
+    ?classifyTeamStyle(players)
+    :{style:'hybrid',name:'Balanced Hybrid',short:'Hybrid',matchCount:0,majorityBonus:0,misfitCount:0,misfits:[],styleFit:0};
+
+  const holes=[S_,P_,D_,R_,B_].reduce((s,x)=>s+Math.max(0,O-19-x),0);
+  const chemPower=typeof chemistryBonus==='function'?chemistryBonus(chemistry):+(0.03*chemistry).toFixed(4);
+  const power=+(teamStyle.styleFit-.85*X-.20*Math.min(30,holes)+chemPower).toFixed(4);
+
+  const holeCut=Math.max(60,O-19);
   const feedback=[];
-  if(P_<60)feedback.push('Nobody consistently creates open shots.');
-  if(S_<60)feedback.push('The defense can pack the paint.');
-  if(R_<60)feedback.push('Opponents are getting easy finishes.');
-  if(D_<60)feedback.push('Quick guards will hunt mismatches.');
-  if(B_<60)feedback.push("You're giving up second chances.");
+  if(P_<holeCut)feedback.push('Nobody consistently creates open shots.');
+  if(S_<holeCut)feedback.push('The defense can pack the paint.');
+  if(R_<holeCut)feedback.push('Opponents are getting easy finishes.');
+  if(D_<holeCut)feedback.push('Quick guards will hunt mismatches.');
+  if(B_<holeCut)feedback.push("You're giving up second chances.");
   if(X>5)feedback.push('Several players are outside their natural roles.');
-  return{S:S_,P:P_,R:R_,D:D_,B:B_,Q:Q_,X,C,players,feedback};
+  for(const mf of teamStyle.misfits||[])feedback.push(mf.text);
+
+  return{
+    engineV:RANKED_ENGINE_V,
+    S:S_,P:P_,R:R_,D:D_,B:B_,Q:Q_,
+    X,O,speed,oreb,dreb,
+    holes:+holes.toFixed(3),
+    power,
+    C:power,
+    chemistry,
+    chemPower,
+    style:teamStyle.style,
+    styleInfo:teamStyle,
+    misfits:teamStyle.misfits||[],
+    players,
+    feedback
+  };
 }
 
 // Exhaustive 5! = 120 permutation optimizer minimizing total slot mismatch (breaking exact ties by higher role rating, then stable slot order)
-function autoFitSquad(cards5){
+function autoFitSquad(cards5,opts){
   if(!Array.isArray(cards5)||cards5.length!==5)throw new Error('autoFitSquad requires 5 cards');
   const rated=cards5.map(rateRankedPlayer);
   const fits=rated.map(r=>[0,1,2,3,4].map(sl=>slotFit(r,sl)));
@@ -138,5 +201,5 @@ function autoFitSquad(cards5){
   }
   search(0,0,0);
   const cards=bestOrder.map(i=>cards5[i]);
-  return{order:bestOrder,cards,totalLoss:bestLoss,avgLoss:bestLoss/5,rated:rateRankedSquad(cards)};
+  return{order:bestOrder,cards,totalLoss:bestLoss,avgLoss:bestLoss/5,rated:rateRankedSquad(cards,opts)};
 }

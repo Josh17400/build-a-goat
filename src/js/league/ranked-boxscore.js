@@ -1,21 +1,5 @@
-// ---------- Ranked Starting 5: separate-stream box-score attribution, highlights & Series MVP ----------
-// Uses s5:1:stats|matchId|gameNumber so stat attribution never perturbs game outcomes.
-
-function rankedWeightedPick(players,weightFn,excludeIdx,rng){
-  let tot=0;
-  const ws=[];
-  for(let i=0;i<players.length;i++){
-    const w=i===excludeIdx?0:Math.max(1,weightFn(players[i]));
-    ws.push(w);tot+=w;
-  }
-  let r=rng()*tot;
-  for(let i=0;i<ws.length;i++){
-    if(ws[i]<=0)continue;
-    r-=ws[i];
-    if(r<=0)return i;
-  }
-  return excludeIdx===0?1:0;
-}
+// ---------- Ranked Starting 5 Engine v2: canonical event-driven box-score attribution, live SimCast prefix & Series MVP ----------
+// Reconciles 100% with buildGameEvents() so SimCast live playback and final box scores are identical.
 
 function blankRankedBoxRow(p,slotIdx){
   return{
@@ -25,112 +9,113 @@ function blankRankedBoxRow(p,slotIdx){
   };
 }
 
-function buildRankedGameBox(matchId,gm,teamA,teamB){
-  const rng=makeRng(seedFrom(`s5:1:stats|${matchId}|${gm.game}`));
-  const teams=[teamA,teamB];
+function boxFromEvents(events,upToIdx,squadA,squadB){
+  const teamA=squadA&&squadA.players?squadA:rateRankedSquad(squadA);
+  const teamB=squadB&&squadB.players?squadB:rateRankedSquad(squadB);
+  const list=Array.isArray(events)?events:[];
   const box=[
     teamA.players.map((p,i)=>blankRankedBoxRow(p,i)),
     teamB.players.map((p,i)=>blankRankedBoxRow(p,i))
   ];
-  // Highlight tracking
+  const endIdx=upToIdx==null?list.length-1:Math.min(list.length-1,Math.floor(upToIdx));
+  const qA=[0,0,0,0],qB=[0,0,0,0];
+  let scoreA=0,scoreB=0,period=1,clockEnd=RANKED_REG_PERIOD_DS;
+
   let curRunTeam=-1,curRunPts=0,bestRun={team:-1,pts:0,q:1};
   let maxDeficit=[0,0];
   let lastLeadChange=null,clutchBlock=null,goAhead=null;
-  let prevLeader=-1;
 
-  for(let ei=0;ei<gm.events.length;ei++){
-    const ev=gm.events[ei];
-    const atk=ev.atk,def=1-atk;
-    const T=teams[atk],O=teams[def];
-    const row=box[atk][ev.p];
-    const prevSA=ev.sA-(ev.t==='fg'&&ev.made&&atk===0?ev.pts:ev.t==='ft'&&atk===0?ev.made:0);
-    const prevSB=ev.sB-(ev.t==='fg'&&ev.made&&atk===1?ev.pts:ev.t==='ft'&&atk===1?ev.made:0);
+  for(let i=0;i<=endIdx;i++){
+    const e=list[i];
+    if(!e)continue;
+    const q=e.period||1;
+    while(qA.length<q){qA.push(0);qB.push(0);}
+    const qIdx=q-1;
+    const atk=e.offense,def=1-atk;
+    const row=box[atk][e.shooter];
+    const prevSA=scoreA,prevSB=scoreB;
 
-    if(ev.t==='to'){
+    if(e.kind==='to'){
       row.tov++;
-      if(rng()<.65){
-        const si=rankedWeightedPick(O.players,p=>p.sk.stl*p.sk.stl,-1,rng);
-        box[def][si].stl++;
+      if(e.stealer>=0)box[def][e.stealer].stl++;
+    }else if(e.kind==='ft'){
+      row.fta+=e.ftAtt;
+      row.ftm+=e.ftMade;
+      row.pts+=e.ftMade;
+      if(e.clutch&&e.ftMade>0)row.clPts+=e.ftMade;
+      if(e.rebounder>=0&&e.reboundTeam>=0){
+        box[e.reboundTeam][e.rebounder].reb++;
+        if(e.isOreb)box[e.reboundTeam][e.rebounder].oreb++;
+        else box[e.reboundTeam][e.rebounder].dreb++;
       }
-    }else if(ev.t==='ft'){
-      row.fta+=ev.att;row.ftm+=ev.made;row.pts+=ev.made;
-      if(ev.cl&&ev.made>0)row.clPts+=ev.made;
-      if(ev.lastMiss){
-        const ri_=rankedWeightedPick(O.players,p=>p.sk.dreb*p.sk.dreb,-1,rng);
-        box[def][ri_].reb++;box[def][ri_].dreb++;
+      if(e.ftMade>0){
+        if(atk===0){scoreA+=e.ftMade;qA[qIdx]+=e.ftMade;}
+        else{scoreB+=e.ftMade;qB[qIdx]+=e.ftMade;}
+        if(curRunTeam===atk)curRunPts+=e.ftMade;else{curRunTeam=atk;curRunPts=e.ftMade;}
+        if(curRunPts>bestRun.pts)bestRun={team:atk,pts:curRunPts,q};
       }
-      if(ev.made>0){
-        if(curRunTeam===atk)curRunPts+=ev.made;else{curRunTeam=atk;curRunPts=ev.made;}
-        if(curRunPts>bestRun.pts)bestRun={team:atk,pts:curRunPts,q:ev.q};
-      }
-    }else if(ev.t==='fg'){
-      row.fga++;if(ev.is3)row.tpa++;
-      if(ev.made){
-        row.fgm++;if(ev.is3)row.tpm++;row.pts+=ev.pts;
-        if(ev.cl)row.clPts+=ev.pts;
-        let assister=null;
-        const pAst=clamp(.52+.004*(T.P-60),.35,.82);
-        if(rng()<pAst){
-          const ai=rankedWeightedPick(T.players,p=>p.P*p.P,ev.p,rng);
-          box[atk][ai].ast++;
-          assister=T.players[ai].name;
-        }
-        if(curRunTeam===atk)curRunPts+=ev.pts;else{curRunTeam=atk;curRunPts=ev.pts;}
-        if(curRunPts>bestRun.pts)bestRun={team:atk,pts:curRunPts,q:ev.q};
+    }else if(e.kind==='fg'){
+      row.fga++;
+      if(e.is3)row.tpa++;
+      if(e.made){
+        row.fgm++;
+        if(e.is3)row.tpm++;
+        row.pts+=e.points;
+        if(e.clutch)row.clPts+=e.points;
+        if(e.assister>=0)box[atk][e.assister].ast++;
+        if(atk===0){scoreA+=e.points;qA[qIdx]+=e.points;}
+        else{scoreB+=e.points;qB[qIdx]+=e.points;}
+        if(curRunTeam===atk)curRunPts+=e.points;else{curRunTeam=atk;curRunPts=e.points;}
+        if(curRunPts>bestRun.pts)bestRun={team:atk,pts:curRunPts,q};
+
         const beforeDiff=atk===0?prevSA-prevSB:prevSB-prevSA;
-        const afterDiff=atk===0?ev.sA-ev.sB:ev.sB-ev.sA;
+        const afterDiff=atk===0?scoreA-scoreB:scoreB-scoreA;
         if(beforeDiff<=0&&afterDiff>0){
-          const qLbl=ev.q<=4?'Q'+ev.q:'OT'+(ev.q-4);
-          const shotDesc=ev.is3?'buries a three':ev.orb?'tips in the putback':'finishes at the rim';
-          const text=assister?`${qLbl}: ${assister} finds ${row.name}, who ${shotDesc} (${ev.sA}-${ev.sB})`:`${qLbl}: ${row.name} ${shotDesc} to take the lead (${ev.sA}-${ev.sB})`;
-          goAhead={team:atk,p:ev.p,q:ev.q,cl:ev.cl,text};
-          if(ev.cl)lastLeadChange=goAhead;
+          const qLbl=q<=4?'Q'+q:'OT'+(q-4);
+          goAhead={team:atk,p:e.shooter,q,cl:e.clutch,text:`${qLbl}: ${e.text}`};
+          if(e.clutch)lastLeadChange=goAhead;
         }
       }else{
-        let blocker=null;
-        if(!ev.is3){
-          const pBlk=clamp(.08+.003*(O.R-60),.04,.23);
-          if(rng()<pBlk){
-            const bi=rankedWeightedPick(O.players,p=>p.sk.blk*p.sk.blk,-1,rng);
-            box[def][bi].blk++;
-            blocker=O.players[bi].name;
-            if(ev.cl&&!clutchBlock){
-              const qLbl=ev.q<=4?'Q'+ev.q:'OT'+(ev.q-4);
-              clutchBlock=`${qLbl}: ${blocker} rejects ${row.name} at the rim in crunch time!`;
-            }
+        if(e.blocker>=0){
+          box[def][e.blocker].blk++;
+          if(e.clutch&&!clutchBlock){
+            const qLbl=q<=4?'Q'+q:'OT'+(q-4);
+            const blkName=box[def][e.blocker].name;
+            clutchBlock=`${qLbl}: ${blkName} rejects ${row.name} at the rim in crunch time!`;
           }
         }
-        if(ev.gotOrb){
-          const oi=rankedWeightedPick(T.players,p=>p.sk.oreb*p.sk.oreb,-1,rng);
-          box[atk][oi].reb++;box[atk][oi].oreb++;
-        }else{
-          const di=rankedWeightedPick(O.players,p=>p.sk.dreb*p.sk.dreb,-1,rng);
-          box[def][di].reb++;box[def][di].dreb++;
+        if(e.rebounder>=0&&e.reboundTeam>=0){
+          box[e.reboundTeam][e.rebounder].reb++;
+          if(e.isOreb)box[e.reboundTeam][e.rebounder].oreb++;
+          else box[e.reboundTeam][e.rebounder].dreb++;
         }
       }
     }
-    const diffA=ev.sA-ev.sB;
+
+    const diffA=scoreA-scoreB;
     if(diffA<0&&-diffA>maxDeficit[0])maxDeficit[0]=-diffA;
     if(diffA>0&&diffA>maxDeficit[1])maxDeficit[1]=diffA;
-    if(diffA!==0)prevLeader=diffA>0?0:1;
+    period=q;
+    clockEnd=e.clockEnd;
   }
 
-  // Credit game-winning go-ahead shot to winning team's final lead-taking scorer
-  if(goAhead&&goAhead.team===gm.winner){
+  const winner=scoreA>scoreB?0:scoreB>scoreA?1:-1;
+  if(endIdx===list.length-1&&winner>=0&&goAhead&&goAhead.team===winner){
     box[goAhead.team][goAhead.p].gwShots++;
   }
 
-  // Build up to 6 dramatic highlights
   const highlights=[];
-  if(lastLeadChange&&lastLeadChange.team===gm.winner)highlights.push(lastLeadChange.text);
-  else if(goAhead&&goAhead.team===gm.winner)highlights.push(goAhead.text);
+  if(winner>=0){
+    if(lastLeadChange&&lastLeadChange.team===winner)highlights.push(lastLeadChange.text);
+    else if(goAhead&&goAhead.team===winner)highlights.push(goAhead.text);
+  }
   if(clutchBlock)highlights.push(clutchBlock);
   if(bestRun.pts>=8){
     const qLbl=bestRun.q<=4?'Q'+bestRun.q:'OT'+(bestRun.q-4);
     highlights.push(`${qLbl}: ${bestRun.team===0?'Your Five':'Opponent'} erupt on a ${bestRun.pts}-0 run`);
   }
-  if(maxDeficit[gm.winner]>=10){
-    highlights.push(`${gm.winner===0?'Your Five':'Opponent'} rally back from a ${maxDeficit[gm.winner]}-point deficit`);
+  if(winner>=0&&maxDeficit[winner]>=10){
+    highlights.push(`${winner===0?'Your Five':'Opponent'} rally back from a ${maxDeficit[winner]}-point deficit`);
   }
   const allRows=[...box[0],...box[1]].sort((a,b)=>b.pts-a.pts);
   for(const r of allRows){
@@ -142,6 +127,28 @@ function buildRankedGameBox(matchId,gm,teamA,teamB){
   }
 
   return{
+    scoreA,
+    scoreB,
+    winner,
+    period,
+    clockEnd,
+    clockText:typeof formatClockDs==='function'?formatClockDs(clockEnd):'0:00',
+    qA,
+    qB,
+    boxA:box[0],
+    boxB:box[1],
+    highlights:highlights.slice(0,6),
+    eventCount:Math.max(0,endIdx+1)
+  };
+}
+
+function buildRankedGameBox(matchId,gm,teamA,teamB){
+  const mid=String(matchId||'match');
+  const tA=teamA&&teamA.players?teamA:rateRankedSquad(teamA);
+  const tB=teamB&&teamB.players?teamB:rateRankedSquad(teamB);
+  const simEvents=Array.isArray(gm.simEvents)?gm.simEvents:buildGameEvents(mid,gm.game,gm,tA,tB);
+  const res=boxFromEvents(simEvents,simEvents.length-1,tA,tB);
+  return{
     game:gm.game,
     aIsHome:gm.aIsHome,
     scoreA:gm.scoreA,
@@ -150,9 +157,10 @@ function buildRankedGameBox(matchId,gm,teamA,teamB){
     ot:gm.ot,
     qA:gm.qA.slice(),
     qB:gm.qB.slice(),
-    boxA:box[0],
-    boxB:box[1],
-    highlights:highlights.slice(0,6)
+    boxA:res.boxA,
+    boxB:res.boxB,
+    highlights:res.highlights,
+    simEvents
   };
 }
 
@@ -194,7 +202,7 @@ function buildRankedSeriesBox(matchId,seriesRaw,squadA,squadB){
     if(a.mvpScore>b.mvpScore||(a.mvpScore===b.mvpScore&&(a.pts>b.pts||(a.pts===b.pts&&a.ast>b.ast))))mvpIdx=i;
   }
   return{
-    v:1,
+    v:typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2,
     matchId:mid,
     winner:seriesRaw.winner,
     winsA:seriesRaw.winsA,

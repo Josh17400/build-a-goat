@@ -18,7 +18,9 @@ const SND=(()=>{let ctx=null,master=null,last={};const pref=k=>Store.get(k)!=='0
     buzzer:t=>{[220,223,330].forEach(f=>tone(f,t,{type:'sawtooth',a:.01,d:.7,v:.07}));},
     cheer:t=>{noise(t,{d:1.6,v:.2,f:1100,q:.6,a:.35});for(let i=0;i<14;i++)noise(t+.1+Math.random()*1.1,{d:.04,v:.12,f:2000+Math.random()*1500,q:2,a:.002});},
     fanfare:t=>{[523,659,784,1047].forEach((f,i)=>{tone(f,t+i*.11,{type:'triangle',d:i===3?.7:.16,v:.16});tone(f*2,t+i*.11,{d:i===3?.6:.12,v:.04});});},
-    level:t=>{[392,523,659].forEach((f,i)=>tone(f,t+i*.07,{type:'triangle',d:.18,v:.14}));}};
+    level:t=>{[392,523,659].forEach((f,i)=>tone(f,t+i*.07,{type:'triangle',d:.18,v:.14}));},
+    squeak:t=>{tone(2150,t,{type:'triangle',a:.004,d:.055,v:.09,to:2920});tone(2680,t+.038,{type:'sine',a:.004,d:.055,v:.06,to:1980});noise(t,{d:.065,v:.05,type:'bandpass',f:2800,to:2100,q:6,a:.004});},
+    dribble:t=>{tone(168,t,{type:'sine',a:.003,d:.095,v:.24,to:58});noise(t,{d:.032,v:.09,type:'bandpass',f:780,to:420,q:1.8,a:.002});}};
   function play(...names){if(!P.sfx||!ctx||ctx.state!=='running')return;const t=now();names.forEach((n,i)=>{if(last[n]&&t-last[n]<.06)return;last[n]=t;try{FX[n](t+i*.02);}catch{}});}
   // music: tries music/1.mp3, music/2.mp3 ... in order and loops the set
   const M={el:null,n:1,count:0,none:false,start(){if(!P.music||this.none||typeof Audio==='undefined')return;if(this.el){if(this.el.paused)this.el.play().catch(()=>{});return;}this.load();},

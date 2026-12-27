@@ -3,19 +3,19 @@
   "appName": "Build a GOAT",
   "webDir": "www",
   "zoomEnabled": false,
-  "backgroundColor": "#0a0806",
+  "backgroundColor": "#1C1E22",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": true,
     "allowsLinkPreview": false,
     "preferredContentMode": "mobile",
-    "backgroundColor": "#0a0806"
+    "backgroundColor": "#1C1E22"
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": false,
       "launchFadeOutDuration": 250,
-      "backgroundColor": "#0a0806",
+      "backgroundColor": "#1C1E22",
       "showSpinner": false
     }
   }

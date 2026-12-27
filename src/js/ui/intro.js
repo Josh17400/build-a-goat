@@ -8,14 +8,14 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
   return`<div class="intro"><div class="row" style="justify-content:space-between"><div class="dots">${INTRO.map((x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>${last?'':'<button class="ghost sm" onclick="endIntro()">Skip</button>'}</div>
   <div class="introbig">${icon(ic)}</div><h1 style="text-align:center">${t}</h1><div class="sub" style="text-align:center;font-size:1rem">${d}</div></div>`+dock(`${i?'<div class="two"><button class="ghost" onclick="UI().intro--;render()">Back</button>':''}<button onclick="${last?'endIntro()':'UI().intro++;render()'}">${last?(S.stage==='build'?'Let’s build':'Back to your career'):'Next'}</button>${i?'</div>':''}`);}
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
-const WHATS_NEW_V='1.1.0';
+const WHATS_NEW_V='1.2.0';
 const WHATS_NEW_ITEMS=[
-  ['trophy','All-Time Starting 5 & Trading Cards','Immortalize retired Hall of Fame builds as 10-tier Team Color Match trading cards (Base Hardwood → 1-of-1 Black Finite GOAT 10 Slab), flip any card in 3D to scout stats, earn Prism Points in Ranked 7-game series, and build your dynasty!'],
-  ['crown','30 Milestone-Only Prestige Cosmetics','Unlock 10 collector frames (up to Obsidian Flame & Animated Mythic GOAT Crown), 10 avatar unlocks, and 10 titles earned strictly by skill and displayed across Leaderboards!'],
-  ['gift','7-Day Daily Streak & GOAT Tokens','Claim escalating daily chests with a Day 7 GOAT Token jackpot, plus voluntary Token-or-Ad perks (Injury Rehab Clinic, Extra Era Spin, Secret Workout, Portal Refresh, Daily 2×).'],
-  ['target','Weekly Challenges & Basketball Arcade','Compete in 8 rotating Weekly Challenges for bespoke Trophy Case medals, and play Three-Point Shootout & Draft Combine: Read & React daily!'],
-  ['ball','The Floor General Era','A brand-new playmaking-first era where elite point guards, tight handles, and dime-droppers rule.'],
-  ['pen','Creator Polish & Beard Color','“Build my own” now cleanly resets points (plus a new Reset Points button), and Beard Color is now independent of Hair Color!']];
+  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, standardized competitive rules, and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
+  ['bulb','Team Playstyles, Synergy & 12 Tactical Counters','All 25 skills matter, majority playstyle synergy boosts cohesive rosters & flags misfits, real-basketball Rock-Paper-Scissors matchup counters, and Win/Loss Locker-Room Chemistry!'],
+  ['tv','Classic 2K-Style SimCast & Realistic Blowouts','Watch Ranked games live at 1× / 2× / 4× speed with ticking quarter clock, Lead & Momentum chart, Play-by-Play, and live-updating 10-player Box Score!'],
+  ['home','Unleashed Gaming Splash & Home Hub','Brand-new 4-pillar Home Screen (Build a GOAT, Ranked Starting 5, Basketball Arcade, Settings) with clean standalone mode navigation!'],
+  ['prism','Double-Tap Collector Cards & Parallel Reveal','Double-tap any card to enlarge in a 3D-tilting Collector Lightbox, plus a 70-shard Parallel Evolution Reveal!'],
+  ['bolt','2.5D Draft Combine Overhaul','Brand-new 2.5D broadcast Combine arena with articulated players, double-team reads, and court SFX!']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}

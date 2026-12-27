@@ -183,6 +183,7 @@ const ARCADE_UI = (() => {
     for (const remove of g.listeners) remove();
     g.listeners.length = 0;
     g.gesture = null;
+    if (!g.shoot) g.combineScene = null;
     g.canvas = g.ctx = g.floor = g.bowl = g.hud = null;
   }
 
@@ -240,6 +241,9 @@ const ARCADE_UI = (() => {
     if (canvas === g.canvas) return;
     const ctx = canvas.getContext?.('2d');
     if (!ctx) return stop();
+    // A host redraw replaces the canvas during a live read. Keep only
+    // the sound cues already played, releasing the old arena bitmaps.
+    const {lastDribbleIdx=-1,lastSwishAt=null} = g.combineScene || {};
     unmount(g);
     g.canvas = canvas;
     g.ctx = ctx;
@@ -253,9 +257,20 @@ const ARCADE_UI = (() => {
     };
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (g.floor && dpr === g.dpr) return;
+      if ((g.floor || g.combineScene) && dpr === g.dpr) return;
       g.dpr = dpr;
       const {w,h} = SHOOTOUT_COURT;
+      if (!g.shoot && typeof CombineScene !== 'undefined') {
+        canvas.width = Math.round(w*dpr);
+        canvas.height = Math.round(h*dpr);
+        ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+        ctx.lineJoin = ctx.lineCap = 'round';
+        const played = g.combineScene || {lastDribbleIdx,lastSwishAt};
+        g.combineScene = CombineScene.createState(dpr);
+        g.combineScene.lastDribbleIdx = played.lastDribbleIdx;
+        g.combineScene.lastSwishAt = played.lastSwishAt;
+        return;
+      }
       const floor = g.floor = document.createElement('canvas');
       canvas.width = floor.width = Math.round(w*dpr);
       canvas.height = floor.height = Math.round(h*dpr);
@@ -332,7 +347,14 @@ const ARCADE_UI = (() => {
       g.gesture = null;
       if (!sync() || p.index !== g.index || g.feedback) return;
       if (move) scoreRead(g,move);
-      else if (Math.hypot(dx,dy) < 28 && Math.hypot(x-wing.x,y-wing.y) <= 43) scoreRead(g,'pass');
+      else if (Math.hypot(dx,dy) < 28) {
+        if (g.combineScene && typeof CombineScene !== 'undefined') {
+          // The projection is at the shoes. Include the torso, head and PASS marker.
+          const target = CombineScene.getWingScreenPos(SHOOTOUT_COURT.w,SHOOTOUT_COURT.h);
+          const nearestY = Math.max(target.y-100,Math.min(y,target.y));
+          if (Math.hypot(x-target.x,y-nearestY) <= 34) scoreRead(g,'pass');
+        } else if (Math.hypot(x-wing.x,y-wing.y) <= 43) scoreRead(g,'pass');
+      }
     }
     function release(id) {
       if (g.charge?.id === id && sync() && g.charge) launch(g,g.time);
@@ -383,6 +405,7 @@ const ARCADE_UI = (() => {
     g.streak = result.nextStreak;
     g.feedback = {result,action,at:g.time,reaction:Math.round(reaction)};
     if (action === 'timeout' && g.time >= g.readStart+read.slotMs) return;
+    if (result.correct && (action === 'left' || action === 'right' || action === 'down')) playSfx('squeak');
     playSfx(result.correct ? 'good' : 'bad');
     if (result.correct && read.spotlight) playSfx('cheer');
   }
@@ -468,7 +491,20 @@ const ARCADE_UI = (() => {
 
   function advance(g,t) {
     g.time = t;
-    if (!g.shoot) return advanceReads(g);
+    if (!g.shoot) {
+      advanceReads(g);
+      const scene = g.combineScene;
+      if (scene && !g.feedback) {
+        // The ball contacts the floor halfway through each dribble. Input
+        // sync and the animation frame can both advance the same beat.
+        const beat = Math.floor(t/480-.5);
+        if (beat > scene.lastDribbleIdx) {
+          scene.lastDribbleIdx = beat;
+          if (t-(beat+.5)*480 < 80) playSfx('dribble');
+        }
+      }
+      return;
+    }
     const end = g.game.durationMs;
     if (g.charge) {
       const max = g.charge.at+g.game.shots[g.index].targetMs*1.45;
@@ -1878,7 +1914,9 @@ const ARCADE_UI = (() => {
     const c = g.ctx, {w,h} = SHOOTOUT_COURT;
     c.save();
     if (g.shoot) shootoutScene(c,g);
-    else {
+    else if (g.combineScene && typeof CombineScene !== 'undefined') {
+      CombineScene.draw(c,g,g.combineScene,{playSfx});
+    } else {
       c.drawImage(g.floor,0,0,w,h);
       combineScene(c,g);
     }

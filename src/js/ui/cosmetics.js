@@ -154,7 +154,7 @@ function cosmeticsHTML(){
     <div class="sh">📊 <span class="grow">Career Milestones</span><b>${totalGot}/${COSMETICS.length} unlocked</b></div>
     <div class="pgrid">
       <div><small>Careers</small><b>${m.careers||0}</b></div>
-      <div><small>HOF Careers</small><b>${m.hofCareers||0}</b></div>
+      <div><small>HOF / GOAT</small><b>${m.hofCareers||0}${m.goatCareers?` (${m.goatCareers}🐐)`:''}</b></div>
       <div><small>HOF GOATs</small><b>${m.hofGoats||0}</b></div>
       <div><small>Ranked Series</small><b>${m.rankedHumanSeries||0}</b></div>
       <div><small>Ranked Wins</small><b>${m.rankedHumanWins||0}</b></div>

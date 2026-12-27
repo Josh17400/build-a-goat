@@ -9,15 +9,19 @@ const LPOS=['PG','SG','SF','PF','C'],CONF=t=>TEAMS.indexOf(t)<15?'East':'West';
 function lgName(L){let n,g=0;do n=pick(R()<.5?FIRST:FIRST2)+' '+pick(R()<.5?LAST:LAST2);while(L.used.includes(n)&&g++<40);L.used.push(n);return n;}
 function npc(L,age,ovr,ceil,team){const pos=pick(LPOS),p={id:L.id++,name:lgName(L),pos,age,ovr,ceil:Math.max(ovr,ceil),team,yrs:0,
   d:clamp(ovr*.85+gauss()*8+(pos==='C'||pos==='PF'?4:0)+6,35,99),star:gauss()*1,rings:0,mvps:0,pts:0,aw:{},car:{gp:0,pts:0,reb:0,ast:0},retired:false};L.P.push(p);return p;}
-const rookieCeil=(o,age)=>o+(diff().lg||0)+rnd(-2,7)+(22-age)*1+(R()<.12?rnd(5,14):0);
-const rookieOvr=k=>clamp(73-(k-1)*.38+gauss()*2.5,46,80);
+const rookieCeil=(o,age)=>S.diff==='goat'?o+(diff().lg||0)+rnd(-2,7.5)+(22-age)*1+(R()<.20?rnd(6,15):0):o+(diff().lg||0)+rnd(-2,7)+(22-age)*1+(R()<.12?rnd(5,14):0);
+const rookieOvr=k=>S.diff==='goat'?clamp(75-(k-1)*.37+gauss()*2.5,47,83):clamp(73-(k-1)*.38+gauss()*2.5,46,80);
 const active=L=>L.P.filter(p=>!p.retired);
 const roster=(L,t)=>L.P.filter(p=>!p.retired&&p.team===t);
 const W8=[.2,.17,.15,.13,.11,.09,.08,.07];
 function teamRating(list){const s=list.slice().sort((a,b)=>b-a);let r=0;for(let i=0;i<8;i++)r+=(s[i]??45)*W8[i];return r;}
 // you are not stored in the league: you are added to your team when ratings are computed
 function genLeague(){const L={yr:0,P:[],hist:[],used:[],id:1,lastWins:{},z:{}};
-  for(const t of TEAMS)for(let i=0;i<13;i++){const age=ri(20,33);npc(L,age,clamp(52+(diff().lg||0)+gauss()*6+(i<2?8:i<5?4:0),45,88),0,t);}
+  if(S.diff==='goat'){
+    for(const t of TEAMS)for(let i=0;i<13;i++){const age=ri(20,33),o=clamp(52+(diff().lg||0)+gauss()*6+(i<2?10:i<5?5:0),46,92),c=i<2&&age<=26?clamp(o+rnd(2,7),o,97):o;npc(L,age,o,c,t);}
+  }else{
+    for(const t of TEAMS)for(let i=0;i<13;i++){const age=ri(20,33);npc(L,age,clamp(52+(diff().lg||0)+gauss()*6+(i<2?8:i<5?4:0),45,88),0,t);}
+  }
   for(let y=0;y<14;y++){lgPlay(L,null);lgOffseason(L,y===13);}
   return L;}
 function lgZ(L,me){const r={};for(const t of TEAMS){const ov=roster(L,t).map(p=>p.ovr);let v=teamRating(ov);
@@ -49,9 +53,10 @@ function lgBracket(L,mySeries){const W=L.lastWins,z=L.z,seeds={};
     r=[play(r[0],r[1],1),play(r[2],r[3],1)];conf[c]=play(r[0],r[1],2);}
   return{seeds,champ:play(conf.East,conf.West,3)};}
 function lgOffseason(L,skipDraft){L.yr++;
+  const isGoat=S.diff==='goat';
   for(const p of active(L)){p.age++;p.yrs++;
-    if(p.age<=26)p.ovr+=(p.ceil-p.ovr)*.24+gauss()*.9;else if(p.age<=29)p.ovr+=gauss()*.9;else p.ovr-=Math.abs((p.age-29)*.55*(p.age>=34?1.8:1)+gauss()*.5);
-    p.ovr=clamp(p.ovr,40,99);p.d=clamp(p.d+(p.age<=26?.8:p.age>=30?-.9:0)+gauss()*.6,35,99);
+    if(p.age<=26)p.ovr+=(p.ceil-p.ovr)*(isGoat?.25:.24)+gauss()*.9;else if(p.age<=29)p.ovr+=gauss()*.9;else p.ovr-=Math.abs((p.age-29)*(isGoat?.54:.55)*(p.age>=34?(isGoat?1.75:1.8):1)+gauss()*.5);
+    p.ovr=clamp(p.ovr,40,99);p.d=clamp(p.d+(p.age<=26?(isGoat?.85:.8):p.age>=30?(isGoat?-.85:-.9):0)+gauss()*.6,35,99);
     if(p.age>=40||p.ovr<48||(p.age>=33&&R()<(p.age-32)*.12)||(p.ovr<54&&p.yrs>=3&&R()<.5))p.retired=true;}
   // the draft: worst record picks first (skipped on the final pre-league year so leagueDraft slots your class cleanly)
   if(!skipDraft){const order=TEAMS.slice().sort((a,b)=>(L.lastWins[a]??41)-(L.lastWins[b]??41));
@@ -75,7 +80,7 @@ function leagueDraft(){const L=genLeague(),order=TEAMS.slice().sort((a,b)=>(L.la
   S.team=me<=60?order[(me-1)%30]:pick(TEAMS);
   // your rival: a lottery talent from your own class, on another team (picked before lgBalance so he is never cut)
   const rv=pk.filter(p=>p.pick<=10&&p.team!==S.team).sort((a,b)=>a.pick-b.pick)[0]||pk.find(p=>p.team!==S.team);
-  rv.ceil=rnd(80,90);rv.ovr=Math.max(rv.ovr,rnd(68,74));rv.rival=true;rv.teamStr=50;rv.age=S.age+ri(-1,1);S.rival=rv;
+  rv.ceil=S.diff==='goat'?rnd(85,95):rnd(80,90);rv.ovr=Math.max(rv.ovr,S.diff==='goat'?rnd(71,77):rnd(68,74));rv.rival=true;rv.teamStr=50;rv.age=S.age+ri(-1,1);S.rival=rv;
   lgBalance(L);L.myClassYr=L.yr;L.P=L.P.filter(p=>!p.retired);for(const p of L.P){p.car={gp:0,pts:0,reb:0,ast:0};p.pts=0;p.rings=0;p.mvps=0;p.aw={};}
   S.board=pk.filter(p=>p.pick<me&&p.pick>=me-7||(me>60&&p.pick>=55)).map(p=>({n:p.pick,name:p.name,pos:p.pos,school:p.sch||pick(SCHOOLS.power)}));
   L.leg=makeLegends(L);S.L=L;const z=lgZ(L,{team:S.team,ovr:ovr(),gp:82});S.teamStr=50+z[S.team]*14;}

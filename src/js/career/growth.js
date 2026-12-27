@@ -4,16 +4,16 @@
 function archPick(){const wn=ARCHS[archetype().id].wn;return()=>{if(R()<.25)return pick(SUBKEYS);let r=R();for(const[k,w]of wn){r-=w;if(r<=0)return k;}return wn[0][0];};}
 function growTo(target){const pk=archPick();let g=0;
   while(ovr()<target&&g++<400){const sk=pk();if(S.attrs[sk]<99)S.attrs[sk]++;}}
-function declineTo(target){let g=0,miss=0;const ath=['speed','speed','vert','vert','stam','lat','perD','str','layup','dunk','oreb','stl','blk'],pk=archPick(),athP=S.age>=38?.45:.72;
+function declineTo(target){if(S.diff==='goat'&&diff().aging&&diff().aging!==1&&S.stage==='nba'){const o0=ovr();target=o0-Math.max(0,o0-target)*diff().aging;}let g=0,miss=0;const ath=['speed','speed','vert','vert','stam','lat','perD','str','layup','dunk','oreb','stl','blk'],pk=archPick(),athP=S.age>=38?.45:.72;
   let o;while((o=ovr())>target&&g++<1200&&miss<40){const avail=g<220?ath.filter(x=>S.attrs[x]>MIN_A):[];const k=avail.length&&R()<athP?pick(avail):pk();if(S.attrs[k]>MIN_A){const step=o-target>4?Math.min(2,S.attrs[k]-MIN_A):1;S.attrs[k]-=step;miss=0;}else miss++;}}
 // growth is never applied for you: it turns into bonus points worth exactly what that growth would cost, and you place them
 // development pays DEVF of the points the growth would cost (tuned with the balance sims)
 const DEVF=.7,HS_FL=1.2,COL_FL=1.0,NBA_FL=1.0;
-function growPts(target){const a0={...S.attrs};growTo(target);let p=0;for(const k in S.attrs)for(let v=a0[k];v<S.attrs[k];v++)p+=cost(v);p=Math.round(p*DEVF);S.attrs=a0;if(p>0){S.bank+=p;S.devPts=(S.devPts||0)+p;}return p;}
+function growPts(target){const a0={...S.attrs};growTo(target);let p=0;for(const k in S.attrs)for(let v=a0[k];v<S.attrs[k];v++)p+=cost(v);p=Math.round(p*DEVF*(diff().devF??1));S.attrs=a0;if(p>0){S.bank+=p;S.devPts=(S.devPts||0)+p;}return p;}
 // S.natO: where natural growth alone has taken you. Development pays the points for that growth, measured from your current
 // skills, so a player who spent ahead of it keeps developing until natural growth reaches the hidden ceiling
 // fl: the growth a young player gets just from getting older and playing (HS, college, pro up to 25), even past the ceiling
-function develop(rate,fl){if(S.natO==null)S.natO=ovr();const o=S.natO;if(S.perks&&S.perks.dev&&S.stage!=='nba'){rate*=1.4;if(fl)fl*=1.4;}const g=Math.min(S.stage==='nba'?(S.age>29?2:3.5):99,Math.max(o<S.ceiling?(S.ceiling-o)*rate:0,fl||0));if(g>0){growPts(ovr()+g);S.natO=o+g;}}
+function develop(rate,fl){if(S.diff==='goat'&&!S._goatCeilCut){S._goatCeilCut=1;S.ceiling-=(diff().ceilingCut||0);}if(S.natO==null)S.natO=ovr();const o=S.natO;if(S.perks&&S.perks.dev&&S.stage!=='nba'){rate*=1.4;if(fl)fl*=1.4;}const g=Math.min(S.stage==='nba'?(S.age>29?2:3.5):99,Math.max(o<S.ceiling?(S.ceiling-o)*rate:0,fl||0));if(g>0){growPts(ovr()+g);S.natO=o+g;}}
 // why the OVR moved this season, from VISIBLE causes only (age, traits, college program, injuries) plus a deliberately noisy scout
 // read of the remaining room. Never names frame effects or hidden numbers; the true ceiling stays an end-screen reveal.
 function scoutNoise(){return(((S.seed||7)*2654435761>>>0)%11)-5;}

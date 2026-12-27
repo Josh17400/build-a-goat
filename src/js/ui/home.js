@@ -1,0 +1,216 @@
+// ---------- Dedicated 4-Pillar Home Hub ----------
+// Default destination on iOS & Web: Build a GOAT (Career), Ranked Starting 5, Basketball Arcade, Settings + Utility Dock.
+
+function homePlayerPreview(){
+  const meta=typeof runMeta==='function'?runMeta():null;
+  const sum=meta&&meta.sum?meta.sum:null;
+  if(sum){
+    const where=sum.stage==='end'?'Career Complete':sum.stage==='nba'?(sum.team||'NABL'):sum.stage==='college'?(sum.school||'College'):sum.stage==='draft'?'Draft Night':'High School';
+    const dName=DIFFS[sum.diff]?DIFFS[sum.diff].name.replace(/^\S+\s/,''):'Pro';
+    return{
+      hasSave:true,
+      isLive:sum.stage!=='end',
+      name:sum.name||'Your Prospect',
+      arch:sum.arch||sum.pos||'Prospect',
+      age:sum.age||18,
+      ovr:sum.ovr||OV(),
+      where,
+      diffKey:sum.diff||'pro',
+      diffLabel:dName,
+      look:sum.look||(S&&S.look)
+    };
+  }
+  if(S&&S.stage!=='build'){
+    const where=S.stage==='end'?'Career Complete':S.stage==='nba'?(S.team||'NABL'):S.stage==='college'?(S.school||'College'):S.stage==='draft'?'Draft Night':'High School';
+    return{
+      hasSave:true,
+      isLive:S.stage!=='end',
+      name:S.name||'Your Prospect',
+      arch:archName(),
+      age:S.age||18,
+      ovr:OV(),
+      where,
+      diffKey:S.diff||'pro',
+      diffLabel:diff().name.replace(/^\S+\s/,''),
+      look:teamLook(S.look)
+    };
+  }
+  return{
+    hasSave:false,
+    isLive:false,
+    name:(S&&S.name)||'Create Your Legend',
+    arch:'Draft Your Next Prospect',
+    age:14,
+    ovr:OV(),
+    where:'High School → College → NABL',
+    diffKey:(S&&S.diff)||savedDiff(),
+    diffLabel:(DIFFS[(S&&S.diff)||savedDiff()]||DIFFS.pro).name.replace(/^\S+\s/,''),
+    look:S&&S.look?S.look:null
+  };
+}
+
+function homeDailyStripHTML(){
+  if(typeof streakInfo!=='function')return'';
+  const info=streakInfo();
+  const ready=typeof canClaimDaily==='function'&&canClaimDaily();
+  const day=clamp(info.cycleDay||1,1,7);
+  const tok=typeof tokens==='function'?tokens():0;
+  if(ready){
+    return`<div class="home-daily ready" role="region" aria-label="Daily reward ready">
+      <div class="grow">
+        <div class="t">🎁 Day ${day} Chest Ready</div>
+        <small>Streak: ${info.streak||0} day${info.streak===1?'':'s'} · Tap to claim your daily reward</small>
+      </div>
+      <button class="sm home-daily-cta" onclick="claimDaily()">Claim</button>
+      <button class="ghost sm" onclick="enterMode('daily')" aria-label="Open Daily Rewards">›</button>
+    </div>`;
+  }
+  return`<button class="home-daily" onclick="enterMode('daily')">
+    <div class="grow">
+      <div class="t">🎁 Daily Rewards · Day ${day}/7</div>
+      <small>Streak: ${info.streak||0}d · ${tok}/5 GOAT Tokens · Claimed today</small>
+    </div>
+    <span class="chev">›</span>
+  </button>`;
+}
+
+function homeRankedPillarHTML(){
+  const prog=typeof rankedProgress==='function'?rankedProgress():{qualifyingRetirements:0,unlocked:false,celebrated:false};
+  const unlocked=!!prog.unlocked;
+  const count=Math.min(5,prog.qualifyingRetirements||0);
+  const elig=typeof eligibleGoatCards==='function'?eligibleGoatCards():[];
+  const legacy=typeof legacyHofCards==='function'?legacyHofCards():[];
+  const art=typeof HomeArt!=='undefined'&&typeof HomeArt.homeRankedCardsArt==='function'
+    ?HomeArt.homeRankedCardsArt(count,unlocked,elig.slice(0,5)):'';
+  const pips=Array.from({length:5},(_,i)=>`<span class="home-pip${i<count?' on':''}">${i<count?'✓':''}</span>`).join('');
+
+  if(!unlocked){
+    const need=Math.max(0,5-count);
+    return`<section class="home-pillar home-ranked home-ranked-locked" aria-label="Ranked Starting 5 locked">
+      <div class="home-ranked-head">
+        <div>
+          <span class="home-lock-badge">🔒 LOCKED · ${count} / 5 GOAT BUILDS</span>
+          <h2>Ranked Starting 5</h2>
+        </div>
+        <div class="home-ranked-pips" aria-label="${count} of 5 GOAT builds retired">${pips}</div>
+      </div>
+      ${art?`<div class="home-ranked-art">${art}</div>`:''}
+      <div class="sub">Retire <b>${need} more GOAT-difficulty build${need===1?'':'s'}</b> to unlock Ranked Starting 5. Every retired GOAT career counts — you don’t need THE GOAT verdict.</div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="grow diff-goat" onclick="enterMode('career',{startGoat:true})">🐐 Start Your Next GOAT Build</button>
+        ${legacy.length?`<button class="ghost sm" onclick="enterMode('ranked',{sub:'vault'})">Legacy Vault (${legacy.length})</button>`:''}
+      </div>
+    </section>`;
+  }
+
+  const season=typeof rankedSeasonInfo==='function'?rankedSeasonInfo():{mmr:1000,wins:0,losses:0,division:{name:'Bronze'}};
+  const sqCards=typeof rankedSquadCards==='function'?rankedSquadCards():[];
+  const chem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
+  const styleInfo=sqCards.length===5&&typeof rateRankedSquad==='function'&&typeof classifyTeamStyle==='function'
+    ?classifyTeamStyle(rateRankedSquad(sqCards).players):null;
+  const showBanner=!prog.celebrated;
+
+  return`<section class="home-pillar home-ranked" aria-label="Ranked Starting 5">
+    ${showBanner?`<div class="ev gold" style="margin:0 0 8px;justify-content:center;font-weight:800">🎉 RANKED STARTING 5 UNLOCKED! Your 5 GOAT legends are ready for tip-off!</div>`:''}
+    <div class="home-ranked-head">
+      <div>
+        <span class="pill gold" style="margin:0 0 4px">🏆 ${esc(season.division?season.division.name:'Bronze')} · ${season.mmr} MMR</span>
+        <h2>Ranked Starting 5</h2>
+      </div>
+      <div class="home-ranked-pips">${pips}</div>
+    </div>
+    ${art?`<div class="home-ranked-art">${art}</div>`:''}
+    <div class="home-ranked-meta">
+      <span class="pill">Record <b>${season.wins||0}-${season.losses||0}</b></span>
+      ${styleInfo&&styleInfo.name?`<span class="pill gold">${esc(styleInfo.name)}</span>`:''}
+      <span class="pill">Locker Room: <b>${esc(chem.label||'Stable')}</b></span>
+      <span class="pill">${elig.length} GOAT Card${elig.length===1?'':'s'}</span>
+    </div>
+    <button class="wide" style="margin-top:10px" onclick="enterMode('ranked')">🏆 Enter Ranked Starting 5</button>
+  </section>`;
+}
+
+function homeHTML(){
+  const p=homePlayerPreview();
+  const gtp=gtpBank(),g=gems(),tok=typeof tokens==='function'?tokens():0,pp=typeof prismPoints==='function'?prismPoints():0;
+  const heroBg=typeof HomeArt!=='undefined'&&typeof HomeArt.homeHeroBackdropSVG==='function'
+    ?HomeArt.homeHeroBackdropSVG({accent:'#ff8a1f'}):'';
+  const arcArt=typeof HomeArt!=='undefined'&&typeof HomeArt.homeArcadeArtSVG==='function'
+    ?HomeArt.homeArcadeArtSVG():'';
+  const arc=typeof arcadeStatus==='function'?arcadeStatus():{shootout:{left:3},combine:{left:3}};
+  const av=p.look?(typeof myFramedAvatar==='function'?myFramedAvatar(p.look,p.age,68,1,true):avatar(p.look,p.age,68,1)):'';
+  const pt=typeof myPrestigeTitle==='function'?myPrestigeTitle():'';
+  let isTest=false;try{isTest=typeof Plat!=='undefined'&&typeof Plat.testBuild==='function'&&Plat.testBuild();}catch{}
+
+  const primaryCta=p.isLive
+    ?`<button class="wide home-hero-cta" onclick="enterMode('career',{continueRun:true})">▶ Continue Career</button>`
+    :p.hasSave
+      ?`<button class="wide home-hero-cta" onclick="enterMode('career',{continueRun:true})">📋 View Career Recap</button>`
+      :`<button class="wide home-hero-cta" onclick="enterMode('career',{newCareer:true})">🏀 Start New Career</button>`;
+
+  return`<div class="home-wrap">
+    <header class="home-topbar">
+      <div class="home-brand">${BALL}<div>BUILD A <span>GOAT</span></div></div>
+      <div class="home-chips">
+        <span class="home-chip">🪙 ${gtp}</span>
+        <span class="home-chip gemchip">${icon('gem','ici')}${g}</span>
+        <span class="home-chip tokchip">🐐 ${tok}</span>
+        <span class="home-chip ppchip">${icon('prism','ici')}${pp}</span>
+      </div>
+    </header>
+
+    ${homeDailyStripHTML()}
+
+    <section class="home-hero" aria-label="Build a GOAT Career Mode">
+      ${heroBg?`<div class="home-hero-art">${heroBg}</div>`:''}
+      <div class="home-hero-body">
+        <div class="sh" style="margin-bottom:6px">🐐 <span class="grow">Career Mode</span><span class="pill ${p.diffKey==='goat'?'gold diff-goat':''}" style="margin:0">${esc(p.diffLabel)}</span></div>
+        <div class="home-hero-player">
+          ${av?`<div style="flex:none">${av}</div>`:''}
+          <div class="grow" style="min-width:0">
+            <div class="pn" style="margin:0">${esc(p.name)}</div>
+            ${pt?`<div style="margin:2px 0">${pt}</div>`:''}
+            <div class="sub" style="margin:2px 0 0">${esc(p.arch)}${p.hasSave?` · Age ${p.age} · ${esc(p.where)}`:` · ${esc(p.where)}`}</div>
+          </div>
+          ${p.hasSave?`<div class="ovr" style="--p:${p.ovr}"><div><b>${p.ovr}</b><span>OVR</span></div></div>`:''}
+        </div>
+        ${primaryCta}
+        <div class="home-quick-row">
+          <button class="ghost sm" onclick="enterMode('career',{newCareer:true})">✨ New Career</button>
+          <button class="ghost sm" onclick="enterMode('career',{startDaily:true})">📅 Daily Build</button>
+          <button class="ghost sm" onclick="enterMode('weekly')">🎯 Weekly</button>
+        </div>
+      </div>
+    </section>
+
+    ${homeRankedPillarHTML()}
+
+    <div class="home-grid2">
+      <button class="home-tile home-arcade" onclick="enterMode('arcade')">
+        ${arcArt?`<div class="home-tile-art">${arcArt}</div>`:''}
+        <div class="home-tile-body">
+          <div class="t">🏀 Basketball Arcade</div>
+          <small>3PT ${arc.shootout.left}/3 · Combine ${arc.combine.left}/3 left</small>
+        </div>
+      </button>
+      <button class="home-tile home-settings" onclick="enterMode('settings')">
+        <div class="home-tile-body" style="height:100%;display:flex;flex-direction:column;justify-content:space-between">
+          <div style="font-size:1.5rem">${icon('sliders','c-gold')}</div>
+          <div>
+            <div class="t">⚙️ Settings</div>
+            <small>${esc(diff().name.replace(/^\S+\s/,''))} · Sound, difficulty${isTest?' & Sandbox':''}</small>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <nav class="home-dock" aria-label="Utility Navigation">
+      <div class="home-dock-in">
+        <button class="home-dock-btn" onclick="enterMode('lb')">${icon('globe')}<span>Leaders</span></button>
+        <button class="home-dock-btn" onclick="enterMode('cosmetics')">${icon('crown')}<span>Wardrobe</span></button>
+        <button class="home-dock-btn" onclick="enterMode('hof')">${icon('pillars')}<span>Hall</span></button>
+        <button class="home-dock-btn" onclick="enterMode('gear')">${icon('shirt')}<span>Shop</span></button>
+      </div>
+    </nav>
+  </div>`;
+}

@@ -52,13 +52,18 @@ function salvagePrismRefund(tier){
   return Math.ceil(CARD_PARALLELS[t].cum*0.5);
 }
 
+function rankedCardEligible(card){
+  if(typeof isCardRankedEligible==='function')return isCardRankedEligible(card);
+  return!!(card&&card.diff==='goat'&&!card.legacyHof);
+}
+
 function rankedSquad(){
   const raw=Store.obj(RANK_SQUAD_KEY);
-  const owned=new Set(rankCardList().map(c=>c&&c.id).filter(Boolean));
+  const eligible=new Set(rankCardList().filter(rankedCardEligible).map(c=>c&&c.id).filter(Boolean));
   const seen=new Set(),ids=[];
   if(Array.isArray(raw.ids)){
     for(const id of raw.ids){
-      if(id&&owned.has(id)&&!seen.has(id)&&ids.length<5){seen.add(id);ids.push(id);}
+      if(id&&eligible.has(id)&&!seen.has(id)&&ids.length<5){seen.add(id);ids.push(id);}
     }
   }
   return{ids,rev:Math.max(0,parseInt(raw.rev,10)||0)};
@@ -68,11 +73,15 @@ function saveRankedSquad(ids){
   if(!Array.isArray(ids)||ids.length!==5)return{ok:false,error:'Starting 5 requires exactly 5 cards'};
   const uniq=new Set(ids);
   if(uniq.size!==5)return{ok:false,error:'All 5 Starting 5 cards must be distinct'};
-  const owned=new Set(rankCardList().map(c=>c&&c.id).filter(Boolean));
-  for(const id of ids)if(!owned.has(id))return{ok:false,error:'Every slotted card must be in your HOF collection'};
-  const prev=rankedSquad();
-  const rev=prev.rev+1;
-  Store.setJson(RANK_SQUAD_KEY,{ids:ids.slice(),rev});
+  const byId=new Map(rankCardList().map(c=>[c&&c.id,c]));
+  for(const id of ids){
+    const c=byId.get(id);
+    if(!c)return{ok:false,error:'Every slotted card must be in your Vault collection'};
+    if(!rankedCardEligible(c))return{ok:false,error:'Rated Starting 5 requires 5 GOAT-difficulty cards (Legacy HOF cards can be played in Exhibition or salvaged)'};
+  }
+  const raw=Store.obj(RANK_SQUAD_KEY);
+  const rev=Math.max(0,parseInt(raw.rev,10)||0)+1;
+  Store.setJson(RANK_SQUAD_KEY,{...raw,ids:ids.slice(),rev});
   return{ok:true,ids:ids.slice(),rev};
 }
 
@@ -81,7 +90,7 @@ const hasFullStarting5=()=>rankedSquad().ids.length===5;
 function rankedSquadCards(){
   const sq=rankedSquad();
   if(sq.ids.length!==5)return[];
-  const byId=new Map(rankCardList().map(c=>[c.id,c]));
+  const byId=new Map(rankCardList().filter(rankedCardEligible).map(c=>[c.id,c]));
   const cards=sq.ids.map(id=>byId.get(id)).filter(Boolean);
   return cards.length===5?cards:[];
 }

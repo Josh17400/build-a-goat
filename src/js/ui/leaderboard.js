@@ -1,5 +1,6 @@
 // ---------- leaderboards UI: Global, Find Friends, Private Friend Leagues ----------
-function lbOpen(tab,d){openMenu('lb');if(typeof LB!=='undefined')LB.open(tab||'global',d);}
+function lbDiffLabel(d){return d==='goat'?'GOAT':d==='hof'?'Hall of Fame':'Pro';}
+function lbOpen(tab,d){if(typeof enterMode==='function'&&typeof isHeadlessApp==='function'&&!isHeadlessApp()){enterMode('lb',{sub:tab||'global',diff:d});return;}openMenu('lb');if(typeof LB!=='undefined')LB.open(tab||'global',d);}
 function lbSetTab(t){if(typeof LB==='undefined')return;LB.state.tab=t;if(t!=='private')LB.state.activeBoard=null;LB.state.err='';LB.state.notice='';LB.refresh();}
 function lbSetDiff(d){if(typeof LB==='undefined')return;LB.state.diff=d;LB.refresh();}
 function lbDoSearch(){const el=document.getElementById('lbSearchIn');if(el&&typeof LB!=='undefined')LB.searchPlayers(el.value);}
@@ -26,7 +27,7 @@ function lbRowHTML(r,meId,opts){
   const titleHtml=titleId&&typeof prestigeTitleHTML==='function'?`<div style="margin:2px 0">${prestigeTitleHTML(titleId)}</div>`:'';
   const stats=hasScore
     ?`<div class="hstats" style="margin-top:4px">${r.rings?`<span>🏆 <b>${r.rings}</b></span>`:''}${r.mvps?`<span>👑 <b>${r.mvps}</b></span>`:''}<span><b>${f1(Number(r.ppg||0))}</b> PPG</span>${r.peak_ovr?`<span>Peak <b>${r.peak_ovr}</b></span>`:''}</div>`
-    :`<div class="sub" style="margin-top:2px;font-size:.78rem">No ${LB.state.diff==='hof'?'Hall of Fame':'Pro'} run posted yet</div>`;
+    :`<div class="sub" style="margin-top:2px;font-size:.78rem">No ${lbDiffLabel(LB.state.diff)} run posted yet</div>`;
   const subLine=hasScore
     ?`<div class="hrole">${esc(r.build_name||'Prospect')}${r.archetype?' · '+esc(r.archetype):''}${r.tier?' · <span class="gold">'+esc(r.tier)+'</span>':''}</div>`
     :'';
@@ -66,7 +67,7 @@ function lbProfileCard(){
         <button class="ghost sm" onclick="LB.copyText('${esc(p.friend_code)}','Friend code copied')">Copy code</button>
       </div>
     </div>`:''}
-    ${gc?`<button class="ghost wide" style="margin-top:10px" onclick="Plat.gcShow('${st.diff}')">🏆 Open Apple Game Center Leaderboard</button>`:''}
+    ${gc&&st.diff!=='goat'?`<button class="ghost wide" style="margin-top:10px" onclick="Plat.gcShow('${st.diff}')">🏆 Open Apple Game Center Leaderboard</button>`:''}
   </div>`;
 }
 
@@ -86,11 +87,11 @@ function lbGlobalTab(){
   const meRow=data&&data.me;
   const inTop=meRow&&rows.some(r=>r.player_id===meRow.player_id);
   return`<div class="card">
-    <div class="sh">🏆 <span class="grow">Global Top · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${data&&data.total?data.total.toLocaleString()+' players':''}</b></div>
-    <div class="sub">Best All-Time GOAT Score per player on <b>${d==='hof'?'Hall of Fame':'Pro'}</b>. Rookie and Daily runs are excluded.</div>
+    <div class="sh">🏆 <span class="grow">Global Top · ${lbDiffLabel(d)}</span><b>${data&&data.total?data.total.toLocaleString()+' players':''}</b></div>
+    <div class="sub">Best All-Time GOAT Score per player on <b>${lbDiffLabel(d)}</b>. Rookie and Daily runs are excluded.</div>
     ${rows.length
       ?`<div class="lblist">${rows.map(r=>lbRowHTML(r,meId)).join('')}${meRow&&!inTop?`<div class="lbsep">Your Rank</div>${lbRowHTML(meRow,meId)}`:''}</div>`
-      :`<div class="note" style="padding:12px 0">No ${d==='hof'?'Hall of Fame':'Pro'} careers posted yet. Finish a career to claim #1!</div>`}
+      :`<div class="note" style="padding:12px 0">No ${lbDiffLabel(d)} careers posted yet. Finish a career to claim #1!</div>`}
   </div>`;
 }
 
@@ -135,7 +136,7 @@ function lbFriendsTab(){
   </div>`:'';
 
   const boardCard=`<div class="card">
-    <div class="sh">🤝 <span class="grow">Friends Leaderboard · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${rows.length}</b></div>
+    <div class="sh">🤝 <span class="grow">Friends Leaderboard · ${lbDiffLabel(d)}</span><b>${rows.length}</b></div>
     ${st.loading&&!data
       ?`<div class="sub" style="text-align:center;padding:14px 0">Loading friends…</div>`
       :rows.length>1
@@ -168,7 +169,7 @@ function lbPrivateTab(){
       ${friendsList.length?`<div style="margin-top:10px"><div class="sub" style="margin-bottom:6px">Quick-add a friend to this league:</div><div class="row" style="gap:6px">${friendsList.map(f=>`<button class="ghost sm" onclick="LB.addFriendToBoard('${esc(b.id)}','${esc(f.player_id)}')" ${st.busyAction?'disabled':''}>+ ${esc(f.display_name)}</button>`).join('')}</div></div>`:''}
     </div>
     <div class="card">
-      <div class="sh">🏆 <span class="grow">Standings · ${d==='hof'?'Hall of Fame':'Pro'}</span><b>${rows.length} member${rows.length===1?'':'s'}</b></div>
+      <div class="sh">🏆 <span class="grow">Standings · ${lbDiffLabel(d)}</span><b>${rows.length} member${rows.length===1?'':'s'}</b></div>
       ${st.loading&&!st.boardRows
         ?`<div class="sub" style="text-align:center;padding:14px 0">Loading standings…</div>`
         :`<div class="lblist">${rows.map(r=>lbRowHTML(r,meId)).join('')}</div>`}
@@ -209,8 +210,9 @@ function lbHTML(){
   return`${lbProfileCard()}
   <div class="seg" style="margin:10px 0 6px">${tabs.map(([k,l])=>`<button class="${st.tab===k?'on':''}" onclick="lbSetTab('${k}')">${l}</button>`).join('')}</div>
   <div class="seg sm" style="margin:0 0 10px">
-    <button class="${st.diff==='pro'?'on':''}" onclick="lbSetDiff('pro')">🟡 Pro GOAT Score</button>
-    <button class="${st.diff==='hof'?'on':''}" onclick="lbSetDiff('hof')">🔴 Hall of Fame GOAT Score</button>
+    <button class="${st.diff==='pro'?'on':''}" onclick="lbSetDiff('pro')">🟡 Pro</button>
+    <button class="${st.diff==='hof'?'on':''}" onclick="lbSetDiff('hof')">🔴 HOF</button>
+    <button class="${st.diff==='goat'?'on':''} diff-goat" onclick="lbSetDiff('goat')">🐐 GOAT</button>
   </div>
   ${st.notice?`<div class="ev good" style="margin:6px 2px">✅ ${esc(st.notice)}</div>`:''}
   ${st.err?`<div class="ev bad" style="margin:6px 2px">⚠️ ${esc(st.err)}</div>`:''}
@@ -218,9 +220,10 @@ function lbHTML(){
 }
 
 function lbEndCard(c,sc){
-  if(S.daily||(S.diff!=='pro'&&S.diff!=='hof'))return'';
+  if(S.daily||(S.diff!=='pro'&&S.diff!=='hof'&&S.diff!=='goat'))return'';
   if(typeof LB==='undefined')return'';
-  const dLbl=S.diff==='hof'?'Hall of Fame':'Pro';
+  const dLbl=lbDiffLabel(S.diff);
+  const showGc=Plat.gcOn()&&S.diff!=='goat';
   const status=S.lbRank
     ?`Posted to Global ${dLbl} Leaderboard · <b class="gold">Ranked #${S.lbRank}</b>`
     :S.lbGcOk
@@ -231,9 +234,9 @@ function lbEndCard(c,sc){
   return`<div class="card">
     <div class="sh">${icon('globe')} <span class="grow">Global &amp; Friend Leaderboards</span><b class="gold">${sc} pts</b></div>
     <div class="sub">${status}</div>
-    <div class="two" style="display:grid;grid-template-columns:${Plat.gcOn()?'1fr 1fr':'1fr'};gap:8px;margin-top:10px">
+    <div class="two" style="display:grid;grid-template-columns:${showGc?'1fr 1fr':'1fr'};gap:8px;margin-top:10px">
       <button class="ghost" onclick="lbOpen('global','${S.diff}')">🏆 View Leaderboards</button>
-      ${Plat.gcOn()?`<button class="ghost" onclick="Plat.gcShow('${S.diff}')">🎮 Game Center</button>`:''}
+      ${showGc?`<button class="ghost" onclick="Plat.gcShow('${S.diff}')">🎮 Game Center</button>`:''}
     </div>
   </div>`;
 }

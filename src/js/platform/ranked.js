@@ -15,8 +15,14 @@ const RANKED=(()=>{
     activeMatch:null,
     matchBox:null,
     gameIdx:0,
+    eventIdx:0,
+    speed:1,
+    paused:false,
+    autoCrunch:true,
     revealAll:false,
     scoutFlipped:false,
+    matchup:null,
+    chemResult:null,
     ladder:[],
     ladderMe:null,
     ladderTotal:0,
@@ -102,22 +108,22 @@ const RANKED=(()=>{
     const bots=typeof RANKED_BOTS!=='undefined'&&Array.isArray(RANKED_BOTS)?RANKED_BOTS:[];
     const pickBot=(id,fb)=>bots.find(b=>b.id===id)||bots[fb]||bots[0];
     const specs=[
-      {player_id:'rk_demo_1',display_name:'CoachK23',friend_code:'HOOP23',mmr:1585,peak_mmr:1610,wins:28,losses:6,human_games:34,botId:'bot_clutch_l',fb:17,
+      {player_id:'rk_demo_1',display_name:'CoachK23',friend_code:'HOOP23',mmr:1585,peak_mmr:1610,wins:28,losses:6,human_games:34,botId:'bot_clutch_l',fb:17,chemistry:6,style_id:'iso',
         equipped_frame:'crown',equipped_title:'immortal_title',equipped_cosmetics:['aura','iced'],
         avatar_look:{skin:5,hair:1,hc:0,fh:3,face:0,head:1,arms:0,jew:1,guard:0,jer:0,trim:0,js:0,num:23}},
-      {player_id:'rk_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',mmr:1470,peak_mmr:1495,wins:22,losses:8,human_games:30,botId:'bot_fiveout_l',fb:5,
+      {player_id:'rk_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',mmr:1470,peak_mmr:1495,wins:22,losses:8,human_games:30,botId:'bot_fiveout_l',fb:5,chemistry:4,style_id:'space',
         equipped_frame:'obsidian',equipped_title:'untouchable',equipped_cosmetics:['goldband','pendant'],
         avatar_look:{skin:2,hair:3,hc:1,fh:2,face:0,head:0,arms:1,jew:0,guard:0,jer:2,trim:1,js:0,num:30}},
-      {player_id:'rk_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',mmr:1365,peak_mmr:1390,wins:17,losses:9,human_games:26,botId:'bot_towers_l',fb:14,
+      {player_id:'rk_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',mmr:1365,peak_mmr:1390,wins:17,losses:9,human_games:26,botId:'bot_towers_l',fb:14,chemistry:2,style_id:'towers',
         equipped_frame:'prism',equipped_title:'paint_owner',equipped_cosmetics:['visor','captain'],
         avatar_look:{skin:6,hair:6,hc:0,fh:1,face:0,head:0,arms:2,jew:0,guard:0,jer:4,trim:2,js:1,num:34}},
-      {player_id:'rk_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',mmr:1215,peak_mmr:1240,wins:12,losses:8,human_games:20,botId:'bot_orchestra_a',fb:10,
+      {player_id:'rk_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',mmr:1215,peak_mmr:1240,wins:12,losses:8,human_games:20,botId:'bot_orchestra_a',fb:10,chemistry:0,style_id:'motion',
         equipped_frame:'foil',equipped_title:'clutch',equipped_cosmetics:['patch'],
         avatar_look:{skin:3,hair:2,hc:0,fh:0,face:1,head:0,arms:0,jew:0,guard:0,jer:1,trim:0,js:0,num:7}},
-      {player_id:'rk_demo_5',display_name:'MotorCityGM',friend_code:'WALL90',mmr:1085,peak_mmr:1110,wins:9,losses:7,human_games:16,botId:'bot_motor_a',fb:7,
+      {player_id:'rk_demo_5',display_name:'MotorCityGM',friend_code:'WALL90',mmr:1085,peak_mmr:1110,wins:9,losses:7,human_games:16,botId:'bot_motor_a',fb:7,chemistry:-2,style_id:'grind',
         equipped_frame:'allstar',equipped_title:'floor',equipped_cosmetics:['recspecs'],
         avatar_look:{skin:4,hair:4,hc:0,fh:4,face:0,head:0,arms:0,jew:1,guard:0,jer:3,trim:1,js:0,num:1}},
-      {player_id:'rk_demo_6',display_name:'BlacktopAce',friend_code:'ACE101',mmr:965,peak_mmr:1010,wins:6,losses:8,human_games:14,botId:'bot_asphalt_c',fb:0,
+      {player_id:'rk_demo_6',display_name:'BlacktopAce',friend_code:'ACE101',mmr:965,peak_mmr:1010,wins:6,losses:8,human_games:14,botId:'bot_asphalt_c',fb:0,chemistry:-4,style_id:'showtime',
         equipped_frame:'varsity',equipped_title:'gym',equipped_cosmetics:['tape'],
         avatar_look:{skin:1,hair:5,hc:2,fh:0,face:0,head:0,arms:1,jew:0,guard:0,jer:5,trim:0,js:0,num:11}}
     ];
@@ -174,12 +180,15 @@ const RANKED=(()=>{
   function formatBotOpponent(bot){
     const squad=cloneCards(bot.cards,false);
     const mmr=bot.mmr||1000;
+    const styleId=bot.styleKey||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
     return{
       player_id:null,
       bot_id:bot.id,
       display_name:bot.name,
       identity:bot.identity||bot.name,
       style:bot.style||'Curated AI Starting 5',
+      style_id:styleId,
+      chemistry:bot.band==='l'?4:bot.band==='a'?1:0,
       mmr,
       division:divisionOf(mmr),
       isAi:true,
@@ -194,12 +203,16 @@ const RANKED=(()=>{
   function formatHumanOpponent(o){
     const squad=Array.isArray(o.squad)?cloneCards(o.squad,false):[];
     const mmr=Math.max(100,parseInt(o.mmr,10)||1000);
+    const styleId=o.style_id||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
+    const chemistry=clamp(parseInt(o.chemistry,10)||0,-10,10);
     return{
       player_id:o.player_id,
       bot_id:null,
       display_name:o.display_name||'Challenger',
       friend_code:o.friend_code||'',
       style:o.style||'Human Starting 5',
+      style_id:styleId,
+      chemistry,
       mmr,
       division:divisionOf(mmr),
       isAi:false,
@@ -293,27 +306,43 @@ const RANKED=(()=>{
   async function syncSquad(){
     const cards=rankedSquadCards();
     if(cards.length!==5){
-      state.err='Assign 5 Hall of Fame cards to your Starting 5 first.';
+      state.err='Assign 5 eligible GOAT-difficulty cards to your Starting 5 first.';
       safeRender();
       return{ok:false,error:state.err};
     }
+    if(typeof isCardRankedEligible==='function'&&!cards.every(isCardRankedEligible)){
+      state.err='All 5 Rated starters must be GOAT-difficulty cards (Legacy HOF cards are Exhibition-only).';
+      safeRender();
+      return{ok:false,error:state.err};
+    }
+    const chemVal=typeof squadChemistry==='function'?squadChemistry().value:0;
+    const rated=typeof rateRankedSquad==='function'?rateRankedSquad(cards,{chemistry:chemVal}):null;
+    const styleId=(rated&&rated.style)||'hybrid';
+    const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
     const teamOvr=teamOvrOf(cards);
     refreshLocalRating();
     if(isMock()){
       const m=loadMock();
-      m.squad={ids:cards.map(c=>c.id),team_ovr:teamOvr,updated_at:new Date().toISOString()};
+      m.squad={ids:cards.map(c=>c.id),team_ovr:teamOvr,engine_version:engineV,style_id:styleId,chemistry:chemVal,updated_at:new Date().toISOString()};
       saveMock(m);
-      return{ok:true,mock:true,teamOvr,count:5};
+      return{ok:true,mock:true,teamOvr,engineV,styleId,chemistry:chemVal,count:5};
     }
     try{
       const me=await safeProfile();
-      const res=await rpc('save_ranked_squad',{p_player_id:me.player_id,p_squad:cards,p_team_ovr:teamOvr});
-      return res||{ok:true,teamOvr,count:5};
+      const res=await rpc('save_ranked_squad',{
+        p_player_id:me.player_id,
+        p_squad:cards,
+        p_team_ovr:teamOvr,
+        p_engine_version:engineV,
+        p_style_id:styleId,
+        p_chemistry:chemVal
+      });
+      return res||{ok:true,teamOvr,engineV,styleId,chemistry:chemVal,count:5};
     }catch(e){
       const m=loadMock();
-      m.squad={ids:cards.map(c=>c.id),team_ovr:teamOvr,updated_at:new Date().toISOString()};
+      m.squad={ids:cards.map(c=>c.id),team_ovr:teamOvr,engine_version:engineV,style_id:styleId,chemistry:chemVal,updated_at:new Date().toISOString()};
       saveMock(m);
-      return{ok:true,offline:true,teamOvr,count:5,error:String(e&&e.message||e)};
+      return{ok:true,offline:true,teamOvr,engineV,styleId,chemistry:chemVal,count:5,error:String(e&&e.message||e)};
     }
   }
 
@@ -324,6 +353,9 @@ const RANKED=(()=>{
     safeRender();
     try{
       const me=await safeProfile();
+      const myCards=isExhibition?exhibitionSquad():rankedSquadCards();
+      const myOvr=myCards.length===5?teamOvrOf(myCards):null;
+      const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
       let opp=null;
       if(isExhibition){
         opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
@@ -333,7 +365,9 @@ const RANKED=(()=>{
             p_player_id:me.player_id,
             p_season_id:r.week,
             p_mmr:r.mmr,
-            p_exclude_ids:state.recentOppIds
+            p_exclude_ids:state.recentOppIds,
+            p_team_ovr:myOvr,
+            p_engine_version:engineV
           });
           if(res&&res.found&&res.opponent&&Array.isArray(res.opponent.squad)&&res.opponent.squad.length===5){
             opp=formatHumanOpponent(res.opponent);
@@ -358,12 +392,19 @@ const RANKED=(()=>{
       opp.isExhibition=!!isExhibition;
       opp.isRevenge=false;
       state.opponent=opp;
-      state.exhibitionMySquad=isExhibition?exhibitionSquad():null;
+      state.exhibitionMySquad=isExhibition?myCards:null;
+      state.matchup=myCards.length===5&&typeof rateRankedSquad==='function'&&typeof matchupSummary==='function'
+        ?matchupSummary(rateRankedSquad(myCards).style,opp.style_id||rateRankedSquad(opp.squad).style)
+        :null;
       state.activeMatch=null;
       state.matchBox=null;
       state.gameIdx=0;
+      state.eventIdx=0;
+      state.speed=1;
+      state.paused=false;
       state.revealAll=false;
       state.scoutFlipped=false;
+      state.chemResult=null;
       state.tab='match';
       return opp;
     }catch(e){
@@ -436,9 +477,13 @@ const RANKED=(()=>{
           return{ok:false,error:state.err};
         }
       }else{
+        if(typeof isRankedUnlocked==='function'&&!isRankedUnlocked()){
+          state.err='Retire 5 GOAT-difficulty builds to unlock Rated Ranked Starting 5 (Exhibition Practice is open!).';
+          return{ok:false,error:state.err};
+        }
         mySquad=rankedSquadCards();
-        if(mySquad.length!==5){
-          state.err='Build a full 5-man Hall of Fame Starting 5 to play Ranked series (or try Exhibition Practice).';
+        if(mySquad.length!==5||(typeof isCardRankedEligible==='function'&&!mySquad.every(isCardRankedEligible))){
+          state.err='Build a full 5-man GOAT-difficulty Starting 5 to play Rated series (Legacy HOF cards work in Exhibition Practice).';
           return{ok:false,error:state.err};
         }
       }
@@ -478,18 +523,23 @@ const RANKED=(()=>{
       const me=await safeProfile();
       const salt=Date.now().toString(36)+'_'+Math.floor(Math.random()*1e6).toString(36);
       const matchId='rk_'+seedFrom(`${me.player_id}|${opp.player_id||opp.bot_id||'opp'}|${seasonInfo.week}|${salt}`).toString(36);
-      const series=simRankedSeries(matchId,mySquad,opp.squad);
+      const chemA=typeof squadChemistry==='function'?squadChemistry().value:0;
+      const chemB=clamp(parseInt(opp.chemistry,10)||0,-10,10);
+      const series=simRankedSeries(matchId,mySquad,opp.squad,{chemA,chemB});
       const box=buildRankedSeriesBox(matchId,series,mySquad,opp.squad);
       const won=series.winner===0;
+      const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
+      const resultDigest='v'+engineV+'_'+seedFrom(matchId+'|'+series.winsA+'-'+series.winsB+'|'+box.games.map(g=>g.scoreA+':'+g.scoreB).join(',')).toString(36);
 
-      let elo=null,pp=null,newCosmetics=[],synced=false;
+      let elo=null,pp=null,newCosmetics=[],synced=false,chemResult=null;
       if(mode!=='exhibition'){
         const isAi=!!opp.isAi;
         const preEnergy=rankedEnergyInfo();
         const firstWinToday=won&&!preEnergy.firstWinDone;
         elo=calcRankedElo(seasonInfo.mmr,opp.mmr||1000,won,seasonInfo.humanGames,isAi);
 
-        // Persist updated season stats via Store (RANK_SEASON_KEY)
+        // Persist updated season stats via Store (RANK_SEASON_KEY), preserving chemistry fields
+        const seaRaw=Store.obj(RANK_SEASON_KEY);
         const nextWins=seasonInfo.wins+(won?1:0);
         const nextLosses=seasonInfo.losses+(won?0:1);
         const nextHumanGames=seasonInfo.humanGames+(isAi?0:1);
@@ -497,6 +547,7 @@ const RANKED=(()=>{
         const nextBestStreak=Math.max(seasonInfo.bestStreak,nextStreak);
         const nextTotalHumanWins=seasonInfo.totalHumanWins+(!isAi&&won?1:0);
         Store.setJson(RANK_SEASON_KEY,{
+          ...seaRaw,
           week:seasonInfo.week,
           mmr:elo.nextMmr,
           peakMmr:Math.max(seasonInfo.peakMmr,elo.nextMmr),
@@ -507,6 +558,11 @@ const RANKED=(()=>{
           bestStreak:nextBestStreak,
           totalHumanWins:nextTotalHumanWins
         });
+
+        // Update dynamic locker-room chemistry (never farmed in Exhibition or hurt by offline defense)
+        if(typeof applySeriesChemistry==='function'){
+          chemResult=applySeriesChemistry(won,series.games,matchId);
+        }
 
         // Mark first-win-of-day and daily AI counter in RANK_ENERGY_KEY
         const eRaw=rankedEnergyRaw();
@@ -538,6 +594,9 @@ const RANKED=(()=>{
 
         const summary={
           mode,
+          engineV,
+          styleA:series.teamA?series.teamA.style:'hybrid',
+          styleB:series.teamB?series.teamB.style:'hybrid',
           mvp:box.mvp?{name:box.mvp.name,slot:box.mvp.slot,ppg:box.mvp.ppg,rpg:box.mvp.rpg,apg:box.mvp.apg}:null,
           games:box.games.map(g=>[g.scoreA,g.scoreB])
         };
@@ -553,7 +612,12 @@ const RANKED=(()=>{
               p_wins_a:series.winsA,
               p_wins_b:series.winsB,
               p_mmr_delta:elo.delta,
-              p_summary:summary
+              p_summary:summary,
+              p_engine_version:engineV,
+              p_match_seed:matchId,
+              p_chem_a:chemA,
+              p_chem_b:chemB,
+              p_result_digest:resultDigest
             });
             if(res&&res.ok)synced=true;
           }catch(e){
@@ -564,7 +628,8 @@ const RANKED=(()=>{
           m.matches.unshift({
             id:matchId,season_id:seasonInfo.week,opponent_name:opp.display_name,is_ai:isAi,
             won,wins_a:series.winsA,wins_b:series.winsB,mmr_delta:elo.delta,mmr_after:elo.nextMmr,
-            pp:pp.total,created_at:new Date().toISOString()
+            pp:pp.total,engine_version:engineV,chem_a:chemA,chem_b:chemB,result_digest:resultDigest,
+            created_at:new Date().toISOString()
           });
           m.matches=m.matches.slice(0,30);
           saveMock(m);
@@ -576,12 +641,18 @@ const RANKED=(()=>{
 
       state.activeMatch={
         matchId,
+        engineV,
         mode,
         isAi:!!opp.isAi,
         opponent:opp,
         mySquad,
         oppSquad:opp.squad,
         series,
+        matchup:series.matchup||null,
+        chemA,
+        chemB,
+        chemResult,
+        resultDigest,
         elo,
         pp,
         won,
@@ -591,7 +662,12 @@ const RANKED=(()=>{
         synced
       };
       state.matchBox=box;
+      state.matchup=series.matchup||null;
+      state.chemResult=chemResult;
       state.gameIdx=0;
+      state.eventIdx=0;
+      state.speed=1;
+      state.paused=false;
       state.revealAll=false;
       state.tab='match';
       return{ok:true,match:state.activeMatch,box};

@@ -726,7 +726,7 @@ test('leaderboards: dev preview supports global, friend search/requests, and pri
   ok(g.lbHTML().includes('My Squad') && g.lbHTML().includes(code), 'private league renders with invite code');
 });
 
-test('returning players see the one-time What\'s New 1.1.0 screen once, while brand-new installs skip it after intro', () => {
+test('returning players see the one-time What\'s New 1.2.0 screen once, while brand-new installs skip it after intro', () => {
   const dev = device();
   // Brand-new player finishes intro -> does not get What's New immediately
   let win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',endIntro,closeWhatsNew,whatsNewSeen};', page([], { storage: dev }));
@@ -734,12 +734,12 @@ test('returning players see the one-time What\'s New 1.1.0 screen once, while br
   eq(!!win.__g.UI().whatsNew, false, 'new player does not see What\'s New before intro');
   win.__g.endIntro();
   eq(win.__g.whatsNewSeen(), true, 'completing intro marks What\'s New seen for fresh installs');
-  // Returning player from 1.0.4 (has bag_intro=1, old bag_whatsnew='1.0.4')
-  dev.setItem('bag_whatsnew', '1.0.4');
+  // Returning player from 1.1.0 (has bag_intro=1, old bag_whatsnew='1.1.0')
+  dev.setItem('bag_whatsnew', '1.1.0');
   const screens = [];
   win = runGame(gameScript(HTML), EXPORTS.replace(/};$/, '') + ',closeWhatsNew,whatsNewSeen};', page(screens, { storage: dev }));
-  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.1.0 on launch');
-  ok(screens[screens.length - 1].includes('Update 1.1.0') && screens[screens.length - 1].includes('All-Time Starting 5'), 'What\'s New 1.1.0 screen rendered');
+  eq(win.__g.UI().whatsNew, true, 'returning player sees What\'s New 1.2.0 on launch');
+  ok(screens[screens.length - 1].includes('Update 1.2.0') && screens[screens.length - 1].includes('GOAT Difficulty'), 'What\'s New 1.2.0 screen rendered');
   win.__g.closeWhatsNew(false);
   eq(win.__g.whatsNewSeen(), true, 'dismissing saves bag_whatsnew');
   // Next launch does not show it again
@@ -2026,14 +2026,15 @@ test('Phase 4 Live Hubs & Mock Flows: Ranked Starting 5, Weekly Hub, Arcade, War
   pg.win.location = { search: '?dev=1' };
   const win = runGame(
     gameScript(HTML),
-    EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,WEEKLY,LB,RANKED_BOTS,COSMETICS,saveHofCard,saveRankedSquad,prismPoints,addPrismPoints,rankCardList,rankedHTML,weeklyHTML,arcadeHTML,cosmeticsHTML,lbHTML,rkScoutOpp,rkPlaySeries,rkStepGame,rkSkipSeries,cosEquip,openMenu,recordMilestoneProgress};',
+    EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,WEEKLY,LB,RANKED_BOTS,COSMETICS,saveHofCard,saveRankedSquad,recordGoatRetirement,prismPoints,addPrismPoints,rankCardList,rankedHTML,weeklyHTML,arcadeHTML,cosmeticsHTML,lbHTML,rkScoutOpp,rkPlaySeries,rkStepGame,rkSkipSeries,cosEquip,openMenu,recordMilestoneProgress};',
     pg
   );
   const g = win.__g;
   g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
 
-  // Seed 5 owned HOF cards and save Starting 5
-  const cards = g.RANKED_BOTS[1].cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'live_hof_' + i, parallel: i, rankedWins: 0 }));
+  // Unlock Ranked (5 GOAT retirements), seed 5 owned GOAT cards, and save Starting 5
+  for (let i = 0; i < 5; i++) g.recordGoatRetirement('live_unlock_' + i);
+  const cards = g.RANKED_BOTS[1].cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'live_goat_' + i, diff: 'goat', legacyHof: false, parallel: i, rankedWins: 0 }));
   for (const c of cards) g.saveHofCard(c);
   eq(g.saveRankedSquad(cards.map((c) => c.id)).ok, true);
 
@@ -2088,8 +2089,8 @@ test('Phase 4 Live Hubs & Mock Flows: Ranked Starting 5, Weekly Hub, Arcade, War
   ok(g.lbHTML().length > 100 && !/undefined/.test(g.lbHTML()), 'lbHTML renders with equipped cosmetics');
 });
 
-test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live builds, valid 7-card seed on TestFlight', async () => {
-  const exports = EXPORTS.replace(/};$/, '') + ',ICONS,icon,drawerHTML,rankedHTML,settingsCard,seedTestFlightSave,seedTestFlightCosmetics,clearTestFlightSeed,rankCardList,hasFullStarting5,prismPoints,tokens,cosmeticHave,upgradeCardParallel,ARCHS,BADGE,SUBKEYS,COSMETICS,RANKED};';
+test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live builds, valid 7 GOAT + 2 Legacy HOF seed on TestFlight', async () => {
+  const exports = EXPORTS.replace(/};$/, '') + ',ICONS,icon,drawerHTML,rankedHTML,settingsCard,seedTestFlightSave,seedTestFlightCosmetics,seedTestFlightGoatProgress,clearTestFlightSeed,rankCardList,eligibleGoatCards,legacyHofCards,rankedProgress,isRankedUnlocked,hasFullStarting5,prismPoints,tokens,cosmeticHave,upgradeCardParallel,ARCHS,BADGE,SUBKEYS,COSMETICS,RANKED};';
 
   // 1. Optical Prism icon has zero <defs>/id collisions and renders in drawer & ranked without touching Gems
   const dev0 = device();
@@ -2133,8 +2134,11 @@ test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live bui
 
   gTf.seedTestFlightSave();
   const cards = gTf.rankCardList();
-  eq(cards.length, 7, 'seeded 7 HOF cards');
-  eq(gTf.hasFullStarting5(), true, 'cards 1-5 saved into active Starting 5');
+  eq(cards.length, 9, 'seeded 9 cards total (7 GOAT + 2 Legacy HOF)');
+  eq(gTf.eligibleGoatCards().length, 7, 'seeded 7 legal GOAT cards');
+  eq(gTf.legacyHofCards().length, 2, 'seeded 2 Legacy HOF souvenir cards');
+  eq(gTf.isRankedUnlocked(), true, 'TestFlight seed unlocks Ranked (5/5)');
+  eq(gTf.hasFullStarting5(), true, 'GOAT cards 1-5 saved into active Starting 5');
   ok(gTf.prismPoints() >= 2500 && gTf.gems() >= 500 && gTf.gtpBank() >= 150 && gTf.tokens() >= 3, 'seeded PP, Gems, GTP, and Tokens');
   for (const c of cards) {
     ok(gTf.ARCHS[c.peak.archId], c.name + ' uses valid ARCHS key ' + c.peak.archId);
@@ -2149,10 +2153,393 @@ test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live bui
   // Unlock all 30 cosmetics & clear sandbox cleanly
   gTf.seedTestFlightCosmetics();
   eq(Object.keys(gTf.cosmeticHave()).length, gTf.COSMETICS.length, 'all 30 cosmetics unlocked');
+  // TestFlight GOAT progress toggle (0/5 -> 4/5 -> 5/5)
+  gTf.seedTestFlightGoatProgress(0, true);
+  eq([gTf.rankedProgress().qualifyingRetirements, gTf.isRankedUnlocked()], [0, false], 'TestFlight 0/5 locked');
+  gTf.seedTestFlightGoatProgress(4, true);
+  eq([gTf.rankedProgress().qualifyingRetirements, gTf.isRankedUnlocked()], [4, false], 'TestFlight 4/5 almost unlocked');
+  gTf.seedTestFlightGoatProgress(5, true);
+  eq([gTf.rankedProgress().qualifyingRetirements, gTf.isRankedUnlocked()], [5, true], 'TestFlight 5/5 unlocked');
   gTf.clearTestFlightSeed();
   eq(gTf.rankCardList().length, 0, 'clearTestFlightSeed clears cards');
   eq(gTf.prismPoints(), 0, 'clearTestFlightSeed clears PP');
   eq(Object.keys(gTf.cosmeticHave()).length, 0, 'clearTestFlightSeed clears cosmetics');
+  eq(gTf.rankedProgress().qualifyingRetirements, 0, 'clearTestFlightSeed clears GOAT progress');
+});
+
+test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no perks/gear, 3x rewards, 5-build unlock & Legacy HOF preservation', () => {
+  const dev = device();
+  const exports = EXPORTS.replace(/};$/, '') + ',DIFFS,GEM_MULT,START_BUDGET_NOW:()=>START_BUDGET,chooseDiff,setPerk,traitLimit,wearGear,gearNote,startCareer,rankedProgress,recordGoatRetirement,isRankedUnlocked,markRankedCelebrated,isCardRankedEligible,eligibleGoatCards,legacyHofCards,rankCardList,saveHofCard,runUidOf,SUBKEYS,active,play:s=>globalThis.__play(s)};';
+  const win = runGame(gameScript(HTML), PLAY + exports, page([], { storage: dev }));
+  const g = win.__g;
+
+  // 1. DIFFS.goat & GEM_MULT.goat config
+  eq(g.DIFFS.goat.budget, 60, 'GOAT starting budget is 60');
+  eq(g.DIFFS.goat.mult, 3, 'GOAT GTP multiplier is 3x');
+  eq(g.GEM_MULT.goat, 3, 'GOAT gem multiplier is 3x');
+  ok(g.DIFFS.goat.lg >= 5 && g.DIFFS.goat.devF < 1 && g.DIFFS.goat.aging > 1, 'GOAT league/dev/aging difficulty modifiers present');
+
+  // 2. Standardized Competitive Mode: perks & gear disabled on GOAT, restored when switching back
+  g.setGtp(500);
+  g.chooseDiff('hof');
+  ok(g.setPerk('pts', 2), 'can equip pts perk on HOF');
+  ok(g.setPerk('trait3', 1), 'can equip trait3 perk on HOF');
+  eq(g.traitLimit(), 3, 'HOF has 3 locked traits with perk');
+  g.Store.setJson('bag_gear', { shoes: 1 });
+  ok(g.gearNote() !== null, 'HOF sees equipment note');
+
+  g.chooseDiff('goat');
+  eq(g.START_BUDGET_NOW(), 60, 'GOAT ignores +25 pts perk (budget stays 60)');
+  eq(g.traitLimit(), 2, 'GOAT ignores trait3 perk (traitLimit stays 2)');
+  ok(!g.setPerk('pts', 1), 'setPerk blocked on GOAT');
+  eq(g.gearNote(), null, 'gearNote returns null on GOAT');
+
+  // Switching back restores held perks
+  g.chooseDiff('hof');
+  eq(g.traitLimit(), 3, 'held perks restored when leaving GOAT');
+  g.chooseDiff('goat');
+
+  // 3. Preserve an existing Legacy HOF card and complete a full GOAT career
+  dev.setItem('bag_rank_cards', JSON.stringify([{
+    id: 'hof_legacy_1', diff: 'hof', name: 'Old HOF Legend',
+    peak: { pos: 'PG', height: 75, archId: 'floor', attrs: Object.fromEntries(g.SUBKEYS.map((k) => [k, 85])), bdg: {}, ovrDisplay: 88 }
+  }]));
+  eq(g.legacyHofCards().length, 1, 'existing HOF card classified as Legacy HOF');
+  eq(g.eligibleGoatCards().length, 0, 'HOF card is not Ranked-eligible in v1.2');
+  eq(g.isCardRankedEligible(g.rankCardList()[0]), false, 'isCardRankedEligible rejects HOF card');
+
+  ok(g.play(), 'GOAT career completes cleanly');
+  const cards = g.rankCardList();
+  ok(cards.some((c) => c.id === 'hof_legacy_1'), 'Legacy HOF card preserved after GOAT career');
+  const goatCards = g.eligibleGoatCards();
+  ok(goatCards.length >= 1, 'GOAT retirement minted a Ranked-eligible GOAT card');
+  eq(goatCards[0].diff, 'goat', 'minted card has diff=goat');
+  eq(goatCards[0].legacyHof, false, 'minted GOAT card has legacyHof=false');
+
+  // Golden-age league talent check
+  const s = g.getS();
+  ok(s.L && Array.isArray(s.L.P) && s.L.P.length > 200, 'GOAT career ran with full league');
+  eq(g.rankedProgress().qualifyingRetirements, 1, '1 qualifying GOAT retirement recorded');
+  eq(g.isRankedUnlocked(), false, 'Ranked stays locked at 1/5');
+
+  // 4. Idempotent retirement progress -> unlocks at 5/5
+  const uid1 = g.runUidOf(s);
+  eq(g.recordGoatRetirement(uid1).added, false, 'duplicate runUid ignored');
+  for (let i = 2; i <= 4; i++) {
+    const res = g.recordGoatRetirement('run_test_' + i);
+    eq(res.added, true, 'retirement #' + i + ' recorded');
+    eq(res.justUnlocked, false, 'not yet unlocked at ' + i + '/5');
+  }
+  const r5 = g.recordGoatRetirement('run_test_5');
+  eq(r5.added, true, 'retirement #5 recorded');
+  eq(r5.justUnlocked, true, 'justUnlocked fires at 5/5');
+  eq(g.isRankedUnlocked(), true, 'Ranked unlocked at 5/5');
+  eq(g.rankedProgress().celebrated, false, 'celebrated starts false');
+  g.markRankedCelebrated();
+  eq(g.rankedProgress().celebrated, true, 'markRankedCelebrated persists');
+});
+
+test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts, locker-room chemistry, zero-drift SimCast clock & boxFromEvents', () => {
+  const dev = device();
+  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED_ENGINE_V,RANKED_STYLES,RANKED_STYLE_KEYS,RANKED_ALL_STYLES,STYLE_MATCHUP,styleMatchupEdge,matchupSummary,classifyPlayerStyle,classifyTeamStyle,RANKED_BOTS,rateRankedSquad,simRankedSeries,buildRankedSeriesBox,boxFromEvents,allocatePeriodClocks,formatClockDs,chemStateLabel,chemistryBonus,squadChemistry,applySeriesChemistry,isCardRankedEligible};';
+  const g = runGame(gameScript(HTML), exports, page([], { storage: dev })).__g;
+
+  eq(g.RANKED_ENGINE_V, 2, 'Ranked Engine is v2');
+  eq(g.RANKED_ALL_STYLES.length, 7, 'all 7 playstyle identities defined');
+
+  // 1. Antisymmetric 7x7 STYLE_MATCHUP matrix with 12 positive tactical counters
+  let posEdges = 0;
+  for (const a of g.RANKED_ALL_STYLES) {
+    eq(g.STYLE_MATCHUP[a][a], 0, a + ' mirror edge is 0');
+    for (const b of g.RANKED_ALL_STYLES) {
+      eq(g.STYLE_MATCHUP[a][b], -g.STYLE_MATCHUP[b][a], 'antisymmetric ' + a + ' vs ' + b);
+      if (g.STYLE_MATCHUP[a][b] > 0) {
+        posEdges++;
+        const ms = g.matchupSummary(a, b);
+        eq(ms.favor, 'A', 'matchupSummary favors ' + a + ' over ' + b);
+        ok(ms.reason && ms.reason.length > 15, 'matchupSummary explains ' + a + ' > ' + b);
+      }
+    }
+  }
+  eq(posEdges, 12, 'exactly 12 positive tactical counters');
+
+  // 2. All 18 AI bots are legal diff=goat squads spanning all 6 specialized styles with 0 severe misfits
+  eq(g.RANKED_BOTS.length, 18, '18 curated AI bot squads');
+  const botStyles = new Set();
+  for (const bot of g.RANKED_BOTS) {
+    eq(bot.cards.length, 5, bot.name + ' has 5 cards');
+    for (const c of bot.cards) ok(g.isCardRankedEligible(c), bot.name + ' card ' + c.name + ' is legal diff=goat');
+    const rt = g.rateRankedSquad(bot.cards);
+    botStyles.add(rt.style);
+    eq(rt.misfits.length, 0, bot.name + ' has 0 severe misfits');
+  }
+  for (const sid of g.RANKED_STYLE_KEYS) ok(botStyles.has(sid), 'RANKED_BOTS covers style ' + sid);
+
+  // 3. Severe misfit detection (-0.80 penalty + actionable replacement recommendation)
+  const mkCard = (id, name, pos, h, archId, base, ov = {}) => ({
+    id, name, diff: 'goat', legacyHof: false, parallel: 0, rankedWins: 0,
+    peak: { pos, height: h, archId, attrs: Object.fromEntries(g.SUBKEYS.map((k) => [k, ov[k] ?? base])), bdg: {}, ovrDisplay: base }
+  });
+  const spaceOv = { three: 95, offb: 92, mid: 92, ft: 92, post: 45, hook: 45, oreb: 45, dreb: 45 };
+  const towerOv = { post: 95, hook: 95, oreb: 95, dreb: 95, three: 40, offb: 45, mid: 45, ft: 45 };
+  const misfitSquad = [
+    mkCard('m1', 'Shooter 1', 'PG', 74, 'sniper', 75, spaceOv),
+    mkCard('m2', 'Shooter 2', 'SG', 77, 'sniper', 75, spaceOv),
+    mkCard('m3', 'Shooter 3', 'SF', 79, 'sniper', 75, spaceOv),
+    mkCard('m4', 'Shooter 4', 'PF', 81, 'stretch', 75, spaceOv),
+    mkCard('m5', 'Non-Shooter C', 'C', 83, 'rim', 75, towerOv),
+  ];
+  const rMis = g.rateRankedSquad(misfitSquad);
+  eq(rMis.style, 'space', '4/5 shooters classify team as Pace & Space');
+  eq(rMis.misfits.length, 1, 'flags 1 severe misfit');
+  eq(rMis.misfits[0].penalty, -0.80, 'severe misfit penalty is -0.80');
+  ok(rMis.misfits[0].recommended && rMis.misfits[0].text.includes('Non-Shooter C'), 'actionable misfit warning names player & recommendation');
+
+  // 4. Realistic blowout benchmark (90 vs 50/50/50/50/60) & SimCast canonical events + zero-drift clocks + boxFromEvents
+  const sq90 = [74, 77, 79, 81, 83].map((h, i) => mkCard('a' + i, 'Star ' + i, ['PG', 'SG', 'SF', 'PF', 'C'][i], h, ['floor', 'sniper', 'twoway', 'stretch', 'rim'][i], 90));
+  const sq50 = [74, 77, 79, 81, 83].map((h, i) => mkCard('b' + i, 'Scrub ' + i, ['PG', 'SG', 'SF', 'PF', 'C'][i], h, ['floor', 'sniper', 'twoway', 'stretch', 'rim'][i], i === 4 ? 60 : 50));
+  let mSum = 0, gCnt = 0, sweeps = 0;
+  for (let i = 0; i < 15; i++) {
+    const ser = g.simRankedSeries('blowout:' + i, sq90, sq50, { skipEvents: true });
+    if (ser.winner === 0 && ser.winsB === 0) sweeps++;
+    for (const gm of ser.games) { mSum += gm.scoreA - gm.scoreB; gCnt++; }
+  }
+  eq(sweeps, 15, '90 vs 50/50/50/50/60 sweeps 15/15');
+  ok(mSum / gCnt >= 45, '90 vs 50/50/50/50/60 avg margin >= 45 pts (got ' + (mSum / gCnt).toFixed(1) + ')');
+
+  // Zero-drift clock & boxFromEvents reconciliation
+  const fullSer = g.simRankedSeries('simcast-test', g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+  const fullBox = g.buildRankedSeriesBox('simcast-test', fullSer, g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+  for (let gi = 0; gi < fullSer.games.length; gi++) {
+    const evs = fullSer.games[gi].simEvents;
+    ok(Array.isArray(evs) && evs.length > 50, 'game ' + (gi + 1) + ' emitted canonical simEvents');
+    const byP = {};
+    for (const e of evs) (byP[e.period] = byP[e.period] || []).push(e);
+    for (const p of Object.keys(byP)) {
+      const arr = byP[p];
+      for (let k = 0; k < arr.length; k++) {
+        ok(arr[k].clockEnd <= arr[k].clockStart, 'clock never runs backwards');
+        if (k > 0) ok(arr[k].clockStart <= arr[k - 1].clockEnd, 'monotonic period clock');
+      }
+      eq(arr[arr.length - 1].clockEnd, 0, 'period ' + p + ' ends at exact 0:00');
+    }
+    const mid = g.boxFromEvents(evs, Math.floor(evs.length / 2), g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+    eq(mid.boxA.reduce((s, r) => s + r.pts, 0), mid.scoreA, 'mid-game prefix boxA sums to scoreA');
+    const fin = g.boxFromEvents(evs, evs.length - 1, g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+    eq(fin.boxA.reduce((s, r) => s + r.pts, 0), fullBox.games[gi].scoreA, 'final boxFromEvents A reconciles with series box');
+    eq(fin.boxB.reduce((s, r) => s + r.pts, 0), fullBox.games[gi].scoreB, 'final boxFromEvents B reconciles with series box');
+  }
+
+  // 5. Dynamic locker-room chemistry: slump/recovery sequence, guards, weekly soft reset
+  eq(g.squadChemistry('2026-12-28').value, 0, 'chemistry starts at 0');
+  const seq = [
+    [false, -2], [false, -5], [false, -9], [false, -10],
+    [true, -5], [true, 1]
+  ];
+  seq.forEach(([won, want], idx) => {
+    const r = g.applySeriesChemistry(won, [won], 'chem-m-' + idx, { day: '2026-12-28' });
+    eq(r.after, want, 'chemistry step ' + idx + ' -> ' + want);
+  });
+  eq(g.applySeriesChemistry(false, [false], 'chem-m-0', { day: '2026-12-28' }).duplicate, true, 'duplicate matchId ignored');
+  eq(g.applySeriesChemistry(true, [true], 'chem-ex', { day: '2026-12-28', exhibition: true }).skipped, true, 'Exhibition cannot farm chemistry');
+  eq(g.applySeriesChemistry(false, [false], 'chem-def', { day: '2026-12-28', defense: true }).skipped, true, 'Offline defense cannot hurt chemistry');
+  g.applySeriesChemistry(true, [true, true], 'chem-boost', { day: '2026-12-28' }); // pushes chem positive (>= 8)
+  const beforeReset = g.squadChemistry('2026-12-28').value;
+  ok(beforeReset >= 8, 'chemistry climbed to Unstoppable (' + beforeReset + ')');
+  eq(g.chemStateLabel(beforeReset), 'Unstoppable');
+  const afterReset = g.squadChemistry('2027-01-05').value;
+  eq(afterReset, Math.floor(beforeReset * 0.5), 'weekly UTC boundary soft-resets chemistry halfway toward 0');
+});
+
+test('Wave 1C Astra shared visuals: ArenaRenderer, AthleteRenderer, FoilRenderer & HomeArt load with zero runtime errors', () => {
+  const exports = EXPORTS.replace(/};$/, '') + ',ArenaRenderer,AthleteRenderer,FoilRenderer,HomeArt};';
+  const g = runGame(gameScript(HTML), exports, page([])).__g;
+
+  ok(g.ArenaRenderer && typeof g.ArenaRenderer.project === 'function' && typeof g.ArenaRenderer.projectSideline === 'function', 'ArenaRenderer loaded');
+  const pHalf = g.ArenaRenderer.project(0, 15, 0, g.ArenaRenderer.COMBINE_CAM, 400, 300);
+  ok(Number.isFinite(pHalf.x) && Number.isFinite(pHalf.y) && pHalf.scale > 0, 'ArenaRenderer.project returns finite coords');
+  const pSide = g.ArenaRenderer.projectSideline(0, 0, 0, 400, 220);
+  ok(Number.isFinite(pSide.x) && Number.isFinite(pSide.y) && pSide.scale > 0, 'ArenaRenderer.projectSideline returns finite coords');
+
+  ok(g.AthleteRenderer && typeof g.AthleteRenderer.resolveAppearance === 'function' && typeof g.AthleteRenderer.drawHeroAthlete === 'function', 'AthleteRenderer loaded');
+  const app = g.AthleteRenderer.resolveAppearance({ skin: 2, hair: 1, hc: 0, jer: 2, trim: 1, num: 23 });
+  ok(app && app.skin && app.jersey && app.num === 23, 'AthleteRenderer.resolveAppearance resolves S.look cleanly');
+
+  ok(g.FoilRenderer && typeof g.FoilRenderer.attachTilt === 'function' && typeof g.FoilRenderer.attachCardGestures === 'function' && typeof g.FoilRenderer.playParallelReveal === 'function', 'FoilRenderer loaded');
+
+  ok(g.HomeArt && g.HomeArt.UNLEASHED_BG === '#1C1E22', 'HomeArt loaded with exact #1C1E22 Unleashed background');
+  const splash = g.HomeArt.renderUnleashedSplash();
+  const hero = g.HomeArt.homeHeroBackdropSVG();
+  const fanLocked = g.HomeArt.homeRankedCardsArt(2, false);
+  const fanUnlocked = g.HomeArt.homeRankedCardsArt(5, true);
+  const arcade = g.HomeArt.homeArcadeArtSVG();
+  for (const [lbl, html] of [['splash', splash], ['hero', hero], ['fanLocked', fanLocked], ['fanUnlocked', fanUnlocked], ['arcade', arcade]]) {
+    ok(typeof html === 'string' && html.length > 80 && !/NaN|undefined/.test(html), 'HomeArt.' + lbl + ' renders cleanly without NaN/undefined');
+  }
+});
+
+test('Wave 2 Home Hub, Standalone Mode Nav, Unleashed Splash, GOAT UI/Leaderboard & Collector Lightbox', async () => {
+  const dev = device();
+  const { shell } = fakeShell();
+  shell.liveAds = false;
+  let gcSubmits = 0;
+  shell.gc = { available: () => true, submitScore: () => { gcSubmits++; return Promise.resolve(true); }, showLeaderboard: () => {} };
+  const pg = page([], { storage: dev, shell });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,appMode,goHome,enterMode,homeHTML,menuHTML,buildHTML,chooseDiff,LB,lbHTML,HomeArt,bootUnleashedSplash,openCardLightboxModal,closeCardLightboxModal,cardLightboxHTML,lightboxFlip,seedTestFlightSave,seedTestFlightGoatProgress,rankCardList,eligibleGoatCards,rankedProgress,isRankedUnlocked,FoilRenderer,settingsCard,RANKED};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // 1. Unleashed Splash skips cleanly under headless/Witness and preserves #1C1E22 brand bg
+  eq(g.HomeArt.UNLEASHED_BG, '#1C1E22', 'Unleashed Splash bg is #1C1E22');
+  win.__io = {};
+  g.bootUnleashedSplash();
+  delete win.__io;
+
+  // 2. Home Hub renders all 4 pillars (Locked 0/5 -> Unlocked 5/5) & standalone modes have NO "Back to your build"
+  g.goHome();
+  eq(g.appMode(), 'home', 'goHome enters home mode');
+  const hLocked = g.homeHTML();
+  ok(hLocked.includes('Career Mode') && hLocked.includes('Ranked Starting 5') && hLocked.includes('Basketball Arcade') && hLocked.includes('Settings'), 'Home Hub renders all 4 pillars');
+  ok(hLocked.includes('LOCKED') && hLocked.includes('0 / 5 GOAT BUILDS'), 'Home Hub shows Locked 0/5 Ranked Starting 5');
+
+  // Seed TestFlight save -> 5/5 unlocked + 7 GOAT + 2 Legacy HOF cards
+  g.seedTestFlightSave();
+  g.seedTestFlightGoatProgress(4, true);
+  ok(g.homeHTML().includes('4 / 5 GOAT BUILDS'), 'Home Hub reflects 4/5 almost-unlocked state');
+  g.seedTestFlightGoatProgress(5, true);
+  const hUnlocked = g.homeHTML();
+  ok(!hUnlocked.includes('home-ranked-locked') && hUnlocked.includes('Enter Ranked Starting 5'), 'Home Hub switches to Unlocked Ranked pillar at 5/5');
+
+  // Standalone modes (Ranked, Arcade, Settings) render modeTopBar ("Home") and ZERO "Back to your build"
+  for (const mode of ['ranked', 'arcade', 'settings']) {
+    g.enterMode(mode);
+    eq(g.appMode(), mode, 'enterMode switches to ' + mode);
+    const mh = g.menuHTML();
+    ok(mh.includes('mode-bar') && mh.includes('Home'), mode + ' renders standalone modeTopBar with Home back button');
+    ok(!mh.includes('Back to your build'), mode + ' has ZERO "Back to your build" dock');
+  }
+
+  // 3. GOAT Difficulty Creator UI + GOAT Leaderboard tab + zero native GC submit for goat
+  g.enterMode('career', { startGoat: true });
+  eq(g.getS().diff, 'goat', 'enterMode(career, {startGoat:true}) sets GOAT difficulty');
+  const bHtml = g.buildHTML();
+  ok(bHtml.includes('GOAT') && /Standardized competitive mode/i.test(bHtml), 'Creator renders GOAT standardized competitive notice');
+
+  await g.LB.loadGlobal('goat');
+  const lbH = g.lbHTML();
+  ok(lbH.includes("lbSetDiff('pro')") && lbH.includes("lbSetDiff('hof')") && lbH.includes("lbSetDiff('goat')"), 'Leaderboards render Pro / HOF / GOAT tabs');
+  ok(!lbH.includes('Open Apple Game Center'), 'GOAT leaderboard hides native Apple Game Center button');
+  g.getS().diff = 'goat';
+  await g.LB.submitCareer({ gp: 82, pts: 2000, reb: 500, ast: 400, cnt: {} }, 120, 'Hall of Famer');
+  eq(gcSubmits, 0, 'GOAT difficulty never submits to Apple Game Center');
+
+  // 4. Double-Tap Collector Lightbox + Flip + FoilRenderer parallel reveal integration
+  const marcus = g.rankCardList().find((c) => /Marcus Vance/.test(c.name)) || g.eligibleGoatCards()[0];
+  ok(marcus, 'found GOAT card for lightbox test');
+  g.openCardLightboxModal(marcus, { readOnly: false });
+  const lbFront = g.cardLightboxHTML();
+  ok(lbFront.includes('clb-ov') && lbFront.includes(marcus.name) && lbFront.includes('Flip Card'), 'Collector Lightbox opens with card and controls');
+  g.lightboxFlip();
+  ok(g.cardLightboxHTML().includes('clb-ov'), 'Collector Lightbox flips cleanly');
+  g.closeCardLightboxModal();
+  eq(g.cardLightboxHTML(), '', 'closeCardLightboxModal clears overlay');
+  ok(typeof g.FoilRenderer.playParallelReveal === 'function', 'FoilRenderer.playParallelReveal available for upgrade cinematic');
+});
+
+test('Wave 3 Classic 2K SimCast, Matchup Scout, GOAT Vault Filters & 2.5D Draft Combine', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,SUBKEYS,RANKED,RANKED_BOTS,SimCast,scStart,scStop,scSetSpeed,scTogglePause,scToggleCrunch,scSkipQuarter,scSkipGame,scNextGame,scSimSeries,scSetTab,rankedHTML,rankedTeamIdentityHTML,rankedMatchupScoutHTML,rankedTheaterHTML,rateRankedSquad,squadChemistry,recordGoatRetirement,saveHofCard,saveRankedSquad,CombineScene,arcadeHTML,startArcadeGame,stopArcadeGame,SND};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // Seed 5 unlocked GOAT cards (with 1 intentional severe misfit in Pace & Space) + 1 Legacy HOF card
+  for (let i = 0; i < 5; i++) g.recordGoatRetirement('w3_unlock_' + i);
+  const mkCard = (id, name, pos, h, archId, base, ov = {}) => ({
+    id, name, diff: 'goat', legacyHof: false, parallel: 0, rankedWins: 0,
+    peak: { pos, height: h, archId, attrs: Object.fromEntries(g.SUBKEYS.map((k) => [k, ov[k] ?? base])), bdg: {}, ovrDisplay: base }
+  });
+  const spOv = { three: 95, offb: 93, mid: 92, ft: 92, post: 45, hook: 45, oreb: 45, dreb: 45 };
+  const twOv = { post: 95, hook: 95, oreb: 95, dreb: 95, three: 40, offb: 45, mid: 45, ft: 45 };
+  const mySquad = [
+    mkCard('w3_1', 'Ray Allen Jr', 'PG', 74, 'sniper', 84, spOv),
+    mkCard('w3_2', 'Steph Clone', 'SG', 77, 'sniper', 84, spOv),
+    mkCard('w3_3', 'Klay Clone', 'SF', 79, 'sniper', 84, spOv),
+    mkCard('w3_4', 'Dirk Clone', 'PF', 81, 'stretch', 84, spOv),
+    mkCard('w3_5', 'Shaq Misfit', 'C', 83, 'rim', 84, twOv),
+  ];
+  for (const c of mySquad) g.saveHofCard(c);
+  g.saveHofCard({ ...mkCard('w3_legacy', 'Old HOF', 'SF', 79, 'twoway', 88), diff: 'hof', legacyHof: true });
+  eq(g.saveRankedSquad(mySquad.map((c) => c.id)).ok, true);
+
+  // 1. Matchup Scout & Team Identity: playstyle, misfit replacement tip, chemistry meter, tactical edge, GOAT Card Vault filters
+  const myRated = g.rateRankedSquad(mySquad);
+  const oppBot = g.RANKED_BOTS.find((b) => g.rateRankedSquad(b.cards).style === 'towers') || g.RANKED_BOTS[0];
+  const oppRated = g.rateRankedSquad(oppBot.cards);
+  const idHtml = g.rankedTeamIdentityHTML(myRated, g.squadChemistry());
+  ok(idHtml.includes('Pace &amp; Space') || idHtml.includes('Pace & Space'), 'Team Identity shows Pace & Space');
+  ok(idHtml.includes('Locker-Room Chemistry') && idHtml.includes('Shaq Misfit') && idHtml.includes('Stretch Big'), 'Team Identity renders Chemistry meter & Misfit replacement recommendation');
+
+  const scoutHtml = g.rankedMatchupScoutHTML(myRated, oppRated, g.squadChemistry(), { value: 2, label: 'Stable' }, { display_name: oppBot.name, squad: oppBot.cards });
+  ok(scoutHtml.includes('rk-edge') && scoutHtml.includes(oppBot.name) && scoutHtml.includes('Tip Off Series'), 'Matchup Scout renders Tactical Edge banner, opponent, and Tip Off CTA');
+
+  g.RANKED.state.tab = 'vault';
+  const vaultHtml = g.rankedHTML();
+  ok(vaultHtml.includes('GOAT CARD VAULT') && vaultHtml.includes('GOAT Ranked') && vaultHtml.includes('Legacy HOF'), 'Vault uses GOAT CARD VAULT heading + GOAT/Legacy HOF filters');
+
+  // 2. Classic 2K SimCast playback parity: 1x/4x/skipQuarter/skipGame/simSeries + autoCrunch + momentumSVG
+  await g.RANKED.findOpponent(false);
+  await g.RANKED.startSeries('rated');
+  g.scStop();
+  const st = g.RANKED.state;
+  const g0 = st.matchBox.games[0];
+  ok(g0 && Array.isArray(g0.simEvents) && g0.simEvents.length > 50, 'SimCast has canonical simEvents');
+
+  // Step through quarter 1 via scSkipQuarter and verify exact 0:00 end of Q1
+  st.gameIdx = 0; st.eventIdx = 0; st.revealAll = false;
+  g.scSetSpeed(4);
+  eq(st.speed, 4, 'scSetSpeed sets 4x');
+  g.scSkipQuarter();
+  const q1Snap = g.SimCast.liveSnapshot();
+  eq(q1Snap.period, 1, 'scSkipQuarter stops at end of Q1');
+  eq(q1Snap.clockDs, 0, 'scSkipQuarter lands on exact 0:00');
+  eq(q1Snap.box.boxA.reduce((s, r) => s + r.pts, 0), q1Snap.scoreA, 'live Q1 box score reconciles to scoreA');
+
+  // Verify momentumSVG has valid SVG markup and zero NaN/IDs
+  const mom = g.SimCast.momentumSVG(q1Snap.diffs, 340, 96);
+  ok(mom.startsWith('<svg') && mom.endsWith('</svg>') && !/NaN|undefined|id="/.test(mom), 'SimCast.momentumSVG is clean zero-ID SVG');
+
+  // Verify Crunch Time detection on synthetic Q4 <= 2:00 within 8 pts event
+  const crunchIdx = g0.simEvents.findIndex((e) => e.period >= 4 && e.clockEnd <= 1200 && Math.abs(e.scoreA - e.scoreB) <= 8);
+  if (crunchIdx >= 0 && crunchIdx < g0.simEvents.length - 1) {
+    st.eventIdx = crunchIdx;
+    ok(g.SimCast.liveSnapshot().isCrunch, 'liveSnapshot flags Crunch Time in Q4 <= 2:00 within 8 pts');
+  }
+
+  // scSkipGame reconciles 100% identically with matchBox final score & box
+  g.scSkipGame();
+  const endSnap = g.SimCast.liveSnapshot();
+  eq([endSnap.scoreA, endSnap.scoreB, endSnap.isFinal], [g0.scoreA, g0.scoreB, true], 'scSkipGame matches exact game 1 final score');
+  eq(endSnap.box.boxA.reduce((s, r) => s + r.pts, 0), g0.scoreA, 'scSkipGame boxA sums to exact scoreA');
+  eq(endSnap.box.boxB.reduce((s, r) => s + r.pts, 0), g0.scoreB, 'scSkipGame boxB sums to exact scoreB');
+
+  // scSimSeries jumps cleanly to series end & Series MVP tab
+  g.scSimSeries();
+  eq(st.revealAll, true, 'scSimSeries reveals entire series');
+  const thHtml = g.rankedTheaterHTML();
+  ok(thHtml.includes('2K SimCast') && thHtml.includes('Series MVP') && !/NaN|undefined/.test(thHtml), 'SimCast theater renders Series MVP without NaN/undefined');
+
+  // 3. 2.5D Draft Combine scene & rules integrity
+  ok(g.CombineScene && typeof g.CombineScene.getWingScreenPos === 'function', 'CombineScene loaded cleanly');
+  const wing = g.CombineScene.getWingScreenPos(360, 420);
+  ok(Number.isFinite(wing.x) && Number.isFinite(wing.y), 'CombineScene.getWingScreenPos returns finite coords');
+  const arcHtml = g.arcadeHTML();
+  ok(arcHtml.includes('Draft Combine') && !/NaN|undefined/.test(arcHtml), 'arcadeHTML renders Combine cleanly');
+  ok(g.SND && typeof g.SND.play === 'function', 'SND.play available (incl. squeak/dribble)');
 });
 
 (async () => {
