@@ -611,11 +611,17 @@ test('a name with a quote mark survives being drawn into a text field', () => {
 test('a refused save keeps the last good save usable instead of rolling the run back', () => {
   const dev = device();
   let g = launch(dev);
-  g.play(() => g.getS().nba.length >= 2 && !g.getS().pend);
+  g.play(() => g.getS().stage === 'nba');
+  // Ensure an established NBA rotation player so a random bad roll cannot end the career ("Out of the league") before Season 4
+  const s = g.getS();
+  for (const k of Object.keys(s.attrs)) s.attrs[k] = 82;
+  g.play(() => g.getS().nba.length >= 2 && !g.getS().pend && !g.getS().rehabPending);
+  eq(g.getS().stage, 'nba', 'player reached Season 2 in the NBA');
   const real = dev.setItem;
   // from here on the device refuses anything as large as a full snapshot
   dev.setItem = (k, v) => { if (String(v).length > 100000) throw new Error('QuotaExceededError'); real(k, v); };
-  g.play(() => g.getS().nba.length >= 4 && !g.getS().pend);
+  g.play(() => g.getS().nba.length >= 4 && !g.getS().pend && !g.getS().rehabPending);
+  eq(g.getS().stage, 'nba', 'player reached Season 4 without retiring');
   const want = [g.getS().nba.length, g.getS().age, g.getS().bank];
   dev.setItem = real;
   g = launch(dev);
