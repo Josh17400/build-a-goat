@@ -678,11 +678,14 @@ test('GTP store perks all apply properly (including dev floor, clutch past 5/5, 
   eq(g.getS().clutchExtra, 1, 'Cold-blooded grants clutchExtra when Clutch Gene is already 5/5');
   ok(g.getS().armor === true, 'Injury insurance armed');
   ok(g.getS().hype >= 15, 'Early buzz applied');
-  // Elite trainer boosts HS floor even when near ceiling
+  // Elite trainer boosts HS floor even when near ceiling (same dice so comparison is deterministic)
   const s = g.getS();
+  const detDice = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+  g.setDice(detDice(42));
   s.ceiling = 50; s.natO = 60; s.bank = 0;
   g.develop(0.1, 1.0);
   const withDev = s.bank;
+  g.setDice(detDice(42));
   s.perks.dev = 0; s.natO = 60; s.bank = 0;
   g.develop(0.1, 1.0);
   const withoutDev = s.bank;
@@ -793,7 +796,7 @@ test('college March Madness: play game-by-game, skip option, box scores, and sav
 
 test('interactive NABL playoffs: game-by-game sim, Sim Series, Skip Playoffs, and playoff averages', () => {
   const dev = device();
-  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',poPlay,poSimSeries,poNext,poSkip,poDone,poHTML,simNBA};', page([], { storage: dev }));
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',poPlay,poSimSeries,poNext,poSkip,poDone,poHTML,simNBA,choose};', page([], { storage: dev }));
   const g = win.__g;
   // Advance to NBA with a stacked player so the team makes the playoffs
   g.play(() => g.getS().stage === 'nba');
@@ -801,7 +804,10 @@ test('interactive NABL playoffs: game-by-game sim, Sim Series, Skip Playoffs, an
   for (const k of Object.keys(s.attrs)) s.attrs[k] = 92;
   // Boost teammates so the team is guaranteed Top 8 in its conference
   for (const p of s.L.P) if (p.team === s.team) p.ovr = Math.max(p.ovr, 86);
-  g.simNBA(false);
+  for (let tries = 0; !s.poLive && tries < 6; tries++) {
+    if (s.pend) g.choose(0);
+    else g.simNBA(false);
+  }
   ok(s.poLive && s.poLive.series, 'making the playoffs opens interactive NABL Playoffs Hub');
   const h0 = g.poHTML();
   ok(h0.includes('Sim Game 1') && h0.includes('Sim Series') && h0.includes('Skip Playoffs'), 'shows game-by-game, Sim Series, and Skip Playoffs buttons');
@@ -936,7 +942,7 @@ test('random events: expanded pools (+30 good / +30 bad) with strict zero-repeat
 
 test('College Transfer Portal, Full Playoff Bracket, and Career Playoff Totals on Profile & Plaque', () => {
   const dev = device();
-  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',openPortal,pickTransfer,cancelPortal,simCol,mmSkip,simNBA,poHTML,poSkip,career,profStats,plaqueHTML,goatScore,tierOf};', page([], { storage: dev }));
+  const win = runGame(gameScript(HTML), PLAY + CAREER_EXPORTS.replace(/};$/, '') + ',openPortal,pickTransfer,cancelPortal,simCol,mmSkip,simNBA,choose,poHTML,poSkip,career,profStats,plaqueHTML,goatScore,tierOf};', page([], { storage: dev }));
   const g = win.__g;
   // 1. College Transfer Portal
   g.play(() => g.getS().stage === 'college' && !g.getS().col.length);
@@ -957,7 +963,10 @@ test('College Transfer Portal, Full Playoff Bracket, and Career Playoff Totals o
   const s2 = g.getS();
   for (const k of Object.keys(s2.attrs)) s2.attrs[k] = 92;
   for (const p of s2.L.P) if (p.team === s2.team) p.ovr = Math.max(p.ovr, 86);
-  g.simNBA(false);
+  for (let tries = 0; !s2.poLive && tries < 6; tries++) {
+    if (s2.pend) g.choose(0);
+    else g.simNBA(false);
+  }
   ok(s2.poLive && s2.poLive.bracket && s2.poLive.bracket.East && s2.poLive.bracket.West, 'poLive builds full East & West bracket');
   const poH = g.poHTML();
   ok(poH.includes('Full Playoff Bracket') && poH.includes('Eastern Conference') && poH.includes('Western Conference'), 'visual playoff bracket renders both conferences');
@@ -1686,7 +1695,7 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   const dev = device();
   const win = runGame(
     gameScript(HTML),
-    EXPORTS.replace(/};$/, '') + ',CARD_PARALLELS,PARALLEL_TOP3,PARALLEL_NEXT4,ARCHS,RANKED_BOTS,prismPoints,addPrismPoints,saveHofCard,rankCardList,upgradeCardParallel,recordCardRankedWins,salvagePrismRefund,salvageRankCard,saveRankedSquad,hasFullStarting5,prismPressInfo,convertGemsToPrism,cardBoostedAttr,calcRankedElo,rankedEnergyInfo,consumeRankedEnergy,grantRankedBonusTicket};',
+    EXPORTS.replace(/};$/, '') + ',CARD_PARALLELS,PARALLEL_TOP3,PARALLEL_NEXT4,ARCHS,RANKED_BOTS,RANKED_DIVISIONS,awardRankedSeriesPP,prismPoints,addPrismPoints,saveHofCard,rankCardList,upgradeCardParallel,recordCardRankedWins,salvagePrismRefund,salvageRankCard,saveRankedSquad,hasFullStarting5,prismPressInfo,convertGemsToPrism,cardBoostedAttr,calcRankedElo,rankedEnergyInfo,consumeRankedEnergy,grantRankedBonusTicket};',
     page([], { storage: dev })
   );
   const g = win.__g;
@@ -1718,13 +1727,23 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   eq(g.saveRankedSquad(sqIds).ok, true);
   eq(g.hasFullStarting5(), true);
 
-  // Prism Press unlocks and enforces 600 PP / UTC week cap (360 + 160 + 60 = 580 OK; next 60 blocked)
+  // Prism Press unlocks and enforces 180 PP / UTC week cap (125 + 55 = 180 OK; next 20 blocked)
   g.addGems(1000);
-  eq(g.convertGemsToPrism(2, '2026-12-26').ppGranted, 360);
-  eq(g.convertGemsToPrism(1, '2026-12-26').ppGranted, 160);
-  eq(g.convertGemsToPrism(0, '2026-12-26').ppGranted, 60);
-  eq(g.prismPressInfo('2026-12-26').remaining, 20);
-  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press enforces 600 PP/week cap');
+  eq(g.convertGemsToPrism(2, '2026-12-26').ppGranted, 125);
+  eq(g.convertGemsToPrism(1, '2026-12-26').ppGranted, 55);
+  eq(g.prismPressInfo('2026-12-26').remaining, 0);
+  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press enforces 180 PP/week cap');
+
+  // Multi-month PP economy payouts (human win/loss, first-win +6, AI 4/1, GOAT win 14, weekly division payouts)
+  const bWin = g.awardRankedSeriesPP(true, 'bronze', false, false);
+  eq([bWin.base, bWin.firstWinBonus, bWin.total], [8, 0, 8], 'Bronze human win = 8 PP');
+  const bFirst = g.awardRankedSeriesPP(true, 'bronze', false, true);
+  eq([bFirst.base, bFirst.firstWinBonus, bFirst.total], [8, 6, 14], 'Bronze human first win = 8 + 6 = 14 PP');
+  eq(g.awardRankedSeriesPP(false, 'bronze', false, false).total, 2, 'Human loss = 2 PP');
+  eq(g.awardRankedSeriesPP(true, 'bronze', true, false).total, 4, 'AI win = 4 PP');
+  eq(g.awardRankedSeriesPP(false, 'bronze', true, false).total, 1, 'AI loss = 1 PP');
+  eq(g.awardRankedSeriesPP(true, 'goat', false, false).total, 14, 'GOAT tier human win = 14 PP');
+  eq(g.RANKED_DIVISIONS.map((d) => d.ppWeekly), [10, 18, 28, 40, 58, 78, 105], 'Weekly division PP payouts rebalanced');
 
   // Upgrade card 0 from Tier 0 -> Tier 6 (no win gates), then enforce 5 / 12 / 25 win gates on Tiers 7-9
   g.addPrismPoints(5000);
@@ -1755,13 +1774,13 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   eq(JSON.stringify(card0.peak.bdg), origBdg, 'peak badges remain frozen across parallel upgrades');
 
   // Salvage refund math & Starting 5 lock (never touches bag_hof)
-  eq(g.salvagePrismRefund(0), 15, 'Base salvage refunds 15 PP');
+  eq(g.salvagePrismRefund(0), 5, 'Base salvage refunds 5 PP');
   eq(g.salvagePrismRefund(9), Math.ceil(3605 * 0.5), 'Tier 9 salvage refunds 50% cumulative PP');
   eq(g.salvageRankCard('hof_test_0').ok, false, 'cannot salvage active Starting 5 card');
   g.hallAdd({ name: 'KeepMe', score: 250 });
   const ppPre = g.prismPoints();
   const salv = g.salvageRankCard('hof_test_5');
-  eq([salv.ok, salv.refund, g.prismPoints()], [true, 15, ppPre + 15], 'bench card salvages for 15 PP');
+  eq([salv.ok, salv.refund, g.prismPoints()], [true, 5, ppPre + 5], 'bench card salvages for 5 PP');
   eq(g.hallList().length, 1, 'salvage never removes entries from bag_hof');
 
   // Elo AI cap at 1150 & Energy 5 free + 1 bonus/day
@@ -2531,7 +2550,9 @@ test('Wave 3 Classic 2K SimCast, Matchup Scout, GOAT Vault Filters & 2.5D Draft 
   g.scSimSeries();
   eq(st.revealAll, true, 'scSimSeries reveals entire series');
   const thHtml = g.rankedTheaterHTML();
-  ok(thHtml.includes('2K SimCast') && thHtml.includes('Series MVP') && !/NaN|undefined/.test(thHtml), 'SimCast theater renders Series MVP without NaN/undefined');
+  ok(thHtml.includes('Live View') && !thHtml.includes('2K SimCast') && thHtml.includes('Series MVP') && !/NaN|undefined/.test(thHtml), 'Live View theater renders Series MVP without 2K/SimCast branding or NaN/undefined');
+  const endFlow = g.SimCast.liveSnapshot().flow;
+  ok(endFlow && typeof endFlow.maxLeadA === 'number' && typeof endFlow.leadChanges === 'number' && typeof endFlow.ties === 'number' && endFlow.momentum >= -100 && endFlow.momentum <= 100, 'SimCast.liveSnapshot().flow computes basketball game flow stats');
 
   // 3. 2.5D Draft Combine scene & rules integrity
   ok(g.CombineScene && typeof g.CombineScene.getWingScreenPos === 'function', 'CombineScene loaded cleanly');
@@ -2540,6 +2561,82 @@ test('Wave 3 Classic 2K SimCast, Matchup Scout, GOAT Vault Filters & 2.5D Draft 
   const arcHtml = g.arcadeHTML();
   ok(arcHtml.includes('Draft Combine') && !/NaN|undefined/.test(arcHtml), 'arcadeHTML renders Combine cleanly');
   ok(g.SND && typeof g.SND.play === 'function', 'SND.play available (incl. squeak/dribble)');
+});
+
+test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double PP (Ad/Token)', async () => {
+  const dev = device();
+  const { shell } = fakeShell();
+  shell.ads.available = () => true;
+  const pg = page([], { storage: dev, shell });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,RANKED_BOTS,SimCast,scStop,scSimSeries,rankedHTML,rankedTheaterHTML,saveHofCard,saveRankedSquad,recordGoatRetirement,prismPoints,canWatchBonusAd,recordAdCompletion,adRemainingToday,bonusCanUse,bonusAvailable,openBonusSheet,bonusMeta,runBonusAction,rkSetTab,setTokens};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // 1. ranked_double_pp ad-cap exemption (never burns or hits the 4/day Career ad cap)
+  const day = '2026-12-28';
+  for (let i = 0; i < 4; i++) g.recordAdCompletion('era_spin', day);
+  eq(g.adRemainingToday(day), 0, '4/4 career ads used');
+  eq(g.canWatchBonusAd('era_spin', day), false, 'career ad blocked at 4/4');
+  eq(g.canWatchBonusAd('ranked_double_pp', day), true, 'ranked_double_pp exempt from 4/day career ad cap');
+  g.recordAdCompletion('ranked_double_pp', day);
+  eq(g.adRemainingToday(day), 0, 'ranked_double_pp completion does not distort career cap');
+  eq(g.canWatchBonusAd('ranked_double_pp', day), true, 'ranked_double_pp stays available after completion');
+
+  // 2. Setup 5 unlocked GOAT cards
+  for (let i = 0; i < 5; i++) g.recordGoatRetirement('def_pp_' + i);
+  const cards = g.RANKED_BOTS[1].cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'dpp_' + i, diff: 'goat', legacyHof: false }));
+  for (const c of cards) g.saveHofCard(c);
+  eq(g.saveRankedSquad(cards.map((c) => c.id)).ok, true);
+
+  // 3. Defense Alerts, markDefensesSeen, and Cooldown Shield
+  await g.RANKED.loadDefenseLog();
+  const alert0 = g.RANKED.defenseAlert();
+  ok(alert0 && alert0.total >= 1, 'unread defenses populated in mock defense log');
+  g.RANKED.state.tab = 'squad';
+  const sqHtml = g.rankedHTML();
+  ok(sqHtml.includes('rk-def-dot') && sqHtml.includes('rk-def-banner'), 'Ranked UI renders unread Defense dot & clickable alert banner');
+  g.RANKED.state.defenseShieldUntil = new Date(Date.now() + 3 * 3600000 + 42 * 60000).toISOString();
+  const shActive = g.RANKED.shieldInfo();
+  eq(shActive.active, true, 'shieldInfo detects active defense cooldown shield');
+  ok(/\dh \d+m/.test(shActive.label), 'shieldInfo formats remaining time (' + shActive.label + ')');
+  g.rkSetTab('defense');
+  eq(g.RANKED.defenseAlert().total, 0, 'entering Defense tab marks unread defenses seen');
+  ok(g.rankedHTML().includes('rk-shield-bar') && g.rankedHTML().includes('Shield Active'), 'Defense tab renders active Cooldown Shield bar');
+
+  // 4. Live View mid-game has NO Sim Series button; Series Final renders Double Prism Points & works on win AND loss, blocks double-claim & Exhibition
+  await g.RANKED.findOpponent(false);
+  await g.RANKED.startSeries('rated');
+  g.scStop();
+  g.RANKED.state.gameIdx = 0; g.RANKED.state.eventIdx = 20; g.RANKED.state.revealAll = false;
+  const midHtml = g.rankedTheaterHTML();
+  ok(!midHtml.includes('Sim Series') && midHtml.includes('Skip Qtr') && midHtml.includes('Skip Game'), 'Live View transport has 2-button Skip Qtr + Skip Game and NO Sim Series');
+
+  // Finish series -> Double Prism Points available via token/ad on both win & loss
+  g.setTokens(1);
+  g.scSimSeries();
+  const finHtml = g.rankedTheaterHTML();
+  ok(!finHtml.includes('Sim Series') && finHtml.includes('Double Prism Points'), 'Series Final renders Double Prism Points CTA');
+  eq(g.bonusCanUse('ranked_double_pp'), true, 'bonusCanUse allows ranked_double_pp on Rated Series Final');
+  const mWin = g.RANKED.state.activeMatch;
+  const origAmt = mWin.pp.total;
+  const ppBefore = g.prismPoints();
+  const d1 = g.RANKED.doubleActiveMatchPP();
+  eq([d1.ok, d1.added, d1.total, g.prismPoints()], [true, origAmt, origAmt * 2, ppBefore + origAmt], 'doubleActiveMatchPP pays exact doubled PP');
+  eq(g.RANKED.doubleActiveMatchPP().ok, false, 'doubleActiveMatchPP blocks double-claim');
+  ok(g.rankedTheaterHTML().includes('Prism Points Doubled!'), 'UI confirms Prism Points Doubled');
+
+  // Also verify Rated LOSS works identically
+  g.RANKED.state.activeMatch = { ...mWin, won: false, ppDoubled: false, pp: { base: 2, firstWinBonus: 0, total: 2 }, ppEarned: 2 };
+  const ppLossBefore = g.prismPoints();
+  const dLoss = g.RANKED.doubleActiveMatchPP();
+  eq([dLoss.ok, dLoss.added, g.prismPoints()], [true, 2, ppLossBefore + 2], 'doubleActiveMatchPP works on Rated loss too');
+
+  // Exhibition blocked
+  g.RANKED.state.activeMatch = { ...mWin, mode: 'exhibition', ppDoubled: false, pp: { total: 8 }, ppEarned: 8 };
+  eq(g.RANKED.doubleActiveMatchPP().ok, false, 'doubleActiveMatchPP blocked in Exhibition');
+  eq(g.bonusCanUse('ranked_double_pp'), false, 'bonusCanUse blocks ranked_double_pp in Exhibition');
 });
 
 (async () => {

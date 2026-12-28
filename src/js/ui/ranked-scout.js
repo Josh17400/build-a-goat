@@ -42,7 +42,9 @@ function rankedChemMeterHTML(chemObj){
 function rankedTeamIdentityHTML(rated,chemObj){
   if(!rated)return'';
   const si=rated.styleInfo||{style:rated.style||'hybrid',name:rkStyleMeta(rated.style).name,matchCount:0,majorityBonus:0,misfits:[]};
-  const meta=rkStyleMeta(si.style||rated.style);
+  const styleKey=si.style||rated.style||'hybrid';
+  const meta=rkStyleMeta(styleKey);
+  const styleBadgeIc=typeof styleIcon==='function'?styleIcon(styleKey,'ici ic-style'):icon(meta.icon||'star','ici c-gold');
   const misfits=Array.isArray(rated.misfits)?rated.misfits:(Array.isArray(si.misfits)?si.misfits:[]);
   const teamOvr=Math.round(rated.O||80);
   const fitPill=si.style&&si.style!=='hybrid'&&si.matchCount>=3
@@ -52,7 +54,7 @@ function rankedTeamIdentityHTML(rated,chemObj){
   return`<div class="card rk-id-card">
     <div class="rk-id-top">
       <div class="row" style="gap:8px;align-items:center">
-        <span class="rk-style-badge">${icon(meta.icon||'star','ici c-gold')}${esc(si.name||meta.name)}</span>
+        <span class="rk-style-badge">${styleBadgeIc}${esc(si.name||meta.name)}</span>
         <span class="pill gold" style="margin:0">${teamOvr} OVR</span>
       </div>
       ${fitPill}
@@ -94,6 +96,8 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
 
   const styleA=myRated&&myRated.style?myRated.style:'hybrid';
   const styleB=oppRated&&oppRated.style?oppRated.style:(opp.style_id||'hybrid');
+  const styleIcA=typeof styleIcon==='function'?styleIcon(styleA,'ici ic-style'):icon('star','ici');
+  const styleIcB=typeof styleIcon==='function'?styleIcon(styleB,'ici ic-style'):icon('star','ici');
   const ms=typeof matchupSummary==='function'?matchupSummary(styleA,styleB):{edge:0,favor:'even',nameA:rkStyleMeta(styleA).name,nameB:rkStyleMeta(styleB).name,headline:'Even Matchup',reason:'Talent and execution decide the series.'};
   const edgeCls=ms.favor==='A'?'good':ms.favor==='B'?'bad':'neu';
   const edgeBadge=ms.favor==='A'?'▲ TACTICAL EDGE':ms.favor==='B'?'▼ TACTICAL DISADVANTAGE':'◆ NEUTRAL MATCHUP';
@@ -112,7 +116,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div style="font-weight:900;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(myName)}</div>
         <div class="row" style="gap:4px;margin-top:4px">
           ${myRated?`<span class="pill gold" style="margin:0">${Math.round(myRated.O||85)} OVR</span>`:''}
-          <span class="pill" style="margin:0">${esc(ms.nameA)}</span>
+          <span class="pill" style="margin:0">${styleIcA}${esc(ms.nameA)}</span>
           <span class="pill" style="margin:0">${esc(cA.label||'Stable')} (${(cA.value||0)>=0?'+':''}${cA.value||0})</span>
         </div>
       </div>
@@ -122,7 +126,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div style="font-weight:900;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(oppName)}</div>
         <div class="row" style="gap:4px;margin-top:4px;justify-content:flex-end">
           ${oppRated?`<span class="pill gold" style="margin:0">${Math.round(oppRated.O||85)} OVR</span>`:''}
-          <span class="pill" style="margin:0">${esc(ms.nameB)}</span>
+          <span class="pill" style="margin:0">${styleIcB}${esc(ms.nameB)}</span>
           <span class="pill" style="margin:0">${esc(cB.label||'Stable')} (${(cB.value||0)>=0?'+':''}${cB.value||0})</span>
         </div>
       </div>
@@ -152,7 +156,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   </div>`:''}
 
   <div class="card">
-    <div class="sh">🛡️ <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:32px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Scout Opponent (Flip All 5)</button></div>
+    <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:32px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
     <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
       ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,readOnly:true,oppIdx:i,slotLabel:RANKED_SLOTS[i]})).join('')}
     </div>
@@ -160,17 +164,17 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   </div>
 
   ${myCards.length?`<div class="card">
-    <div class="sh">🔥 <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
+    <div class="sh">${icon('court')} <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
     <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
       ${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
     </div>
   </div>`:''}
 
-  <div class="card">
-    <div class="row" style="gap:8px">
-      <button class="ghost" onclick="rkSetTab('squad')">◀ Adjust Lineup</button>
-      <button class="grow" onclick="rkTipOffSeries('${mode}')" ${st.busy?'disabled':''}>${isExh?'🏀 Tip Off Exhibition':isRev?'⚔️ Tip Off Revenge':'🏀 Tip Off Series'}</button>
-      <button class="ghost sm" onclick="rkScoutOpp(${isExh})" ${st.busy?'disabled':''} aria-label="Scout another opponent">🔄</button>
+  <div class="dock rk-dock"><div class="in">
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <button class="ghost sm" style="padding:8px 10px;font-size:.82rem;white-space:nowrap" onclick="rkSetTab('squad')">‹ Lineup</button>
+      <button class="grow" onclick="rkTipOffSeries('${mode}')" ${st.busy?'disabled':''}>${icon(isRev?'swords':'ball','ici')} ${isExh?'Tip Off Exhibition':isRev?'Tip Off Revenge':'Tip Off Series'}</button>
+      <button class="ghost sm" style="padding:8px 10px;font-size:.82rem;white-space:nowrap" onclick="rkScoutOpp(${isExh})" ${st.busy?'disabled':''} aria-label="Find new opponent">${icon('refresh','ici')} Find Opponent</button>
     </div>
-  </div>`;
+  </div></div>`;
 }

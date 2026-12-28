@@ -19,13 +19,13 @@ function adRemainingToday(day){
 
 function canWatchBonusAd(placement,day){
   if(!placement)return false;
-  if(placement==='career_double')return true;
+  if(placement==='career_double'||placement==='ranked_double_pp')return true;
   return adRemainingToday(day)>0;
 }
 
 function recordAdCompletion(placement,day){
   const st=adDayState(day);
-  if(placement&&placement!=='career_double'){
+  if(placement&&placement!=='career_double'&&placement!=='ranked_double_pp'){
     st.count++;
     st.by[placement]=(st.by[placement]||0)+1;
     Store.setJson(AD_DAY_KEY,st);

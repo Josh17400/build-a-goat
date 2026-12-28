@@ -1812,3 +1812,218 @@ $$;
 grant execute on function public.save_ranked_squad(text, jsonb, integer, integer, text, integer) to anon, authenticated;
 grant execute on function public.find_ranked_opponent(text, date, integer, text[], integer, integer) to anon, authenticated;
 grant execute on function public.submit_ranked_match(text, date, text, text, boolean, integer, integer, integer, jsonb, integer, text, integer, integer, text) to anon, authenticated;
+
+-- ============================================================================
+-- v1.2.1 Defense Cooldown Shield Migration (idempotent)
+-- Adds ranked_squads.defense_shield_until (4h after defense loss, 30m breather
+-- after defense win; skips seed_test_% squads), filters shielded opponents in
+-- find_ranked_opponent, sets cooldown in submit_ranked_match, and exposes
+-- get_ranked_defense_status(p_player_id).
+-- ============================================================================
+alter table public.ranked_squads
+  add column if not exists defense_shield_until timestamptz;
+
+create or replace function public.find_ranked_opponent(
+  p_player_id text,
+  p_season_id date,
+  p_mmr integer default 1000,
+  p_exclude_ids text[] default '{}',
+  p_team_ovr integer default null,
+  p_engine_version integer default 2
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+with me as (
+  select trim(coalesce(p_player_id, '')) as pid,
+         greatest(100, least(3500, coalesce(p_mmr, 1000))) as mmr,
+         coalesce(p_exclude_ids, '{}'::text[]) as excl,
+         p_team_ovr as ovr,
+         coalesce(p_engine_version, 2) as ev
+),
+candidates as (
+  select
+    s.player_id,
+    p.display_name,
+    p.friend_code,
+    p.equipped_frame,
+    p.equipped_title,
+    p.equipped_cosmetics,
+    s.squad,
+    s.team_ovr,
+    s.engine_version,
+    s.style_id,
+    s.chemistry,
+    coalesce(r.mmr, 1000) as mmr,
+    s.updated_at,
+    case when s.engine_version = me.ev then 0 else 1 end as ev_tier,
+    case
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 75 and s.updated_at >= now() - interval '7 days' then 1
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 150 and s.updated_at >= now() - interval '14 days' then 2
+      when abs(coalesce(r.mmr, 1000) - me.mmr) <= 250 and s.updated_at >= now() - interval '21 days' then 3
+      else 4
+    end as tier,
+    case when me.ovr is not null then abs(s.team_ovr - me.ovr) else 0 end as ovr_gap
+  from public.ranked_squads s
+  join public.profiles p on p.player_id = s.player_id
+  left join public.ranked_ratings r on r.player_id = s.player_id and r.season_id = p_season_id
+  cross join me
+  where s.active = true
+    and s.player_id <> me.pid
+    and not (s.player_id = any(me.excl))
+    and s.updated_at >= now() - interval '21 days'
+    and abs(coalesce(r.mmr, 1000) - me.mmr) <= 250
+    and (
+      s.defense_shield_until is null
+      or s.defense_shield_until <= now()
+      or s.player_id like 'seed_test_%'
+    )
+),
+picked as (
+  select * from candidates
+  order by ev_tier asc, tier asc, ovr_gap asc, abs(mmr - (select mmr from me)) asc, updated_at desc
+  limit 1
+)
+select case
+  when exists(select 1 from picked) then
+    jsonb_build_object('found', true, 'opponent', (select to_jsonb(picked) from picked limit 1))
+  else
+    jsonb_build_object('found', false, 'opponent', null)
+end;
+$$;
+
+create or replace function public.submit_ranked_match(
+  p_player_id text,
+  p_season_id date,
+  p_opponent_id text default null,
+  p_bot_id text default null,
+  p_challenger_won boolean default false,
+  p_wins_a integer default 0,
+  p_wins_b integer default 0,
+  p_mmr_delta integer default 0,
+  p_summary jsonb default '{}'::jsonb,
+  p_engine_version integer default 2,
+  p_match_seed text default null,
+  p_chem_a integer default 0,
+  p_chem_b integer default 0,
+  p_result_digest text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  opp text := nullif(trim(coalesce(p_opponent_id, '')), '');
+  bot text := nullif(trim(coalesce(p_bot_id, '')), '');
+  wa integer := greatest(0, least(4, coalesce(p_wins_a, 0)));
+  wb integer := greatest(0, least(4, coalesce(p_wins_b, 0)));
+  delta integer := greatest(-60, least(60, coalesce(p_mmr_delta, 0)));
+  clean_ev integer := greatest(1, least(99, coalesce(p_engine_version, 2)));
+  clean_ca integer := greatest(-10, least(10, coalesce(p_chem_a, 0)));
+  clean_cb integer := greatest(-10, least(10, coalesce(p_chem_b, 0)));
+  cur_mmr integer := 1000;
+  new_mmr integer;
+  mid uuid;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if (opp is null and bot is null) or (opp is not null and bot is not null) then
+    return jsonb_build_object('ok', false, 'error', 'specify exactly one of opponent_id or bot_id');
+  end if;
+
+  insert into public.ranked_ratings (season_id, player_id, mmr, peak_mmr)
+  values (p_season_id, pid, 1000, 1000)
+  on conflict (season_id, player_id) do nothing;
+
+  select mmr into cur_mmr from public.ranked_ratings
+  where season_id = p_season_id and player_id = pid
+  for update;
+
+  -- Enforce AI 1150 MMR ceiling server-side
+  if bot is not null and delta > 0 then
+    if cur_mmr >= 1150 then delta := 0;
+    else delta := least(delta, 1150 - cur_mmr);
+    end if;
+  end if;
+
+  new_mmr := greatest(100, least(3500, cur_mmr + delta));
+
+  -- Challenger-only MMR update (defender never loses MMR while offline)
+  update public.ranked_ratings
+    set mmr = new_mmr,
+        peak_mmr = greatest(peak_mmr, new_mmr),
+        wins = wins + case when p_challenger_won then 1 else 0 end,
+        losses = losses + case when p_challenger_won then 0 else 1 end,
+        human_games = human_games + case when opp is not null then 1 else 0 end,
+        last_match_at = now()
+    where season_id = p_season_id and player_id = pid;
+
+  insert into public.ranked_matches (
+    season_id, challenger_id, opponent_id, bot_id,
+    challenger_won, wins_a, wins_b, mmr_before, mmr_delta, summary,
+    engine_version, match_seed, chem_a, chem_b, result_digest
+  ) values (
+    p_season_id, pid, opp, bot,
+    p_challenger_won, wa, wb, cur_mmr, new_mmr - cur_mmr, coalesce(p_summary, '{}'::jsonb),
+    clean_ev, left(coalesce(p_match_seed, ''), 64), clean_ca, clean_cb, left(coalesce(p_result_digest, ''), 64)
+  ) returning id into mid;
+
+  -- Defense Cooldown Shield: 4h after defense loss, 30m breather after defense win (skip seed_test_%)
+  if opp is not null and opp not like 'seed_test_%' then
+    update public.ranked_squads
+      set defense_shield_until = greatest(
+        coalesce(defense_shield_until, now()),
+        now() + case when p_challenger_won then interval '4 hours' else interval '30 minutes' end
+      )
+      where player_id = opp;
+  end if;
+
+  return jsonb_build_object('ok', true, 'match_id', mid, 'mmr', new_mmr, 'delta', new_mmr - cur_mmr, 'engine_version', clean_ev);
+end;
+$$;
+
+create or replace function public.get_ranked_defense_status(
+  p_player_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  shield_until timestamptz;
+  rem_secs integer := 0;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'defense_shield_until', null, 'shield_active', false, 'shield_remaining_seconds', 0);
+  end if;
+
+  select s.defense_shield_until into shield_until
+  from public.ranked_squads s
+  where s.player_id = pid;
+
+  if shield_until is not null and shield_until > now() then
+    rem_secs := greatest(0, floor(extract(epoch from (shield_until - now())))::integer);
+  else
+    shield_until := null;
+    rem_secs := 0;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'defense_shield_until', shield_until,
+    'shield_active', rem_secs > 0,
+    'shield_remaining_seconds', rem_secs
+  );
+end;
+$$;
+
+grant execute on function public.find_ranked_opponent(text, date, integer, text[], integer, integer) to anon, authenticated;
+grant execute on function public.submit_ranked_match(text, date, text, text, boolean, integer, integer, integer, jsonb, integer, text, integer, integer, text) to anon, authenticated;
+grant execute on function public.get_ranked_defense_status(text) to anon, authenticated;

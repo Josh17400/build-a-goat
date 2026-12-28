@@ -22,20 +22,20 @@ const PARALLEL_TOP3=[0,1,2,2,3,3,4,4,5,5];
 const PARALLEL_NEXT4=[0,1,1,2,2,3,3,4,4,5];
 
 const PRISM_PRESS_BUNDLES=[
-  {id:'silver',name:'Silver Press',gems:50,pp:60},
-  {id:'refractor',name:'Refractor Press',gems:120,pp:160},
-  {id:'hobby',name:'Hobby Box Press',gems:250,pp:360}
+  {id:'silver',name:'Silver Press',gems:50,pp:20},
+  {id:'refractor',name:'Refractor Press',gems:120,pp:55},
+  {id:'hobby',name:'Hobby Box Press',gems:250,pp:125}
 ];
-const PRISM_PRESS_WEEK_CAP=600;
+const PRISM_PRESS_WEEK_CAP=180;
 
 const RANKED_DIVISIONS=[
-  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:3,ppWinMult:1.00,ppWeekly:30,minHuman:10},
-  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:5,ppWinMult:1.05,ppWeekly:55,minHuman:10},
-  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:8,ppWinMult:1.15,ppWeekly:85,minHuman:10},
-  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:12,ppWinMult:1.25,ppWeekly:125,minHuman:10},
-  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:16,ppWinMult:1.40,ppWeekly:180,minHuman:10},
-  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:20,ppWinMult:1.55,ppWeekly:240,minHuman:10},
-  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:25,ppWinMult:1.75,ppWeekly:320,minHuman:20}
+  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:3,ppWinMult:1.00,ppWeekly:10,minHuman:10},
+  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:5,ppWinMult:1.05,ppWeekly:18,minHuman:10},
+  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:8,ppWinMult:1.15,ppWeekly:28,minHuman:10},
+  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:12,ppWinMult:1.25,ppWeekly:40,minHuman:10},
+  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:16,ppWinMult:1.40,ppWeekly:58,minHuman:10},
+  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:20,ppWinMult:1.55,ppWeekly:78,minHuman:10},
+  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:25,ppWinMult:1.75,ppWeekly:105,minHuman:20}
 ];
 const RANKED_FREE_DAY=5;
 const RANKED_BONUS_DAY=1;
@@ -48,7 +48,7 @@ function addPrismPoints(n){return setPrismPoints(prismPoints()+Math.round(+n||0)
 
 function salvagePrismRefund(tier){
   const t=clamp(tier|0,0,CARD_PARALLELS.length-1);
-  if(t<=0)return 15;
+  if(t<=0)return 5;
   return Math.ceil(CARD_PARALLELS[t].cum*0.5);
 }
 
@@ -155,7 +155,7 @@ function prismPressInfo(day){
 
 function convertGemsToPrism(tierIdx,day){
   const info=prismPressInfo(day);
-  if(!info.unlocked)return{ok:false,error:'Complete your 5-man HOF Starting 5 to unlock the Prism Press'};
+  if(!info.unlocked)return{ok:false,error:'Complete your 5-man GOAT Starting 5 to unlock the Prism Press'};
   const b=PRISM_PRESS_BUNDLES[tierIdx];
   if(!b)return{ok:false,error:'Invalid Prism Press bundle'};
   if(b.pp>info.remaining)return{ok:false,error:`Exceeds weekly Prism Press cap (${info.remaining} PP left this week)`,remaining:info.remaining};
@@ -260,12 +260,12 @@ function calcRankedElo(myMmr,oppMmr,won,humanGames,isAi){
 function awardRankedSeriesPP(won,divKey,isAi,firstWinToday){
   let base;
   if(isAi){
-    base=won?15:5;
+    base=won?4:1;
   }else{
     const div=RANKED_DIVISIONS.find(d=>d.key===divKey)||RANKED_DIVISIONS[0];
-    base=won?Math.round(35*div.ppWinMult):10;
+    base=won?Math.round(8*div.ppWinMult):2;
   }
-  const firstWinBonus=won&&firstWinToday?25:0;
+  const firstWinBonus=won&&firstWinToday?6:0;
   const total=base+firstWinBonus;
   const balance=addPrismPoints(total);
   return{base,firstWinBonus,total,balance};

@@ -1,4 +1,4 @@
-// ---------- Classic 2K Scoreboard SimCast Theater ----------
+// ---------- Live View Broadcast Theater ----------
 // Live ticking scoreboard, quarter clock, lead/run momentum graph, variable speed controls,
 // Crunch Time Auto-1x, live Play-by-Play feed, live-updating 10-player Box Score & Series summary.
 
@@ -8,6 +8,26 @@ function scPbpBadge(ev){
   if(!tag)return'';
   const cls=tag==='CLUTCH'||tag==='3PT'||tag==='DUNK'?'gold':tag==='TO'||tag==='STL'?'bad':'';
   return`<span class="sc-pbp-tag pill ${cls}" style="margin:0;font-size:.66rem">${esc(tag)}</span>`;
+}
+
+function scFlowFallback(diffs){
+  const ds=Array.isArray(diffs)&&diffs.length?diffs:[0];
+  let maxLeadA=0,maxLeadB=0,leadChanges=0,ties=0,prevSign=0;
+  for(let i=0;i<ds.length;i++){
+    const d=+ds[i]||0;
+    if(d>maxLeadA)maxLeadA=d;
+    if(-d>maxLeadB)maxLeadB=-d;
+    const s=d>0?1:d<0?-1:0;
+    if(i>0&&s===0&&prevSign!==0)ties++;
+    if(s!==0){
+      if(prevSign!==0&&s!==prevSign)leadChanges++;
+      prevSign=s;
+    }
+  }
+  const win=ds.slice(-9);
+  const swing=win.length>=2?(+win[win.length-1]||0)-(+win[0]||0):(+ds[ds.length-1]||0);
+  const momentum=clamp(Math.round(swing*8),-100,100);
+  return{maxLeadA,maxLeadB,leadChanges,ties,momentum};
 }
 
 function scFallbackSnapshot(st){
@@ -89,17 +109,36 @@ function rankedTheaterHTML(){
 
   const myPal=m.mySquad&&m.mySquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.mySquad[0].peak?.team):{primary:'#ff8a1f'};
   const oppPal=m.oppSquad&&m.oppSquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.oppSquad[0].peak?.team):{primary:'#6aa8ff'};
-  const styleA=m.series&&m.series.teamA?rkStyleMeta(m.series.teamA.style).short:'Hybrid';
-  const styleB=m.series&&m.series.teamB?rkStyleMeta(m.series.teamB.style).short:'Hybrid';
+  const styleIdA=(m.series&&m.series.teamA&&m.series.teamA.style)||'hybrid';
+  const styleIdB=(m.series&&m.series.teamB&&m.series.teamB.style)||'hybrid';
+  const styleA=rkStyleMeta(styleIdA).short;
+  const styleB=rkStyleMeta(styleIdB).short;
+  const styleIcA=typeof styleIcon==='function'?styleIcon(styleIdA,'ici'):'';
+  const styleIcB=typeof styleIcon==='function'?styleIcon(styleIdB,'ici'):'';
 
   const qA=Array.isArray(snap.qA)?snap.qA:[0,0,0,0];
   const qB=Array.isArray(snap.qB)?snap.qB:[0,0,0,0];
   const qCount=Math.max(4,qA.length,qB.length);
   const qHdrs=Array.from({length:qCount},(_,i)=>i<4?'Q'+(i+1):'OT'+(i-3));
 
+  const colA=(myPal&&myPal.primary)||'#ffb340';
+  const colB=(oppPal&&oppPal.primary)||'#6aa8ff';
   const pips=w=>`<div class="sc-series">${[0,1,2,3].map(i=>`<span style="width:8px;height:8px;border-radius:50%;background:${i<w?'var(--gold)':'#2a2f3d'};display:inline-block"></span>`).join('')}</div>`;
   const momSvg=typeof SimCast!=='undefined'&&typeof SimCast.momentumSVG==='function'
-    ?SimCast.momentumSVG(snap.diffs||[0],340,96):'';
+    ?SimCast.momentumSVG(snap.diffs||[0],340,128,{teamA:myName,teamB:oppName,colA,colB,period:snap.period,isFinal}):'';
+  const flow=snap.flow&&typeof snap.flow==='object'?snap.flow:scFlowFallback(snap.diffs);
+  const momVal=clamp(Math.round(+flow.momentum||0),-100,100);
+  const momPct=clamp(50+momVal*0.45,5,95);
+  const liveDiff=(snap.scoreA||0)-(snap.scoreB||0);
+  const flowBadge=snap.run&&snap.run.text
+    ?`<span class="sc-run pill gold" style="margin:0;font-size:.72rem;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px">${icon('flame','ici')}<span>${esc(snap.run.text)}</span></span>`
+    :liveDiff===0
+      ?`<span class="pill" style="margin:0;font-size:.7rem;white-space:nowrap;flex:none">TIED</span>`
+      :liveDiff>0
+        ?`<span class="pill gold" style="margin:0;font-size:.7rem;white-space:nowrap;flex:none">YOUR LEAD +${liveDiff}</span>`
+        :`<span class="pill bad" style="margin:0;font-size:.7rem;white-space:nowrap;flex:none">OPP LEAD +${Math.abs(liveDiff)}</span>`;
+  const shortA=myName.length>12?myName.slice(0,11)+'…':myName;
+  const shortB=oppName.length>12?oppName.slice(0,11)+'…':oppName;
 
   const spd=snap.speed||st.speed||1;
   const paused=!!snap.paused;
@@ -174,12 +213,12 @@ function rankedTheaterHTML(){
   </div>`;
 
   return`<div class="card sc-wrap">
-    <div class="sh" style="margin-bottom:8px">🏀 <span class="grow">2K SimCast · ${isExh?'Exhibition':mode==='revenge'?'Revenge':'Rated Series'}</span><b>Game ${g.game} · Series ${wA}–${wB}</b></div>
+    <div class="sh" style="margin-bottom:8px">${icon('tv')} <span class="grow">Live View · ${isExh?'Exhibition':mode==='revenge'?'Revenge':'Rated Series'}</span><b>Game ${g.game} · Series ${wA}–${wB}</b></div>
 
     <div class="sc-bug">
       <div class="sc-team is-you" style="border-top:3px solid ${esc(myPal.primary)}">
         <div class="sc-tname">${esc(myName)}</div>
-        <div class="muted" style="font-size:.7rem">${esc(styleA)}${g.aIsHome?' · HOME':''}</div>
+        <div class="muted" style="font-size:.7rem;display:inline-flex;align-items:center;justify-content:center;gap:3px">${styleIcA}<span>${esc(styleA)}${g.aIsHome?' · HOME':''}</span></div>
         <div class="sc-score ${snap.scoreA>=snap.scoreB?'lead':''}">${snap.scoreA}</div>
         ${pips(wA)}
       </div>
@@ -190,7 +229,7 @@ function rankedTheaterHTML(){
       </div>
       <div class="sc-team is-opp" style="border-top:3px solid ${esc(oppPal.primary)}">
         <div class="sc-tname">${esc(oppName)}</div>
-        <div class="muted" style="font-size:.7rem">${esc(styleB)}${!g.aIsHome?' · HOME':''}</div>
+        <div class="muted" style="font-size:.7rem;display:inline-flex;align-items:center;justify-content:center;gap:3px">${styleIcB}<span>${esc(styleB)}${!g.aIsHome?' · HOME':''}</span></div>
         <div class="sc-score ${snap.scoreB>snap.scoreA?'lead':''}">${snap.scoreB}</div>
         ${pips(wB)}
       </div>
@@ -205,11 +244,28 @@ function rankedTheaterHTML(){
     </div>
 
     ${momSvg?`<div class="sc-mom" style="margin-top:10px">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span class="muted" style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Lead &amp; Momentum</span>
-        ${snap.run&&snap.run.text?`<span class="sc-run pill gold" style="margin:0;font-size:.72rem">🔥 ${esc(snap.run.text)}</span>`:''}
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;margin-bottom:6px">
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--tx2);white-space:nowrap">${icon('ball','ici')}<span>GAME FLOW</span></span>
+        ${flowBadge}
+      </div>
+      <div class="sc-tug" style="margin-bottom:7px">
+        <div class="row" style="justify-content:space-between;align-items:center;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px">
+          <span style="color:${esc(colA)}">${esc(shortA)}</span>
+          <span class="muted">MOMENTUM</span>
+          <span style="color:${esc(colB)}">${esc(shortB)}</span>
+        </div>
+        <div style="position:relative;height:7px;border-radius:999px;overflow:hidden;background:${esc(colB)};box-shadow:inset 0 1px 2px rgba(0,0,0,.55)">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:${momPct.toFixed(1)}%;background:${esc(colA)};transition:width .25s ease"></div>
+          <span style="position:absolute;left:50%;top:0;bottom:0;width:1.5px;background:rgba(255,255,255,.75);transform:translateX(-50%)"></span>
+          <span style="position:absolute;left:${momPct.toFixed(1)}%;top:50%;width:9px;height:9px;border-radius:50%;background:#fff;border:1.5px solid #12151d;transform:translate(-50%,-50%);box-shadow:0 0 6px rgba(255,255,255,.7)"></span>
+        </div>
       </div>
       ${momSvg}
+      <div class="sc-flow-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px">
+        <div class="pill" style="margin:0;justify-content:center;flex-direction:column;gap:1px;padding:4px 6px;border-radius:10px;font-size:.68rem"><span class="muted" style="font-size:.62rem;text-transform:uppercase;letter-spacing:.04em">Best Lead</span><span style="font-variant-numeric:tabular-nums"><b style="color:${esc(colA)}">+${flow.maxLeadA||0}</b><span class="muted"> / </span><b style="color:${esc(colB)}">-${flow.maxLeadB||0}</b></span></div>
+        <div class="pill" style="margin:0;justify-content:center;flex-direction:column;gap:1px;padding:4px 6px;border-radius:10px;font-size:.68rem"><span class="muted" style="font-size:.62rem;text-transform:uppercase;letter-spacing:.04em">Lead Changes</span><b style="font-variant-numeric:tabular-nums">${flow.leadChanges||0}</b></div>
+        <div class="pill" style="margin:0;justify-content:center;flex-direction:column;gap:1px;padding:4px 6px;border-radius:10px;font-size:.68rem"><span class="muted" style="font-size:.62rem;text-transform:uppercase;letter-spacing:.04em">Times Tied</span><b style="font-variant-numeric:tabular-nums">${flow.ties||0}</b></div>
+      </div>
     </div>`:''}
 
     ${!seriesDone?`<div class="sc-ctrl" style="margin-top:10px">
@@ -219,21 +275,17 @@ function rankedTheaterHTML(){
           <button class="${spd===2?'on':''}" onclick="scSetSpeed(2)">2×</button>
           <button class="${spd===4?'on':''}" onclick="scSetSpeed(4)">4×</button>
         </div>
-        <button class="ghost sm" onclick="scTogglePause()">${paused?'▶ Play':'⏸ Pause'}</button>
+        <button class="ghost sm" onclick="scTogglePause()">${icon(paused?'play':'pause','ici')} ${paused?'Play':'Pause'}</button>
       </div>
-      <div class="sc-skip-row row" style="gap:6px;margin-top:6px">
-        <button class="ghost sm grow" onclick="scSkipQuarter()">Skip Qtr</button>
-        <button class="ghost sm grow" onclick="scSkipGame()">Skip Game</button>
-        <button class="ghost sm grow" onclick="scSimSeries()">Sim Series</button>
+      <div class="sc-skip-row" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+        <button class="ghost sm" onclick="scSkipQuarter()">${icon('skip','ici')} Skip Qtr</button>
+        <button class="ghost sm" onclick="scSkipGame()">${icon('fast','ici')} Skip Game</button>
       </div>
       <label class="sc-crunch">
         <input type="checkbox" ${autoCrunch?'checked':''} onchange="scToggleCrunch()">
         <span>Crunch Time Auto-1× (Q4 ≤ 2:00 within 8 pts)</span>
       </label>`
-      :`<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button onclick="scNextGame()">▶ Tip Off Game ${g.game+1}</button>
-        <button class="ghost" onclick="scSimSeries()">⏭ Sim Rest of Series</button>
-      </div>`}
+      :`<button class="wide" onclick="scNextGame()">${icon('play','ici')} Tip Off Game ${g.game+1}</button>`}
     </div>`:`<div style="margin-top:10px">
       <div class="ev ${wonSeries?'good':'bad'}" style="margin:0 0 8px;justify-content:center;font-weight:800;font-size:1rem">
         ${wonSeries?`🏆 SERIES VICTORY! ${esc(myName)} wins ${mb.winsA}–${mb.winsB}!`:`💔 SERIES DEFEAT · ${esc(oppName)} wins ${mb.winsB}–${mb.winsA}`}
@@ -244,8 +296,13 @@ function rankedTheaterHTML(){
         ${!isExh&&ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP</span>`:''}
         ${!isExh&&chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Chem ${chemRes.delta>=0?'+':''}${chemRes.delta} → ${esc(chemRes.label)}</span>`:''}
       </div>`:''}
+      ${!isExh&&ppTotal>0?(m.ppDoubled
+        ?`<div class="ev good" style="margin:10px 0;justify-content:center">${icon('check','ici')} <b>Prism Points Doubled! (+${ppTotal*2} PP total)</b></div>`
+        :(typeof bonusAvailable==='function'&&bonusAvailable('ranked_double_pp')
+          ?`<button class="wide" style="margin-top:10px" onclick="openBonusSheet('ranked_double_pp')">${icon('prism','ici')} Double Prism Points (+${ppTotal} PP · ${bonusViaLabel('ranked_double_pp')})</button><div class="note" style="text-align:center;margin:4px 0 10px">Watch a short ad or spend 1 GOAT Token — available on wins &amp; losses!</div>`
+          :'')):''}
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button onclick="rkClearMatch();rkScoutOpp(${isExh})">${isExh?'🏀 New Exhibition':'🔥 New Matchup'}</button>
+        <button onclick="rkClearMatch();rkScoutOpp(${isExh})">${isExh?`${icon('ball','ici')} New Exhibition`:`${icon('swords','ici')} Find Opponent`}</button>
         <button class="ghost" onclick="rkClearMatch();rkSetTab('squad')">◀ Starting 5</button>
       </div>
     </div>`}

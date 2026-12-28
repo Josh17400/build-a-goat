@@ -1570,7 +1570,7 @@ html #app:has(> .home-wrap){padding-bottom:0}
   position:relative;width:100%;overflow:hidden;line-height:0;pointer-events:none;
   margin-bottom:-5%
 }
-.home-hero-art svg,.home-ranked-art svg,.home-tile-art svg{display:block;width:100%;height:auto}
+.home-hero-art > svg:not(.ic),.home-ranked-art > svg:not(.ic),.home-tile-art > svg:not(.ic){display:block;width:100%;height:auto}
 .home-hero-body{
   position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px;
   background:linear-gradient(180deg,rgba(13,15,21,.22) 0%,rgba(13,15,21,.76) 46%,rgba(13,15,21,.96) 100%)
@@ -1632,7 +1632,7 @@ html #app:has(> .home-wrap){padding-bottom:0}
 .home-ranked-art{
   width:100%;max-height:150px;margin:8px 0 10px;border-radius:12px;overflow:hidden;line-height:0
 }
-.home-ranked-art svg{max-height:150px}
+.home-ranked-art > svg:not(.ic){max-height:150px}
 .home-ranked-locked{
   border-color:rgba(169,175,189,.24);background:var(--grain),linear-gradient(160deg,#191c24,#111319)
 }
@@ -2123,13 +2123,14 @@ html.wt button:is(.mode-back,.diff-goat):active{transform:none}
   position:relative;padding:10px 12px;border-radius:14px;background:rgba(12,14,20,.92);
   border:1px solid rgba(255,255,255,.09)
 }
-.sc-mom svg{display:block;width:100%;height:auto}
+.sc-mom > svg:not(.ic){display:block;width:100%;height:auto;border-radius:10px}
 .sc-run,.pill.sc-run{
-  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap;padding:4px 10px;border-radius:999px;
   font:800 .78rem/1.1 var(--fc,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:.06em;text-transform:uppercase;color:#ffe79e;
   background:linear-gradient(120deg,rgba(255,138,31,.28),rgba(255,200,74,.14));
   border:1px solid rgba(255,200,74,.55)
 }
+.sc-run .ic,.pill.sc-run .ic{width:13px;height:13px;flex:none;margin:0}
 
 /* Playback controls and tabs */
 .sc-ctrl{
@@ -2149,7 +2150,7 @@ html.wt button:is(.mode-back,.diff-goat):active{transform:none}
 .sc-spd button.on,.sc-wrap .seg.sm.sc-spd button.on{
   background:linear-gradient(180deg,#ff9a35,#f27a0c);color:#1a1005;border-color:rgba(255,212,120,.8)
 }
-.sc-skip-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sc-skip-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sc-skip-row button{min-height:44px;font-size:.84rem;padding:6px 4px}
 .sc-crunch{
   display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
@@ -2289,3 +2290,485 @@ html.wt :is(.rk-scout-cards,.sc-wrap) button:active{transform:none}
   }
   :is(.rk-scout-cards,.sc-wrap) button:active{transform:none}
 }
+
+/* ---------- v1.2.1 · Arena Luxury & Broadcast Craft: Tactile Materials, Textures & Icon Polish ---------- */
+:root{
+  --tx:#faf8f4;
+  --tx2:#dce0e9;
+  --tx3:#ced5e2;
+
+  /* Two-over, two-under twill. Each successive pair of filaments steps one yarn to the right. */
+  --weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23000000' opacity='.23' d='M0 0h4v2H0zM2 2h4v2H2zM4 4h4v2H4zM0 6h2v2H0zM6 6h2v2H6z'/%3E%3Cpath fill='none' stroke='%23e1eafa' stroke-opacity='.04' d='M.5 2v4m2-2v4m2-8v2m0 4v2m2-8v4M0 .5h4m-2 2h4m-2 2h4M0 6.5h2m4 0h2'/%3E%3C/svg%3E");
+  --brushed:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='17' fill='none'%3E%3Cpath stroke='%23e8f1ff' stroke-opacity='.048' d='M0 .5h24m9 0h7m24 0h32M8 3.5h52m9 0h18M0 6.5h8m8 0h21m8 0h51M28 9.5h41M0 11.5h44m14 0h9m8 0h21M3 14.5h14m16 0h45M81 15.5h9'/%3E%3Cpath stroke='%23000812' stroke-opacity='.112' d='M4 1.5h12m7 0h45M0 4.5h8m23 0h18m11 0h36M5 7.5h51m16 0h12M0 10.5h33m32 0h31M17 13.5h53m4 0h14M2 16.5h43m24 0h12'/%3E%3C/svg%3E");
+  /* Offset pebble rows with a sunlit shoulder and a darker, pressed-in seam. */
+  --leather:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3CradialGradient id='p' cx='.4' cy='.3' r='.7'%3E%3Cstop stop-color='%23fff7b0' stop-opacity='.36'/%3E%3Cstop offset='.55' stop-color='%23ffcb69' stop-opacity='.05'/%3E%3Cstop offset='1' stop-color='%23782a03' stop-opacity='.21'/%3E%3C/radialGradient%3E%3Cg fill='url(%23p)'%3E%3Ccircle cx='1.8' cy='1.5' r='1.55'/%3E%3Ccircle cx='5.3' cy='1.5' r='1.45'/%3E%3Ccircle cx='8.7' cy='1.6' r='1.6'/%3E%3Ccircle cx='12.2' cy='1.5' r='1.5'/%3E%3Ccircle cy='4.5' r='1.55'/%3E%3Ccircle cx='3.4' cy='4.5' r='1.6'/%3E%3Ccircle cx='7' cy='4.6' r='1.5'/%3E%3Ccircle cx='10.6' cy='4.5' r='1.5'/%3E%3Ccircle cx='14' cy='4.5' r='1.55'/%3E%3Ccircle cx='1.7' cy='7.5' r='1.4'/%3E%3Ccircle cx='5.2' cy='7.6' r='1.5'/%3E%3Ccircle cx='8.8' cy='7.5' r='1.6'/%3E%3Ccircle cx='12.3' cy='7.5' r='1.55'/%3E%3Ccircle cy='10.5' r='1.5'/%3E%3Ccircle cx='3.5' cy='10.6' r='1.55'/%3E%3Ccircle cx='7' cy='10.5' r='1.5'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.6'/%3E%3Ccircle cx='14' cy='10.5' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  --led-dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='2' cy='2' r='1.32' fill='%2301030a' fill-opacity='.58'/%3E%3Ccircle cx='2' cy='1.8' r='.74' fill='%23a9c4ef' fill-opacity='.14'/%3E%3C/svg%3E");
+
+  --panel-face:var(--weave),radial-gradient(ellipse at 4% -12%,#ffad5015,transparent 56%),
+    linear-gradient(155deg,#191b22,#151820 56%,#101218);
+  --panel-edge:inset 0 1px 0 rgba(255,228,190,.16),inset 0 -1px 0 rgba(0,0,0,.55),
+    0 2px 4px #0006,0 12px 26px #0007;
+  --metal-face:var(--brushed),linear-gradient(116deg,transparent 25%,#cfddff08 46%,transparent 56%),
+    linear-gradient(#292e38,#20242c 46%,#191c24 52%,#14171e);
+  --metal-edge:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 0 #0007,0 2px 4px #0005;
+  --well:inset 0 2px 5px #000a,0 1px 0 #e5edff1a;
+  --ball-face:var(--leather),radial-gradient(ellipse at 36% 0,#fff7b063,transparent 64%),
+    linear-gradient(180deg,#ffd268,#ffad37 54%,#ff9523 86%,#ce540c);
+  --ball-edge:inset 0 1px 0 rgba(255,244,210,.48),inset 0 -3px 0 rgba(112,38,0,.52),
+    0 2px 3px #0009,0 5px 16px #ff84052b;
+}
+
+/* Stagger the end joints. Keep the grain on the wood, below the court paint and the varnish. */
+body::before{
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 380' fill='none' stroke='%23ffbd57' stroke-opacity='.29' stroke-width='1.5'%3E%3Cpath d='M18 380V258a190 190 0 0 1 364 0v122M0 368h400M139 368V181h122v187M132 231h7m122 0h7m-136 29h7m122 0h7m-136 29h7m122 0h7M139 181a61 61 0 0 1 122 0M162 327a38 38 0 0 1 76 0M176 342h48'/%3E%3Cpath stroke-dasharray='9 7' d='M139 181a61 61 0 0 0 122 0'/%3E%3Ccircle cx='200' cy='332' r='7'/%3E%3C/svg%3E") center bottom / min(100%,800px) auto no-repeat,
+    linear-gradient(112deg,transparent 8%,#ffcd8012 19%,transparent 34% 67%,#ffc3740b 74%,transparent 85%),
+    linear-gradient(#120d0ab8,#0e0a09db 40%,#130d0ad4 57%,#140b0799 86%,#110b09b3),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='464'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.64 .015' numOctaves='2' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix values='.82 0 0 0 .17 .63 0 0 0 .06 .45 0 0 0 .02 0 0 0 0 .6'/%3E%3C/filter%3E%3Crect width='240' height='464' filter='url(%23g)'/%3E%3Cpath fill='%23ffd084' opacity='.23' d='M0 77h40v248H0zM80 171h40v231H80zM120 51h40v205h-40zM200 135h40v236h-40z'/%3E%3Cg stroke='%2352210c' fill='none'%3E%3Cpath d='M0 77h40m0 230h40m0-136h40m0 85h40m0 129h40m0-250h40M0 325h40m40 77h40m0-351h40m40 320h40'/%3E%3Cpath opacity='.32' d='M14 443Q32 289 22 189T14 443M84 168Q104-58 113 158M89 170Q99-15 107 170M164 0q32 322 16 353Q168 302 172 0M208 464q24-560 28 0'/%3E%3C/g%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg,#291408 0 1px,#ffd182 1px 2px,transparent 2px 40px),
+    repeating-linear-gradient(90deg,#965020 0 40px,#b36b33 40px 80px,#89451b 80px 120px,#c27b3d 120px 160px,#995220 160px 200px,#a8612c 200px 240px)
+}
+body::after{
+  background:
+    radial-gradient(ellipse 16% 44px at 10% -9px,#fff3be8c,#ffac3426 44%,transparent),
+    radial-gradient(ellipse 16% 44px at 90% -9px,#fff3be8c,#ffac3426 44%,transparent),
+    radial-gradient(ellipse 33% 148px at 13% -68px,#ffcf8d45,transparent),
+    radial-gradient(ellipse 33% 148px at 87% -68px,#ffcf8d45,transparent),
+    linear-gradient(#0d080682 0 112px,transparent 205px),
+    radial-gradient(ellipse 52% 280px at 50% -160px,#ffab4238,transparent),
+    radial-gradient(ellipse at 50% 48%,transparent 44%,#08050699 98%),
+    linear-gradient(90deg,#09060866,transparent 17% 83%,#09060866)
+}
+
+/* Obsidian panels. Preserve the specialized court, trading card and arcade artwork. */
+.card:not(:where(.rk-court,.arc-banner,.arc-mode-card,.rk-vault-item,.wd-item,.sc-mvp)),.home-pillar,.home-hero,.home-ranked,.home-tile,.home-daily,
+.rk-id-card,.rk-hdr,.rk-chem,.rk-press,.sc-wrap.card{
+  background:var(--panel-face);
+  border-color:#e8bf893e;
+  box-shadow:var(--panel-edge)
+}
+.home-hero,.home-ranked,.home-daily,.rk-id-card,.rk-hdr{border-color:#ffc56766}
+.home-ranked-locked{border-color:#d2b89847}
+.home-daily,.rk-hdr{
+  background:var(--weave),radial-gradient(ellipse at 8% 0,#ffb34117,transparent 70%),
+    linear-gradient(112deg,#201c18,#19191f 58%,#10131a)
+}
+.home-hero-body{background:linear-gradient(transparent,#15171e 32%,#0f1117)}
+.home-hero-body::before{
+  background:var(--weave),linear-gradient(transparent,#13151af7 18px,transparent 95%),
+    radial-gradient(ellipse at 6% 80%,#ffbb550f,transparent 60%)
+}
+.home-hero-player,.rk-chem-meter{
+  background:var(--brushed),linear-gradient(130deg,#1c2028,#0c0e14);
+  box-shadow:var(--well)
+}
+.sh,.home-daily .t,.home-tile-body .t,.sc-wrap > .sh{color:#fff8ea}
+.sc-wrap > .sh b{color:#ffebb9}
+.sh b,.rk-court .sh,.rk-press .sh{color:#fff1d5}
+.sc-tname{color:#fff}
+.home-brand,h1 span{background:none;color:#fff7e4}
+.home-brand span,h1 span{color:#fff0c4;filter:none}
+.dday.cur,.dcell.cur,.dcell.d7{background:var(--brushed),linear-gradient(150deg,#352816,#16151a)}
+.dday.cur small,details.howsk > summary{color:#ffdb97}
+.good,.note.good{color:#8dedaf}
+.bad,.note.bad,.pill.bad{color:#ffabae}
+button.ghost[style*="color:#ff6b6b"]{color:#ffc2bc!important}
+.home-quick-row button{display:flex;align-items:center;justify-content:center;gap:4px}
+.home-quick-row button .ic{margin:0}
+@media (max-width:374px){
+  .home-quick-row button{flex-direction:column}
+  .home-daily.ready{grid-template-columns:minmax(0,1fr) 44px}
+}
+
+/* Keep the arcade emblems and their team colors clear of the dark title band. */
+.arc-mode-card.card{background:var(--panel-face);box-shadow:var(--panel-edge)}
+.arc-banner{
+  background:var(--weave),linear-gradient(116deg,#1d171a,#271b16 65%,#49230e);
+  box-shadow:var(--panel-edge)
+}
+.arc-banner::before,.arc-banner::after{opacity:.24}
+.arc-art{background:var(--weave),linear-gradient(110deg,#21161a 45%,#75321c)}
+.arc-combine .arc-art{background:var(--weave),linear-gradient(110deg,#101923 45%,#175059)}
+.arc-banner .sh,.arc-banner em,.arc-art .sh{color:#fff0c9}
+.arc-combine .sh{color:#cbffef}
+.arc-records{background:var(--brushed),#10131b;box-shadow:var(--well)}
+
+/* Identical 320 × 156 art apertures. Undo the old gear placeholder on the Settings title. */
+.home-tile{justify-content:flex-start;padding:clamp(8px,2.6vw,14px);gap:9px}
+.home-tile-art{
+  position:relative;display:block;flex:none;width:100%;aspect-ratio:320/156;border-radius:11px;
+  background-color:#090d15;box-shadow:0 -1px 1px #000b,0 1px 0 #ffdfac40
+}
+.home-tile-art > svg:not(.ic){height:100%}
+.home-tile-art::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(transparent 60%,#04070f8a);box-shadow:inset 0 2px 6px #000b
+}
+.home-tile-body{min-width:0;padding:0 2px 3px}
+.home-settings .home-tile-body > .t:first-child,.home-tile-body .t{
+  display:flex;align-items:center;gap:4px;aspect-ratio:auto;min-height:0;
+  background:none;box-shadow:none;font:800 clamp(.94rem,4.3vw,1.3rem)/1.12 var(--fc);letter-spacing:0
+}
+.home-tile-body .t .ic{margin:0}
+.home-tile small{font:600 clamp(.8rem,3.5vw,.94rem)/1.28 var(--fc);color:var(--tx2)}
+@media (max-width:374px){
+  .home-grid2{gap:8px}
+  .home-tile-body .t,.home-settings .home-tile-body > .t:first-child{min-height:2.24em}
+}
+
+/* Leather is reserved for actions. Menu rows, segmented inputs and gameplay controls have their own faces. */
+button:enabled:not(:where(
+  .ghost,.iconbtn,.opt,.chip,.th,.sw,.home-dock-btn,.home-tile,.mode-back,.tc-flip-btn,.tc-inspect-btn,
+  .clb-close,.clb-nav-btn,.fr-skip,.seg button,.tabs button,.acch,.mi,.x,.ham,.home-daily,.danger,.sel,
+  .arc-move,.arc-practice,.clb-flip,.rk-def-banner
+)),
+.arc-actions button:not(.arc-practice):enabled,.home-hero-cta:enabled,.home-daily-cta:enabled,.home-ranked > button.wide:enabled{
+  --icon-rim:drop-shadow(0 0 1px #3016009c);
+  background:var(--ball-face);color:#180d04;border:1px solid #ffbe4f;
+  box-shadow:var(--ball-edge);font-weight:800;text-shadow:0 1px #ffe49e66
+}
+/* Override the legacy difficulty badge's important paint only on its standalone CTA. */
+button.diff-goat:enabled:not(.seg button){
+  background:var(--ball-face)!important;color:#180d04!important
+}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.wt) button:enabled:active:where(:not(.seg button,.tabs button,.iconbtn,.th,.sw,.arc-move,.arc-shoot-btn,.tc-flip-btn,.tc-inspect-btn,.clb-nav-btn,.clb-close,.fr-skip)){
+    transform:translateY(2px) scale(.985)
+  }
+}
+
+/* Anodized controls and the four decision risk levels. */
+button.ghost:enabled,.opt,.chip,.acc,.mode-back,button.mi{
+  background:var(--metal-face);color:var(--tx);border-color:#adb9ce45;
+  box-shadow:var(--metal-edge)
+}
+.opt,.chip{min-width:0;overflow-wrap:anywhere}
+.chip.on,.opt.sel,.opt.bonus-opt,.acc.open{
+  background:var(--brushed),linear-gradient(135deg,#342819,#1c1918 72%);
+  border-color:#ffc061b0;color:#ffe1a2
+}
+.chip.on small,.opt.bonus-opt .t{color:#ffe6bc}
+.opt.risk-h{--rail:#ff4761;--bleed:#ff19322b}
+.opt.risk-m{--rail:#ffca50;--bleed:#ffb32924}
+.opt.risk-l{--rail:#47e3a1;--bleed:#1de59d24}
+.opt.risk-s{--rail:#a9bfdc;--bleed:#8badde25}
+.opt:is(.risk-h,.risk-m,.risk-l,.risk-s){
+  background:linear-gradient(90deg,var(--bleed),transparent 38px),
+    linear-gradient(#080b125e,#080b1226),var(--metal-face);
+  box-shadow:inset 3px 0 var(--rail),inset 8px 0 12px -8px var(--rail),var(--metal-edge);
+  border-left-color:var(--rail);padding-left:16px
+}
+.opt:is(.risk-h,.risk-m,.risk-l,.risk-s):has(.t > .ici:first-child){padding-left:44px}
+.opt .t{color:#fff}
+.opt small{color:var(--tx2)}
+.opt .risk{background:#0e1017b8;color:#d7e4f5}
+.opt .risk.h{color:#ffb3b8}
+.opt .risk.m{color:#ffdc83}
+.opt .risk.l{color:#96f5c2}
+:is(button.ghost,.opt,.chip,.acc:has(> .acch),.mode-back):not(:disabled):is(:hover,:active,:focus-within){
+  border-color:#ffca74b8
+}
+:is(button.ghost,.opt,.chip,.acch,.mode-back,.tabs button,.seg button):focus-visible{
+  outline:2px solid #ffe1a3;outline-offset:2px
+}
+
+/* The brass strip sits above the glass. The opposing team rails and the crunch clock stay independent. */
+.sc-bug,.rk-sim-card,.rk-scout-vs,.sc-ctrl,.rk-scoreboard,.rk-sb{
+  --brass-rail:linear-gradient(90deg,transparent,#e39939 19%,#ffe5a2 50%,#e39939 81%,transparent) top center/94% 2px no-repeat;
+  --cabinet:var(--brass-rail),radial-gradient(ellipse at 50% -8%,#ffc34a1c,transparent 44%),
+    var(--weave),linear-gradient(#1c202a,#0d1018);
+  background:var(--cabinet);border:1px solid #d7af674f;
+  box-shadow:inset 0 2px 6px #ffa0220d,inset 0 -2px 0 #0009,0 4px 10px #0006
+}
+.sc-bug,.rk-scoreboard,.rk-sb,.rk-scout-vs{
+  --match-glass:radial-gradient(ellipse at 0 0,#ffb32d10,transparent 50%),
+    radial-gradient(ellipse at 100% 0,#fa365d1e,transparent 50%),
+    linear-gradient(172deg,#acbfff08 36%,transparent 36.5%);
+  --score-glass:var(--led-dots),var(--match-glass),var(--cabinet);
+  background:var(--score-glass);overflow-wrap:anywhere
+}
+.rk-scout-vs{background:var(--match-glass),var(--cabinet)}
+.rk-scout-side > .muted{color:var(--tx2)}
+.rk-sb,.rk-sim-card{padding:12px;border-radius:14px}
+.rk-scoreboard,.rk-sb{
+  /* The original series renderer sets background:var(--bg2) inline. */
+  --bg2:var(--score-glass);
+  box-shadow:inset 3px 0 var(--gold),inset -3px 0 var(--red),0 4px 12px #0007;
+  font-variant-numeric:tabular-nums
+}
+.sc-clock{
+  background:var(--led-dots),linear-gradient(160deg,#161b24,#050609 65%);
+  border-color:#9ba3b247;box-shadow:var(--well)
+}
+.sc-clock.is-crunch{background:var(--led-dots),linear-gradient(#341217,#12070a)}
+.sc-score.lead,.sc-clock .sc-clk-val{
+  color:#fff1bc;text-shadow:0 1px 2px #000,0 0 10px #ff9d2345
+}
+.sc-mom,.sc-pbp,.sc-qtable,.sc-box,.sc-crunch{
+  background:var(--brushed),linear-gradient(165deg,#191d27,#0b0d14 80%);
+  border-color:#c8d8f029;box-shadow:var(--well)
+}
+.sc-pbp{border-radius:13px;padding:4px}
+.sc-pbp-row{background:var(--panel-face)}
+.sc-pbp-row.is-key{background:var(--weave),linear-gradient(110deg,#2c2318,#161922)}
+.sc-pbp-tag.pill{background:#302413}
+.sc-box th,.sc-qtable th{background:var(--metal-face);color:var(--tx2)}
+.sc-ctrl .sc-spd button,.sc-wrap .seg.sm.sc-spd button,.sc-skip-row button.ghost:enabled{
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;min-width:0;padding:6px 3px;border:1px solid #a5b1c54a;
+  background:var(--metal-face);box-shadow:var(--metal-edge);color:var(--tx);
+  font:700 .9rem/1.1 var(--fc);font-variant-numeric:tabular-nums;letter-spacing:0
+}
+.sc-ctrl .sc-spd button.on,.sc-wrap .seg.sm.sc-spd button.on{
+  background:var(--brushed),linear-gradient(#ffe28a,#ffb544);
+  box-shadow:inset 0 2px 4px #88260066,0 1px 0 #fff2;border-color:#ffd275;color:#1b1005
+}
+.sc-ctrl .ic{width:1.15em;height:1.15em;color:#ffda85}
+.sc-skip-row button .ic,.sc-team .ic-style{margin:0}
+.sc-team > .muted{color:var(--tx2)}
+.sc-ctrl :is(.sc-spd,.sc-skip-row) button:enabled:active{box-shadow:var(--well)}
+@media (max-width:440px){
+  .sc-skip-row button.ghost:enabled{flex-direction:column;gap:3px;font-size:clamp(.79rem,3.6vw,.92rem)}
+  .sc-spd + button.ghost{display:flex;gap:3px;align-items:center;justify-content:center}
+  .sc-spd + button.ghost .ic{margin:0}
+}
+
+/* Recessed brass sockets and a raised, milled gold face for each earned GOAT. */
+.home-ranked-pips{
+  max-width:320px;margin-inline:auto;justify-items:center;gap:clamp(3px,1.4vw,8px);align-items:center
+}
+.home-pip{
+  width:clamp(40px,11vw,44px);height:auto;aspect-ratio:1;border-radius:50%;
+  border:1px dashed #d3a465ab;color:#cdb187;
+  background:var(--weave),radial-gradient(circle at 50% 75%,#232127,#090b10 74%);
+  box-shadow:inset 0 3px 5px #000d,inset 0 0 0 3px #08090ea6,0 0 0 2px #08090d,0 2px 1px 1px #ffe0a73d
+}
+.home-pip .pip-ic{
+  width:clamp(20px,5.5vw,22px);height:clamp(20px,5.5vw,22px);
+  display:block;margin:0;color:inherit;filter:drop-shadow(0 -1px 1px #000)
+}
+.home-pip.on{
+  border:2px solid transparent;color:#461d04;
+  background:
+    radial-gradient(circle at 36% 23%,#fff6b0,transparent 33%) padding-box,
+    linear-gradient(145deg,#ffdc65 18%,#f3a122 58%,#ffd466 90%) padding-box,
+    conic-gradient(from 24deg,#ffe784,#a05708,#fff6aa,#cd7809,#ffcb46,#fff7b6,#ffe784) border-box;
+  box-shadow:inset 0 0 0 1px #813b00,inset 0 2px 0 1px #fff5ad,inset 0 -3px 0 #a95b0b,
+    0 0 0 1px #532900,0 2px 3px #000a,0 0 12px #ffb31842
+}
+.home-pip.on .pip-ic{stroke-width:2.1;filter:drop-shadow(0 1px 0 #fff0ab) drop-shadow(0 1px 2px #0007)}
+@media (min-width:520px){
+  .home-ranked-head{grid-template-columns:minmax(0,1fr) minmax(256px,45%)}
+  .home-ranked-pips{width:100%}
+}
+
+/* Brushed rails, recessed currency and the variable progress ring. Keep native banner offsets. */
+.home-dock,.dock,.tabs,.mode-bar{
+  background:var(--brushed),linear-gradient(180deg,#21232bf7,#0c0e14fa);
+  box-shadow:inset 0 1px 0 #ffe9c214,inset 0 -2px 4px #0006,0 -6px 18px #0008
+}
+.home-dock,.dock{border-top:1px solid rgba(255,200,74,.28)}
+.dock{bottom:var(--adH,0px)}
+.tabs,.mode-bar{border-bottom-color:#ffc84a47;box-shadow:inset 0 -2px 0 #0007,0 4px 12px #0006}
+.home-dock-btn .ic{color:#ffcf7d}
+.home-chip,.gtpchip,.ppchip,.drawer .gtpchip,.curchips .gtpchip:is(.gemchip,.tokchip,.ppchip){
+  display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;
+  color:var(--tx);border:1px solid #ebbd7059;border-radius:999px;
+  background:var(--brushed),linear-gradient(145deg,#29231e,#0e1016 72%);
+  box-shadow:inset 0 1px 0 #ffe2aa38,inset 0 -2px 3px #000a,0 1px 3px #0006
+}
+.home-chip.ppchip,.curchips .gtpchip.ppchip{
+  border-color:#b1c7ff75;
+  background:var(--brushed),linear-gradient(145deg,#26344d,#17192d 65%,#2b1c3d);
+  box-shadow:inset 0 1px #d8edff42,inset 0 -2px 3px #000a,0 1px 3px #0006
+}
+:is(.home-chip,.gtpchip,.ppchip) .ic{margin:0;flex:none}
+.gtpchip .ic{color:var(--gold)}
+.gtpchip.gemchip .ic{color:var(--acc2)}
+.gtpchip.ppchip .ic{color:#c0d6ff}
+.stat,.seqstats .stat{
+  min-width:0;overflow-wrap:anywhere;
+  background:var(--brushed),linear-gradient(165deg,#0d0f15,#1b202a);
+  border-color:#939eb938;box-shadow:var(--well)
+}
+.ovr{
+  background:linear-gradient(140deg,#fff8,transparent 28% 64%,#fda52e42),
+    conic-gradient(#ffe2a1,#ff9b24 calc(var(--p,0)*1%),#303541 0);
+  box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 1px #0009,0 0 0 2px #080a0f,0 3px 10px #0008
+}
+.ovr::before{background:var(--brushed),linear-gradient(155deg,#272832,#0c0e14);box-shadow:var(--well)}
+
+.seg,.seg:is(.rk-tabs,.wk-tabs,.wd-tabs){
+  background:var(--brushed),linear-gradient(#10131a,#191b22);
+  border-color:#9ca8c332;box-shadow:var(--well)
+}
+.tabs button,.seg button{color:var(--tx2)}
+.tabs button.on,.seg:not(.sc-spd) button.on{
+  color:#ffedba;background:var(--brushed),linear-gradient(175deg,#3a2a19,#211913 78%);
+  box-shadow:inset 0 0 0 1px #ffc76480,inset 0 -3px #ffae34,0 2px 5px #0007
+}
+.tabs,.seg.rk-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button,.seg.rk-tabs button{
+  min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;
+  gap:4px;white-space:nowrap;overflow-wrap:normal;border-radius:10px;
+  font:700 clamp(.83rem,3.55vw,1rem)/1.1 var(--fc);letter-spacing:0
+}
+/* Ranked sets size and direction inline. Keep the first two labels together, even with fallback fonts. */
+.seg.rk-tabs{grid-template-columns:1.12fr 1.12fr 1fr .85fr .91fr}
+.seg.rk-tabs button{font-size:clamp(.74rem,3.65vw,1rem)!important}
+.tabs button .ic,.seg.rk-tabs button .ic{width:clamp(18px,5vw,22px);height:clamp(18px,5vw,22px);margin:0;color:#ffe0a0}
+.tabs button .n{margin:0}
+.tabs button.on .n{background:#ffbe59}
+.lookcard .stage{top:calc(68px + env(safe-area-inset-top))}
+.acch .chev .ic{margin:0}
+.dock .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dock .two button{min-width:0;padding-inline:6px;font-size:clamp(.94rem,4.3vw,1.08rem)}
+.dock .two button .ic{margin:0}
+.tabs ~ .row > .grow.sub:has(+ .row){flex-basis:12rem}
+@media (max-width:374px){
+  .tabs + .row h1{font-size:clamp(1.75rem,8.9vw,2rem)}
+  .acch{grid-template-columns:minmax(0,1fr) 68px 30px 20px;gap:7px}
+}
+@media (max-width:520px){
+  .tabs button .n{display:none}
+  .tabs button,.seg.rk-tabs button{flex-direction:column;gap:3px;padding:6px 1px}
+}
+@media (min-width:600px){
+  .seg.rk-tabs button{flex-direction:row!important;gap:6px!important}
+}
+
+/* Full-color artwork retains its own palette. The fine key shadow also separates it from leather. */
+.ic-rich,.ic.ic-rich{filter:var(--icon-rim,) drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.ic-crest,.ic.ic-crest{width:1.35em;height:1.35em;vertical-align:-.24em}
+.ic-style,.ic.ic-style{width:1.25em;height:1.25em;vertical-align:-.2em}
+
+/* Keep the original entrance cues without animating paint, type metrics or layout. */
+.dots i{transition:none}
+.flash{animation:none}
+.newseason{animation-name:pop}
+@keyframes bump{40%{transform:scale(1.1)}}
+@keyframes slam{from{opacity:0;transform:scale(1.1)}}
+@keyframes shine{
+  0%,70%{transform:translateX(0) skewX(-20deg)}
+  100%{transform:translateX(475%) skewX(-20deg)}
+}
+html.wt *,html.wt *::before,html.wt *::after{animation:none!important;transition:none!important}
+html.wt button:active,html.wt .ham:is(:active,:hover) i:nth-child(2){transform:none!important}
+html.wt .reveal{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  button:active,.ham:is(:active,:hover) i:nth-child(2){transform:none!important}
+  .reveal{opacity:1}
+}
+
+/* Ranked actions. Reserve the dock once and keep the scout's fixed bar anchored during entry. */
+html #app:has(> .rk-has-dock){padding-bottom:24px}
+#app.enter > .rk-has-dock:has(> .rk-dock){animation:none!important}
+.rk-has-dock{padding-bottom:calc(96px + var(--adH,0px) + env(safe-area-inset-bottom))}
+.rk-dock{
+  position:fixed;left:0;right:0;bottom:var(--adH,0px);z-index:26;
+  padding:10px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  background:var(--brushed),linear-gradient(180deg,rgba(24,22,26,.96),rgba(11,11,15,.98));
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-top:1px solid rgba(255,200,74,.32);
+  box-shadow:0 -12px 32px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,232,182,.14)
+}
+html.adb .rk-dock{bottom:calc(var(--adH,0px) + env(safe-area-inset-bottom));padding-bottom:10px}
+body.kb .rk-dock{display:none}
+.rk-dock .in{max-width:732px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.rk-dock :is(.meta,.rk-dock-hint,.rk-dock-sub){
+  font-size:.74rem;color:var(--tx2);text-align:center;line-height:1.25;font-variant-numeric:tabular-nums
+}
+.rk-dock .meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;text-align:left;text-wrap:balance}
+.rk-dock .meta > :first-child:has(b){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-dock .meta b{font:700 1em/1.25 var(--fc);letter-spacing:0;color:var(--gold)}
+.rk-dock .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rk-dock :is(.row,.rk-dock-row,.rk-dock-3){display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px}
+/* Use the shared leather and metal button faces, including their disabled states. */
+.rk-dock .in button{
+  display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;
+  width:auto;min-width:0;min-height:48px;padding:6px;line-height:1.12;letter-spacing:0;
+  font-size:clamp(.875rem,4.2vw,1.08rem);text-wrap:balance
+}
+.rk-dock button.ghost{flex:none;min-height:46px}
+.rk-dock button .ic{margin:0}
+.rk-dock button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+@media (max-width:420px){
+  /* The scout sets padding and nowrap inline. Let the reroll label share two lines. */
+  .rk-dock button.ghost.sm{padding-inline:4px!important}
+  .rk-dock button.ghost.sm:last-child{flex:.85 1 0;white-space:normal!important}
+}
+
+/* Daily streak showcase and compact home ball. */
+.dhub-3d{
+  position:relative;overflow:hidden;border-radius:18px;margin:0 0 12px;
+  background:var(--weave),radial-gradient(ellipse at 50% 0,rgba(255,198,74,.22),transparent 62%),
+    linear-gradient(180deg,#1a181e,#0c0d12);
+  border:1px solid rgba(255,200,74,.34);line-height:0;
+  box-shadow:0 14px 32px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,232,180,.2)
+}
+.dhub-3d > svg:not(.ic){display:block;width:100%;height:auto}
+/* Take precedence over the fallback pulse embedded in each SVG. */
+.dhub-pulse,:is(.dhub-3d,.home-daily-ball) svg .dhub-pulse{
+  transform-box:fill-box;transform-origin:center;animation:dhub-beacon 2.2s ease-in-out infinite
+}
+@keyframes dhub-beacon{
+  0%,100%{transform:scale(1);opacity:.92}
+  50%{transform:scale(1.12);opacity:.45}
+}
+html.wt .dhub-pulse{animation:none!important}
+@media (prefers-reduced-motion:reduce){.dhub-pulse{animation:none!important}}
+.home-daily-ball{flex:none;width:44px;height:44px;display:grid;place-items:center;line-height:0}
+.home-daily-ball > svg:not(.ic){display:block;width:44px;height:44px;filter:drop-shadow(0 2px 6px rgba(255,150,30,.28))}
+@media (max-width:420px){
+  .home-daily.ready:has(> .home-daily-ball){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+  .home-daily.ready .home-daily-ball + .grow{grid-column:2/-1}
+  .home-daily-ball ~ .home-daily-cta{grid-column:1/3}
+}
+
+/* SimCast Game Flow: Momentum Tug-of-War meter and 3-chip broadcast stats strip */
+.sc-tug{
+  padding:8px 10px;border-radius:11px;
+  background:var(--brushed),linear-gradient(180deg,rgba(20,23,32,.92),rgba(11,13,19,.96));
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.45);
+  font-variant-numeric:tabular-nums
+}
+.sc-tug .row > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.sc-flow-stats{font-variant-numeric:tabular-nums}
+.sc-flow-stats > .pill{
+  background:var(--brushed),linear-gradient(180deg,rgba(28,31,42,.92),rgba(15,17,24,.96))!important;
+  border:1px solid rgba(255,255,255,.1)!important;
+  box-shadow:inset 0 1px 0 rgba(255,232,190,.1),0 2px 8px rgba(0,0,0,.35);
+  min-height:42px;text-align:center
+}
+.sc-flow-stats > .pill b{font:800 .9rem/1.1 var(--fc,sans-serif);letter-spacing:.02em;color:var(--tx)}
+html.wt .sc-tug *{transition:none!important}
+@media (prefers-reduced-motion:reduce){.sc-tug *{transition:none!important}}
+
+/* Ranked Defense Alert badge, clickable alert banner & Defense Cooldown Shield bar */
+.rk-tabs button{position:relative}
+.rk-def-dot{
+  position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+  background:linear-gradient(180deg,#ff5e5e,#c62828);color:#fff;
+  font:800 .62rem/1 var(--fc,system-ui,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(255,70,70,.45),inset 0 1px 0 rgba(255,255,255,.3);pointer-events:none
+}
+.rk-def-banner,button.rk-def-banner:enabled{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;min-height:46px;
+  padding:10px 12px;margin:8px 0;border-radius:14px;
+  background:var(--weave),linear-gradient(90deg,rgba(198,40,40,.24),rgba(40,18,22,.94));
+  border:1px solid rgba(255,107,107,.48);color:var(--tx);
+  font-family:"Barlow",system-ui,sans-serif;font-size:.86rem;font-weight:600;line-height:1.35;text-shadow:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,190,190,.16)
+}
+.rk-def-banner:hover,.rk-def-banner:focus-visible{border-color:rgba(255,140,140,.78)}
+.rk-shield-bar{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;margin:6px 0 10px;
+  background:var(--brushed),linear-gradient(110deg,rgba(46,160,100,.18),rgba(14,24,20,.92));
+  border:1px solid rgba(95,214,138,.42);color:var(--tx);font-size:.82rem;line-height:1.35;
+  box-shadow:inset 0 1px 0 rgba(190,255,220,.14),0 4px 14px rgba(0,0,0,.3);
+  font-variant-numeric:tabular-nums
+}
+.rk-shield-bar .ic,.rk-def-banner .ic{flex:none}

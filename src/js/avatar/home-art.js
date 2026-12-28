@@ -92,8 +92,7 @@ const HomeArt = (() => {
   const glint = (x, y, size) => at(x, y, path('M0 -1 Q.06 -.08 .76 0 Q.06 .08 0 1 Q-.06 .08 -.76 0 Q-.06 -.08 0 -1Z', '#fffce4'), size);
   const vertical = 'x2="0" y2="1"', diagonal = 'x2=".75" y2="1"';
 
-  function paints() {
-    const prefix = `ha${++inst}-`;
+  function paints(prefix = `ha${++inst}-`) {
     const defs = [];
     function define(type, attrs, body) {
       const id = prefix + defs.length;
@@ -477,8 +476,418 @@ const HomeArt = (() => {
       'aria-hidden="true" preserveAspectRatio="xMidYMid slice"');
   }
 
+  function boothWindow({ linear, glow, pattern }, opts) {
+    const night = linear([color(opts.dark, '#040819'), '#243e5b', '#0a1021'], vertical);
+    const accent = color(opts.accent, '#36baff');
+    const amber = glow('#ff9c23'), ice = glow('#89eaff');
+    const crowd = pattern(63, 21, specks(31, 63, 21, '#c2deff', 1.15) + specks(13, 59, 21, '#ffb858', 1));
+    const tier = 'M-8 -4Q160 31 328 -4M-8 10Q160 43 328 10';
+    const maple = linear(['#68301a', '#f59223', '#ffe493', '#ff9a21', '#662319']);
+    const stands = `
+      <rect width="320" height="68" fill="${night}"/>
+      ${oval(160, 20, 131, 32, glow(accent), .35)}
+      ${path('M0 -8Q160 21 320 -8V64H0Z', '#040819')}
+      ${path('M0 -7Q160 22 320 -7V64H0Z', crowd, .69)}
+      ${line(tier, '#020717', 5)}
+      ${line(tier, accent, 1.2, .88)}
+      ${line('M0 16Q160 46 320 16', '#ffa332', 1.3)}
+      ${path('M106 31H214L292 60H28Z', maple)}
+      ${path('M94 37H121L113 43H78ZM226 37H199L207 43H242Z', '#452638')}
+      ${oval(160, 39, 112, 29, amber, .64)}
+      ${line('M48 56L108 32H212L272 56M160 32V53M124 32Q148 42 84 49M196 32Q172 42 236 49', '#ffefb4', 1.1)}
+      <ellipse cx="160" cy="40" rx="12" ry="3.5" fill="none" stroke="#fff4c8"/>`;
+
+    // The far sideline catches both banks of lights through the sloping booth glass.
+    const shaft = linear([[0, '#fff2aa', .78], [.38, '#ffb344', .4], [1, '#ff8711', 0]], vertical);
+    const pane = linear([[0, '#abf4ff', .5], [1, '#67cfff', 0]], vertical);
+    const side = `
+      ${path('M45 4L91 10L193 50H79Z', shaft, .88)}
+      ${path('M53 5L62 6L129 53H107ZM80 8L86 9L170 51H159Z', shaft)}
+      ${oval(72, 8, 64, 37, amber)}
+      ${lightBank(68, 7, 10, .53, glow('#ffdd81'))}
+      ${glint(82, 9, 6)}
+      ${path('M35 0H58L14 52H0V39ZM65 0H70L22 58H16Z', pane, .44)}
+      ${path('M12 0H25L51 65H35Z', '#060a15')}
+      ${line('M25 0L51 65', '#6b9bb8', 1.4)}
+      ${line('M16 0L41 65', '#283d54', 5)}
+      ${oval(29, 10, 18, 32, ice, .43)}
+      ${line('M25 0L34 22', '#c4faff', 1.4)}`;
+    return stands + side + `<g transform="translate(320 0) scale(-1 1)">${side}</g>` +
+      path('M116 0H145L93 45H78ZM151 0H157L110 43H106Z', pane, .23) +
+      at(31, 4, specks(28, 259, 42, '#ffe8a2', 1.35));
+  }
+
+  function mixerDeck({ linear, glow }, steel) {
+    const bezel = 'M32 60H93L96 63L90 93L87 95H23L21 92L28 63Z';
+    const glass = linear(['#284156', '#060914', '#30190f'], vertical);
+    const levels = linear(['#fffdae', '#ffda21', '#ff9409', '#ff5509'], vertical);
+    const heat = glow('#ff8900');
+    const segments = repeat(8, i => `M-6 ${3 + i * 3}h12`);
+    const meters = repeat(4, i => {
+      const peak = [6, 15, 0, 9][i];
+      return `<g transform="matrix(1 0 -.22 1 ${39 + 16 * i} 64)">
+        ${path('M-6 -1H6V28H-6Z', '#030510')}
+        ${oval(0, 19, 14, 24, heat, .76)}
+        ${path(`M-5 ${peak}H5V27H-5Z`, levels)}
+        ${line(segments, '#250e08', .85)}
+        ${line(`M-5 ${peak - 1}H5`, '#fff7a3', 1.5)}
+      </g>`;
+    });
+    const cap = linear(['#ffc558', '#fffbea', '#fff4d6', '#9ba4ab', '#fed27a', '#fff7cb'], vertical);
+    const ticks = repeat(11, j => `M4 ${j * 4}h${j % 5 ? 2 : 4}`);
+    const faders = repeat(4, i => {
+      const y = [14, 28, 8, 21][i];
+      return `<g transform="matrix(1 0 ${-.26 + i * .04} 1 ${29 + 17 * i} 99)">
+        ${line(ticks, '#ffde8a', 1.25)}
+        ${line('M.6 0V42', '#a4b3c5', 5, .61)}
+        ${line('M0 -1V41', '#030611', 4.5)}
+        ${line(`M0 ${y}V40`, '#ffa720', 1.4)}
+        ${at(0, y, path('M-7 -3H7V8L5 10H-6L-8 8Z', '#02040c', .85) +
+          path('M-7 -5H7V5L5 7H-6L-7 5Z', steel) +
+          path('M-7 -5H7V5H-7Z', cap) +
+          line('M-5 -3H5M-5 3H5', '#69451f', .8) +
+          line('M-7 0H7', '#120f18', 2.7) + line('M-5 0H5', '#ffae21', 1.2))}
+      </g>`;
+    });
+    return line(bezel, steel, 2.7) + path(bezel, glass) + meters +
+      path('M30 62H92L25 73Z', '#b8eeff', .16) + faders + glint(56, 102, 4);
+  }
+
+  function calibrationDeck({ linear, glow }, brass, steel) {
+    const gold = glow('#ffae2f'), green = glow('#00ffab');
+    const face = linear(['#733511', '#ffbc43', '#fff4a8', '#b2640c', '#ffdc78'], diagonal);
+    const ticks = repeat(17, i =>
+      `<path transform="rotate(${i * 16 - 128})" d="M0 -15.5v${i % 4 ? -1.8 : -3}" stroke="#ffe6a5" stroke-width="${i % 4 ? 1 : 1.7}"/>`);
+    function dial(x, angle) {
+      return at(x, 82,
+        oval(0, 3, 18, 17, '#030713', .87) + ticks +
+        oval(0, 3, 15, 14, brass) + oval(0, 0, 15, 14, '#67330d') +
+        `<ellipse rx="13.5" ry="12.5" fill="none" stroke="${brass}" stroke-width="3" stroke-dasharray="1.3 .8"/>` +
+        oval(0, -1, 12.8, 12, brass) + oval(0, -1, 11.3, 10.6, '#452108') +
+        oval(0, -1, 10.3, 9.6, face) +
+        path('M0 -1L-10 -3Q-10 -6 -7 -8ZM0 -1L10 0Q10 3 6 6Z', '#fff6ca', .48) +
+        `<g transform="rotate(${angle})">${line('M0 -14V-2', '#542004', 4)}${line('M0 -14V-2', '#fffbd0', 1.9)}</g>` +
+        oval(0, -1, 3, 3, '#9d5313') + oval(0, -1, 2.3, 2.3, brass) +
+        oval(-9, -11, 16, 16, gold, .78) + glint(-9, -11, angle < 0 ? 6 : 8));
+    }
+    const switches = repeat(3, i => {
+      const on = i !== 1, y = on ? -8 : 8;
+      return at(245 + i * 23, 116,
+        oval(-9, 0, 3.7, 3.7, '#080a10') + oval(-9, 0, 9, 9, on ? green : gold, .84) +
+        oval(-9, 0, 2.5, 2.5, on ? '#24ffb2' : '#ffad15') + oval(-9, -.8, 1.4, 1, '#fffede') +
+        oval(2, 1, 7, 8.5, '#070a10') + oval(2, 0, 6.4, 7.3, steel) + oval(2, 0, 5, 6, '#0d111b') +
+        path(`M0 0L-1 ${y}H5L4 0Z`, brass) + oval(2, y, 3.2, 2.6, steel) +
+        line(`M0 ${y - 1}h4`, '#fffad0', 1.4));
+    });
+    const plate = 'M237 132H303L306 141L304 143H238L235 134Z';
+    return dial(244, -14) + dial(281, 49) +
+      line('M230 102H299', '#060916', 2) + line('M230 103H299', '#8d9dab', .7) + switches +
+      line(plate, '#0b0c10', 2.5) + path(plate, brass) +
+      '<text x="270" y="140" text-anchor="middle" textLength="52" lengthAdjust="spacingAndGlyphs" font-family="Arial,sans-serif" font-weight="900" font-size="7" fill="#381d0b">STUDIO · CTRL</text>' +
+      oval(240, 137, 1.3, 1.3, '#5b371d') + oval(301, 137, 1.3, 1.3, '#5b371d');
+  }
+
+  function playMonitor({ linear, glow, pattern, clip }, steel, brush) {
+    const housing = 'M104 43H216L222 49L230 132L224 139H96L90 132L98 49Z';
+    const screen = 'M109 52H211L215 56L221 125L217 130H103L99 125L105 56Z';
+    const glass = linear(['#174058', '#071327', '#020817', '#152d42'], diagonal);
+    const scan = pattern(4, 3, line('M0 1H4', '#83dfff', .7, .19));
+    const planks = pattern(17, 44, path('M0 0H8V44H0Z', '#ffc162', .07) +
+      line('M0 0V44M8 0V44M0 13H8M8 35H17', '#ffb357', .65, .28));
+    const court = 'M114 59H206L212 124H108Z';
+    const arc = 'M121 59L120 74C122 119 198 119 200 74L199 59';
+    const key = 'M145 59L144 87H176L175 59Z';
+    const heat = glow('#ff8519');
+    const diagram = `
+      ${path(screen, glass)}
+      ${oval(160, 78, 60, 48, heat, .38)}
+      ${path(court, planks)}
+      ${line(court, '#ffd87b', 1.3)}
+      ${path(key, '#ff7f0e', .36)}
+      ${line(key, '#ffdb77', 1.6)}
+      ${line('M141 69H145M141 75H145M141 81H145M175 69H179M175 75H179M175 81H179M149 124A11 10 0 0 1 171 124', '#ffe294', 1.4)}
+      <circle cx="160" cy="87" r="9" fill="none" stroke="#ffdf84" stroke-width="1.4"/>
+      ${line(arc, '#ff6800', 8, .32)}
+      ${line(arc, '#ffac14', 4)}
+      ${line(arc, '#fff9bc', 1.9)}
+      ${oval(160, 68, 19, 17, glow('#ff4a02'))}
+      ${line('M152 63H168', '#fff3c9', 1.8)}
+      <circle cx="160" cy="69" r="4" fill="#ff4b08" stroke="#ffdf65" stroke-width="1.8"/>
+      ${oval(160, 69, 2, 2, '#fff4b8')}`;
+
+    // Two cuts across the arc, with the pass drawn as a broken line.
+    const cuts = 'M126 112Q118 92 138 78M130 78L139 77L137 86M191 114Q186 99 175 96M179 103L173 95L182 93';
+    const plays = `
+      ${line(cuts, '#03243b', 4.3)}
+      ${line(cuts, '#69faff', 2.3)}
+      <path d="M194 79Q181 70 170 70" fill="none" stroke="#fff9c9" stroke-width="1.7" stroke-dasharray="3 2"/>
+      ${line('M175 66L169 70L174 74', '#fff9c9', 1.8)}
+      ${line('M136 89l6 6m0 -6l-6 6M182 80l6 6m0 -6l-6 6', '#ff642a', 2.5)}
+      <path d="M127 112a3 3 0 1 0 .1 0M192 112a3 3 0 1 0 .1 0" fill="#052943" stroke="#90ffff" stroke-width="2"/>
+      ${path(screen, scan)}
+      ${path('M94 52H147L100 109ZM154 52H161L99 123ZM218 85V128H181Z', '#a6edff', .1)}
+      ${oval(139, 52, 74, 12, glow('#6bddff'), .35)}`;
+    return at(0, 6, path(housing, '#060711') + line(housing, '#03040b', 5, .64)) +
+      line(housing, '#040713', 3.5) + path(housing, steel) + path(housing, brush) +
+      line('M98 49L104 43H216L222 49', '#fff1ab', 2) +
+      line(screen, '#0a0c14', 10) + line(screen, '#648395', 1.6) +
+      `<g clip-path="${clip(screen)}">${diagram}${plays}</g>` +
+      line('M102 135H219', '#111627', 2.4) +
+      line('M145 135H175', '#ffc44a', 1.6) + glint(105, 43, 6);
+  }
+
+  let settingsInst = 0;
+  function homeSettingsArt(opts = {}) {
+    const art = paints(`hs-${++settingsInst}-`);
+    const { linear, glow, pattern, svg } = art;
+    const windowView = boothWindow(art, opts);
+    const steel = linear(['#56617a', '#ffefbe', '#8499b3', '#253448', '#b0c8db', '#556477', '#ecd092'], diagonal);
+    const brass = linear(['#8a4209', '#ffd15e', '#fff3b2', '#bf7018', '#f8c256', '#ffefa2', '#a15611']);
+    const titanium = linear(['#738da5', '#303d4e', '#151e30', '#485367', '#182133'], diagonal);
+    const brush = pattern(19, 5, line('M0 1H15M7 4H19', '#f0faff', .6, .12) + line('M5 2H19', '#040612', .6, .32));
+    const walnut = linear(['#280f11', '#984326', '#4d1d15', '#b55925', '#321010']);
+    const grain = pattern(9, 65, line('M2 0Q-1 21 3 35T2 65M6 0Q4 29 7 42L6 65', '#2a0a09', 1.3, .64));
+    const cheek = `<g transform="matrix(1 0 -.29 1 6 53)">
+      ${path('M0 3L4 0H21V105H0Z', walnut)}
+      ${path('M1 3H21V104H1Z', grain)}
+      ${line('M1 4L5 1H21V101', '#ffbb52', 2)}
+      ${line('M18 3V100', '#ffb756', 1, .68)}
+    </g>`;
+    const panel = 'M28 55H292L319 147H1Z';
+    const edge = 'M0 148L28 54H292L320 148Z';
+    const desk = `
+      ${path('M0 50H320V156H0Z', '#080a13')}
+      ${path('M0 147H320V166H0Z', linear(['#260d0c', '#834022', '#36100e'], vertical))}
+      ${line('M0 153H320M0 155H320', '#411513', .9)}
+      ${cheek}<g transform="translate(320 0) scale(-1 1)">${cheek}</g>
+      ${line(edge, steel, 6)}
+      ${path(panel, titanium)}
+      ${path(panel, brush)}
+      ${line(edge, '#ffe193', 1.6)}
+      ${line('M30 57H290M3 145H317', '#0a0c18', 2)}
+      ${oval(68, 54, 63, 8, glow('#ffaf27'), .95)}
+      ${oval(256, 54, 61, 8, glow('#ffbf45'), .95)}
+      ${line('M29 54H290', '#fff6cd', 1.4)}
+      ${oval(73, 148, 105, 12, glow('#ffb629'), .56)}
+      ${glint(291, 54, 5)}`;
+    // The desk angles away from the window. Keep all three panels on the same plane.
+    const consoleArt = desk + mixerDeck(art, steel) +
+      calibrationDeck(art, brass, steel) + playMonitor(art, steel, brush);
+    return svg(320, 156, windowView + `<g transform="matrix(1.04 -.05 .05 1.03 -10 6)">${consoleArt}</g>`,
+      'aria-hidden="true" preserveAspectRatio="xMidYMid slice"');
+  }
+
+  // Each daily illustration owns its paints and animation, even when the hub and strip coexist.
+  let dailyInst = 0;
+  const clampDay = (day, min) => Math.max(min, Math.min(7, day | 0));
+
+  function dailyPulse(prefix, art) {
+    return `<style>@media (prefers-reduced-motion:no-preference) {
+      @keyframes ${prefix}pulse { to { transform:scale(1.16); opacity:.36 } }
+      .${prefix}beacon .dhub-pulse { transform-box:fill-box; transform-origin:center; animation:${prefix}pulse 1s ease-in-out infinite alternate }
+    }</style><g class="${prefix}beacon"><g class="dhub-pulse">${art}</g></g>`;
+  }
+
+  // The two sizes share a 48-unit sphere. Widen the grooves and omit the grain at icon scale.
+  function dailyBasketball({ radial, glow, pattern, clip }, mini = false) {
+    const leather = radial(['#ffdf83', [.19, '#ffaf44'], [.43, '#ff7016'], [.66, '#cc3a0b'],
+      [.84, '#771a09'], [1, '#2c0909']], 'cx=".36" cy=".28" r=".73"');
+    const edge = radial([[.69, '#481004', 0], [.93, '#360a05', .34], [.98, '#fc5911', .38], [1, '#ffb744', .92]]);
+    const shade = radial([[.42, '#350607', 0], [1, '#240507', .47]], 'cx=".36" cy=".28" r=".73"');
+    const bounce = radial([[0, '#fff6a3'], [.48, '#ffb124', .89], [1, '#ff6000', 0]]);
+    const rim = glow('#fff7c5');
+    const surface = clip('M-48 0A48 48 0 1 0 48 0A48 48 0 1 0 -48 0Z');
+    const grain = mini ? '' : pattern(4.4, 3.8, repeat(2, i => {
+      const x = 1.1 + i * 2.2, y = .9 + i * 1.9;
+      return oval(x, y + .22, .95, .8, '#4d0e04', .39) +
+        oval(x, y, .88, .72, '#ffad49', .21) + oval(x - .23, y - .32, .46, .24, '#fff4ba', .55);
+    }));
+    const seams = 'M-48 0A48 10 0 0 0 48 0M0 -48A10 48 0 0 0 0 48' +
+      'M-35 -34C-19 -19 -14 15 -42 25M26 -41C-2 -26 2 26 33 36';
+    const width = mini ? 5 : 3.15;
+    return `<g clip-path="${surface}">
+      ${oval(0, 0, 48, 48, leather)}
+      ${mini ? '' : oval(0, 0, 48, 48, grain)}
+      ${oval(-19, -27, 25, 18, rim, .3)}
+      <g transform="rotate(-22)">
+        ${at(.24, .85, line(seams, '#ffe299', width + 1, .68))}
+        ${line(seams, '#53251a', width + .7)}
+        ${line(seams, '#110e12', width - .65)}
+      </g>
+      ${oval(0, 0, 48, 48, shade)}
+      ${oval(0, 0, 48, 48, edge)}
+      ${oval(3, 51, 43, 15, bounce)}
+      ${path('M-33 34.86Q-3 56 33 34.86A48 48 0 0 1 -33 34.86', '#ffd96a', .87)}
+      ${path('M-46 13.71A48 48 0 0 1 23 -42.13A51.4 51.4 0 0 0 -46 13.71Z', '#ffc655')}
+      ${line('M-43 -17A46.3 46.3 0 0 1 -9 -45.4', '#fff3b2', mini ? 3.7 : 1.55)}
+      ${oval(-31, -34, 15, 12, rim, .6)}
+      ${oval(32, -31, 14, 11, rim, .28)}
+    </g>${mini ? '' : glint(-32, -34, 5)}`;
+  }
+
+  function dailyArena({ linear, radial, glow, pattern }, amber) {
+    const walnut = radial(['#854314', '#3b1d12', '#170f10', '#090911'], 'cx=".5" cy=".35" r=".62"');
+    const crowd = pattern(91, 31, specks(43, 91, 31, '#ffb65b', 1.2));
+    const haze = glow('#ffca64');
+    const beam = linear([[0, '#ffec98', .95], [.54, '#ffb235', .42], [1, '#f9841c', 0]], vertical);
+    const bowl = 'M-5 59Q180 142 365 59';
+    const lamps = `<g transform="translate(22 38) rotate(22)">
+      ${oval(0, 0, 51, 16, amber, .38)}
+      ${repeat(6, i => oval(i * 7 - 17.5, 0, 2.7, 1.8, '#ffe6a4', .55))}
+      ${oval(0, 0, 34, 6, haze, .68)}
+    </g>`;
+    return `
+      <rect width="360" height="220" fill="${walnut}"/>
+      ${path(`${bowl}V173H-5Z`, '#100c12', .72)}
+      ${path(`${bowl}V141H-5Z`, crowd, .25)}
+      ${[0, 29].map(y => at(0, y, line(bowl, '#030509', 6, .7) +
+        line(bowl, '#ae6c37', 1.2, .35) + at(0, 3, line(bowl, '#ffd480', .6, .21)))).join('')}
+      ${lamps}<g transform="translate(360 0) scale(-1 1)">${lamps}</g>
+      ${path('M0 30L45 45L189 168H97ZM360 30L315 45L171 168H263Z', beam, .13)}
+      ${oval(180, 137, 232, 35, amber, .32)}
+      ${oval(180, 79, 116, 108, amber, .59)}
+      ${repeat(8, i => path(`M${136 + i * 4} 0H${224 - i * 4}L${302 - i * 8} 181H${58 + i * 8}Z`, beam, .078))}
+      ${path('M143 0H157L110 163H81ZM202 0H208L257 161H245Z', beam, .19)}
+      ${oval(180, -6, 87, 42, haze, .72)}
+      ${oval(180, 115, 94, 79, haze, .68)}
+      ${at(5, 4, specks(86, 349, 157, '#ffcf69', 1.03))}
+      ${at(75, 17, specks(36, 212, 145, '#fff0ae', 1.22))}
+      ${oval(180, 186, 214, 35, amber, .25)}
+      ${oval(180, 206, 134, 13, glow('#000002'))}`;
+  }
+
+  function dailyPlinth({ linear, radial, glow, pattern }, brass, amber, strk) {
+    const metal = linear(['#100f14', '#59504a', '#201d20', '#090a0e', '#2c2524', '#100f14', '#504846', '#0a090d']);
+    const top = radial(['#2a1712', '#4c2814', '#c37b2f', '#3c291f', '#14121a']);
+    const brush = pattern(17, 4, line('M0 1H15M6 3H17', '#fff0ce', .6, .16));
+    const riser = 'M91 170V190A89 11 0 0 0 269 190V170Z';
+    const lip = 'M87 167V172A93 11 0 0 0 273 172V167Z';
+    const base = 'M81 192V197A99 11 0 0 0 279 197V192Z';
+    const plate = 'M112 180H248L253 185V195L248 200H112L107 195V185Z';
+    const plaque = linear(['#a85610', '#ffd467', '#fff3ae', '#e8a336', '#ffdc7f', '#b86a15']);
+    const label = strk ? `${strk}-DAY STREAK` : '7-DAY LOGIN STREAK';
+    return `
+      ${oval(180, 206, 137, 13, amber, .86)}
+      ${oval(180, 208, 89, 5, glow('#ffe16b'), .88)}
+      ${line('M82 197A98 13 0 0 0 278 197', '#ff9515', 3, .35)}
+      ${line('M82 197A98 12 0 0 0 278 197', '#ffcd46', 1.2)}
+      ${path(base, brass)}
+      ${oval(180, 192, 99, 12, metal)}
+      ${line('M81 193A99 12 0 0 0 279 193', '#ffde84', 1.4)}
+      ${line('M91 191A89 11 0 0 0 269 191', '#ff9211', 3)}
+      ${path(riser, metal)}${path(riser, brush)}
+      ${path(lip, brass)}
+      ${line('M87 172A93 11 0 0 0 273 172', '#ffda83', .9)}
+      ${oval(180, 167, 93, 12, brass)}
+      ${oval(180, 167, 88, 10.4, '#fff2af')}
+      ${oval(180, 167, 86, 9.6, top)}
+      ${oval(180, 167, 74, 8.2, brass)}
+      ${oval(180, 167, 72, 7.5, top)}
+      ${[126, 234].map(x => oval(x, 166, 31, 5.4, amber, .6)).join('')}
+      ${oval(180, 166, 54, 7, glow('#100401'))}
+      ${oval(180, 165, 32, 4.8, glow('#020104'))}
+      ${at(0, 1.4, line(plate, '#090608', 5))}
+      ${line(plate, brass, 3)}
+      ${path(plate, plaque)}${path(plate, brush)}${line(plate, '#6b340c', 1)}
+      ${line('M112 181H248', '#fff6bf', 1)}
+      ${[114, 246].map(x => oval(x, 190.5, 2.3, 2.3, '#fff5a3') + oval(x, 190, 2.3, 2.3, '#6d310e') +
+        oval(x, 190, 1.6, 1.6, brass) + line(`M${x - 1} 191l2 -2`, '#692c0b', .8)).join('')}
+      <text x="180" y="194.3" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif"
+        font-weight="900" font-size="12.5" letter-spacing=".7" fill="#301406"
+        textLength="${Math.min(119, label.length * 7.1)}" lengthAdjust="spacingAndGlyphs">${label}</text>
+      ${glint(104, 174, 4.8)}`;
+  }
+
+  // Each node owns the rail on either side of it. Mirror D1–D3 for D6–D4, leaving D7 at the apex.
+  function dailyOrbit({ prefix, linear, radial, glow }, brass, amber, done, next, claim) {
+    const left = ['M91 181Q73 170 64 154Q57 142 56 129', 'M56 129Q55 116 58 104Q61 92 71 79',
+      'M71 79Q80 67 92 58Q110 45 133 38'];
+    const apex = 'M133 38Q156 31 180 31T227 38';
+    const mirror = art => `<g transform="translate(360 0) scale(-1 1)">${art}</g>`;
+    function rail(shade, width) {
+      return line(left.join('') + apex, shade, width) + mirror(line(left.join(''), shade, width));
+    }
+    function segment(d, day) {
+      return day > done ? '' : line(d, '#ff8900', 9, .24) + line(d, '#ffb20b', 4) + line(d, '#fff5a3', 1.7);
+    }
+    const orbit = rail('#09070a', 7) + rail('#936031', 5) + rail('#392419', 3) +
+      left.map((d, i) => segment(d, i + 1) + mirror(segment(d, 6 - i))).join('') + segment(apex, 7);
+    const rim = linear(['#fffde5', '#ffdc73', '#a35308', '#592504', '#ffc335', '#fffac5'], diagonal);
+    const socket = linear(['#443527', '#e8c386', '#845628', '#342217', '#c5985b'], diagonal);
+    const dark = linear(['#0b0b13', '#1a1a23', '#383435'], vertical);
+    const gold = radial(['#fff9be', '#ffda54', '#f8a51b', '#c86304'], 'cx=".38" cy=".26" r=".8"');
+    const beacon = radial(['#fffadb', '#ffe784', '#ffad0c', '#ff7500'], 'cx=".5" cy=".42" r=".6"');
+    const halo = glow('#ffe351');
+    const jackpot = done === 7 || (next === 7 && claim);
+    const prism = jackpot && glow('#3deaff');
+    const sparks = jackpot ? `
+      ${oval(180, 29, 72, 39, halo, .64)}
+      ${[146, 214].map(x => oval(x, 23, 14, 14, prism, .93) +
+        path(`M${x} 14l2 7 5 2-5 2-2 7-2-7-5-2 5-2Z`, '#6cffff') + glint(x, 23, 7)).join('')}
+      ${star(153, 44, .34, rim)}${star(207, 44, .34, rim)}
+      ${glint(161, 9, 4)}${glint(199, 9, 4)}${glint(131, 30, 3)}${glint(229, 30, 3)}` : '';
+
+    function node(day, x, y) {
+      const last = day === 7, r = last ? 17 : 13;
+      const earned = day <= done, active = !earned && day === next && claim;
+      const lit = earned || active;
+      const face = earned ? gold : active ? beacon : dark;
+      const pulse = active ? dailyPulse(prefix,
+        `<circle r="${r + (last ? 6 : 4)}" fill="none" stroke="#ffe775" stroke-width="2"/>`) : '';
+      return at(x, y, `
+        ${lit ? oval(0, 0, r * 2.3, r * 2.3, amber, active ? 1 : .64) : ''}
+        ${active ? oval(0, 0, r * 1.9, r * 1.9, halo) + pulse : ''}
+        ${last ? oval(0, 0, 20.5, 20.5, brass) + oval(0, 0, 19, 19, '#46200a') : ''}
+        ${oval(0, 1, r + 1.5, r + 1.5, '#0e0908')}
+        ${oval(0, 0, r + .7, r + .7, active ? '#fffbc6' : lit ? rim : socket)}
+        ${oval(0, 0, r - 1, r - 1, lit ? '#9a4804' : '#07060c')}
+        ${oval(0, 0, r - 1.8, r - 1.8, face)}
+        ${lit ? line(`M${-r + 3} -4Q-4 ${-r - 1} 4 ${-r + 3}`, '#fffbe1', 1.2, .86) : ''}
+        ${earned ? `<path d="M-4 -4.7L-1.3 -2L4 -7.5" fill="none" stroke="#472108" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        <text y="${earned ? (last ? 10 : 8) : 4.2}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900"
+          font-size="${(earned ? 9.5 : 11.5) + (last ? 2 : 0)}" fill="${lit ? '#351708' : '#ffe5b4'}">D${day}</text>
+        ${active ? glint(r - 2, -7, 5.5) : ''}`);
+    }
+    return orbit + sparks + node(1, 64, 154) + node(2, 58, 104) + node(3, 92, 58) +
+      node(4, 268, 58) + node(5, 302, 104) + node(6, 296, 154) + node(7, 180, 32) +
+      at(180, 13.5, at(-230, -20, crown(rim, brass, amber)), .54);
+  }
+
+  function dailyStreakBallSVG(doneThru = 0, nextDay = 1, canClaim = false, streak = 0) {
+    const done = clampDay(doneThru, 0), next = clampDay(nextDay, 1);
+    const claim = !!canClaim, strk = Math.max(0, streak | 0);
+    const art = paints(`db-${++dailyInst}-`);
+    const brass = art.linear(['#854310', '#ffda71', '#fff7b3', '#ae570b', '#ffd55e', '#a65b18', '#fffab6', '#e6962a', '#784019']);
+    const amber = art.glow('#ff910d');
+    const scene = dailyArena(art, amber) + dailyOrbit(art, brass, amber, done, next, claim) +
+      dailyPlinth(art, brass, amber, strk) + at(180, 114, dailyBasketball(art));
+    const label = `7-Day Login Streak, ${done} of 7 days complete` +
+      (strk ? `, ${strk}-day streak` : '') + (claim && next > done ? `, day ${next} ready to claim` : '') +
+      (done === 7 ? ', GOAT Jackpot earned' : next === 7 && claim ? ', GOAT Jackpot ready' : '');
+    return art.svg(360, 220, scene, `preserveAspectRatio="xMidYMid meet" role="img" aria-label="${label}"`);
+  }
+
+  function dailyMiniBallSVG(doneThru = 0, canClaim = false) {
+    const done = clampDay(doneThru, 0);
+    const art = paints(`dbm-${++dailyInst}-`);
+    const brass = art.linear(['#93612b', '#3a271c', '#6c4926'], diagonal);
+    const gold = art.linear(['#fffed3', '#ffcd38', '#ffad15'], diagonal);
+    const step = 2 * Math.PI / 7;
+    const point = a => `${num(19 * Math.sin(a))} ${num(-19 * Math.cos(a))}`;
+    const ring = repeat(7, i => {
+      const arc = `M${point(i * step + .1)}A19 19 0 0 1 ${point((i + 1) * step - .1)}`;
+      return i < done ? line(arc, '#ffa20c', 5.4, .28) + line(arc, gold, 3.3) : line(arc, brass, 3);
+    });
+    const halo = canClaim ? oval(0, 0, 22, 22, art.radial([[.6, '#ff8004', 0], [.86, '#ffbe2c', .61], [1, '#ff9700', 0]])) : '';
+    const spark = canClaim ? at(14, -14, dailyPulse(art.prefix,
+      oval(0, 0, 6.8, 6.8, art.glow('#ffad1b')) + glint(0, 0, 6))) : '';
+    return art.svg(44, 44, at(22, 22, oval(0, 0, 20.5, 20.5, '#110d10') + halo + ring +
+      at(0, 0, dailyBasketball(art, true), 13.5 / 48) + spark), 'aria-hidden="true" height="44"');
+  }
+
   return {
     UNLEASHED_BG, UNLEASHED_LOGO_URI, splashLogoSize, renderUnleashedSplash, playUnleashedSplash,
-    homeHeroBackdropSVG, homeRankedCardsArt, homeArcadeArtSVG
+    homeHeroBackdropSVG, homeRankedCardsArt, homeArcadeArtSVG, homeSettingsArt,
+    dailyStreakBallSVG, dailyMiniBallSVG
   };
 })();

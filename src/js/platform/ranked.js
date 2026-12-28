@@ -3,6 +3,9 @@
 // Never makes network calls under Witness / REPLAY / SAVE_OFF. All local storage goes through Store.
 const RANKED=(()=>{
   const MOCK_KEY='bag_ranked_mock';
+  const DEF_SEEN_KEY='bag_rk_def_seen';
+  let lastDefCheckAt=0;
+  let defCheckPending=false;
   const state={
     tab:'squad', // 'squad'|'vault'|'match'|'ladder'|'defense'
     loading:false,
@@ -27,6 +30,8 @@ const RANKED=(()=>{
     ladderMe:null,
     ladderTotal:0,
     defenseLog:[],
+    unreadDefenses:{total:0,losses:0,latest:null},
+    defenseShieldUntil:null,
     exhibitionMySquad:null,
     recentOppIds:[],
     vaultFilter:'all',
@@ -719,24 +724,182 @@ const RANKED=(()=>{
     }
   }
 
+  function readDefenseSeen(){
+    const raw=Store.obj(DEF_SEEN_KEY);
+    const seenAt=typeof raw.seenAt==='number'&&isFinite(raw.seenAt)?raw.seenAt:0;
+    const seenIds=Array.isArray(raw.seenIds)?raw.seenIds.map(x=>String(x||'')).filter(Boolean):[];
+    return{seenAt,seenIds};
+  }
+
+  function computeUnreadDefenses(rows){
+    const list=Array.isArray(rows)?rows:[];
+    const{seenAt,seenIds}=readDefenseSeen();
+    const seenSet=new Set(seenIds);
+    let total=0,losses=0,latest=null,latestTs=-1;
+    for(const r of list){
+      if(!r||typeof r!=='object')continue;
+      const id=r.id!=null?String(r.id):'';
+      if(id&&seenSet.has(id))continue;
+      const ts=r.created_at?Date.parse(r.created_at):NaN;
+      if(seenAt&&(!isFinite(ts)||ts<=seenAt))continue;
+      total++;
+      if(!r.defended)losses++;
+      const cmp=isFinite(ts)?ts:0;
+      if(!latest||cmp>latestTs){latest=r;latestTs=cmp;}
+    }
+    return{total,losses,latest};
+  }
+
+  function persistDefensesSeen(rows){
+    const prev=readDefenseSeen();
+    const list=Array.isArray(rows)?rows:[];
+    const idSet=new Set(prev.seenIds);
+    let maxTs=prev.seenAt||0;
+    for(const r of list){
+      if(!r||typeof r!=='object')continue;
+      if(r.id!=null)idSet.add(String(r.id));
+      const ts=r.created_at?Date.parse(r.created_at):NaN;
+      if(isFinite(ts)&&ts>maxTs)maxTs=ts;
+    }
+    const latest=state.unreadDefenses&&state.unreadDefenses.latest;
+    if(latest&&latest.id!=null){
+      idSet.add(String(latest.id));
+      const lts=latest.created_at?Date.parse(latest.created_at):NaN;
+      if(isFinite(lts)&&lts>maxTs)maxTs=lts;
+    }
+    const seenAt=maxTs>0?maxTs:Date.now();
+    const seenIds=Array.from(idSet).slice(-50);
+    Store.setJson(DEF_SEEN_KEY,{seenAt,seenIds});
+  }
+
+  function mockDefenseShieldUntil(rows,mockObj){
+    const now=Date.now();
+    if(mockObj&&mockObj.defenseShieldUntil){
+      const ts=Date.parse(mockObj.defenseShieldUntil);
+      if(isFinite(ts)&&ts>now)return new Date(ts).toISOString();
+    }
+    if(!Array.isArray(rows)||!rows.length)return null;
+    let best=0;
+    for(const r of rows){
+      if(!r||!r.created_at)continue;
+      const ts=Date.parse(r.created_at);
+      if(!isFinite(ts))continue;
+      const dur=r.defended?30*60*1000:4*60*60*1000;
+      const until=ts+dur;
+      if(until>now&&until>best)best=until;
+    }
+    return best>now?new Date(best).toISOString():null;
+  }
+
+  function parseShieldUntil(status){
+    const s=Array.isArray(status)?status[0]:status;
+    if(!s||typeof s!=='object')return null;
+    const raw=s.defense_shield_until||s.shield_until||s.until||null;
+    if(raw){
+      const ts=Date.parse(raw);
+      if(isFinite(ts))return new Date(ts).toISOString();
+    }
+    const rem=Number(s.shield_remaining_seconds||s.remaining_seconds||0);
+    if(isFinite(rem)&&rem>0)return new Date(Date.now()+rem*1000).toISOString();
+    return null;
+  }
+
+  function formatShieldLabel(ms){
+    const mins=Math.max(1,Math.ceil(ms/60000));
+    const h=Math.floor(mins/60),m=mins%60;
+    if(h>0)return m>0?`${h}h ${m}m`:`${h}h`;
+    return`${m}m`;
+  }
+
+  function defenseAlert(){
+    return state.unreadDefenses||{total:0,losses:0,latest:null};
+  }
+
+  function shieldInfo(){
+    const until=state.defenseShieldUntil||null;
+    if(!until)return{active:false,until:null,label:''};
+    const ms=Date.parse(until)-Date.now();
+    if(!isFinite(ms)||ms<=0)return{active:false,until:null,label:''};
+    return{active:true,until,label:formatShieldLabel(ms)};
+  }
+
+  function markDefensesSeen(){
+    persistDefensesSeen(state.defenseLog);
+    state.unreadDefenses={total:0,losses:0,latest:null};
+    safeRender();
+    return state.unreadDefenses;
+  }
+
+  async function fetchDefenseData(me){
+    if(!isMock()){
+      try{
+        const[logRes,statRes]=await Promise.allSettled([
+          rpc('get_ranked_defense_log',{p_player_id:me.player_id,p_limit:20}),
+          rpc('get_ranked_defense_status',{p_player_id:me.player_id})
+        ]);
+        if(logRes.status==='fulfilled'&&Array.isArray(logRes.value)){
+          const rows=logRes.value.map(normDefenseRow);
+          const shieldUntil=statRes.status==='fulfilled'?parseShieldUntil(statRes.value):state.defenseShieldUntil;
+          return{rows,shieldUntil};
+        }
+      }catch(e){
+        // Fall back to mock defense log if offline
+      }
+    }
+    const m=loadMock();
+    const rows=m.defense.map(normDefenseRow);
+    return{rows,shieldUntil:mockDefenseShieldUntil(rows,m)};
+  }
+
+  async function checkDefenses(force){
+    if(blocked())return state.unreadDefenses;
+    const now=Date.now();
+    if(!force&&(defCheckPending||(lastDefCheckAt&&now-lastDefCheckAt<60000))){
+      return state.unreadDefenses;
+    }
+    defCheckPending=true;
+    lastDefCheckAt=now;
+    try{
+      const me=await safeProfile();
+      const{rows,shieldUntil}=await fetchDefenseData(me);
+      const prevUnread=state.unreadDefenses||{total:0,losses:0,latest:null};
+      const prevLatestId=prevUnread.latest&&prevUnread.latest.id!=null?String(prevUnread.latest.id):'';
+      const prevShield=state.defenseShieldUntil||null;
+      state.defenseLog=rows;
+      state.defenseShieldUntil=shieldUntil||null;
+      const nextUnread=state.tab==='defense'?{total:0,losses:0,latest:null}:computeUnreadDefenses(rows);
+      if(state.tab==='defense')persistDefensesSeen(rows);
+      state.unreadDefenses=nextUnread;
+      const nextLatestId=nextUnread.latest&&nextUnread.latest.id!=null?String(nextUnread.latest.id):'';
+      const changed=
+        prevUnread.total!==nextUnread.total||
+        prevUnread.losses!==nextUnread.losses||
+        prevLatestId!==nextLatestId||
+        prevShield!==state.defenseShieldUntil;
+      if(changed)safeRender();
+      return state.unreadDefenses;
+    }catch(e){
+      return state.unreadDefenses;
+    }finally{
+      defCheckPending=false;
+    }
+  }
+
   async function loadDefenseLog(){
     refreshLocalRating();
     state.err='';state.loading=true;safeRender();
     try{
       const me=await safeProfile();
-      if(!isMock()){
-        try{
-          const rows=await rpc('get_ranked_defense_log',{p_player_id:me.player_id,p_limit:20});
-          if(Array.isArray(rows)){
-            state.defenseLog=rows.map(normDefenseRow);
-            return state.defenseLog;
-          }
-        }catch(e){
-          // Fall back to mock defense log if offline
-        }
+      lastDefCheckAt=Date.now();
+      const{rows,shieldUntil}=await fetchDefenseData(me);
+      state.defenseLog=rows;
+      state.defenseShieldUntil=shieldUntil||null;
+      if(state.tab==='defense'){
+        persistDefensesSeen(rows);
+        state.unreadDefenses={total:0,losses:0,latest:null};
+      }else{
+        state.unreadDefenses=computeUnreadDefenses(rows);
       }
-      const m=loadMock();
-      state.defenseLog=m.defense.map(normDefenseRow);
       return state.defenseLog;
     }catch(e){
       state.err=String(e&&e.message||e);
@@ -746,6 +909,19 @@ const RANKED=(()=>{
       state.loading=false;
       safeRender();
     }
+  }
+
+  function doubleActiveMatchPP(){
+    const m=state.activeMatch;
+    if(!m||m.mode==='exhibition'||m.ppDoubled)return{ok:false};
+    const amt=(m.pp&&typeof m.pp.total==='number')?m.pp.total:(typeof m.ppEarned==='number'?m.ppEarned:0);
+    if(amt<=0)return{ok:false};
+    addPrismPoints(amt);
+    m.ppDoubled=true;
+    m.ppDoubledBonus=amt;
+    state.notice='Doubled Ranked Prism Points (+'+amt+' PP)!';
+    safeRender();
+    return{ok:true,added:amt,total:amt*2};
   }
 
   function refresh(){
@@ -770,6 +946,7 @@ const RANKED=(()=>{
 
   return{
     state,configured,isMock,boot,open,refresh,
-    syncSquad,findOpponent,startSeries,loadLadder,loadDefenseLog,exhibitionSquad
+    syncSquad,findOpponent,startSeries,loadLadder,loadDefenseLog,exhibitionSquad,
+    checkDefenses,markDefensesSeen,defenseAlert,shieldInfo,doubleActiveMatchPP
   };
 })();

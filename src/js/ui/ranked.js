@@ -13,6 +13,21 @@ function rkState(){
   return u.rkFallback;
 }
 
+function rkDefenseAlert(){
+  try{return typeof RANKED!=='undefined'&&typeof RANKED.defenseAlert==='function'?(RANKED.defenseAlert()||{total:0,losses:0,latest:null}):{total:0,losses:0,latest:null};}
+  catch{return{total:0,losses:0,latest:null};}
+}
+
+function rkShieldInfo(){
+  try{return typeof RANKED!=='undefined'&&typeof RANKED.shieldInfo==='function'?(RANKED.shieldInfo()||{active:false,until:null,label:''}):{active:false,until:null,label:''};}
+  catch{return{active:false,until:null,label:''};}
+}
+
+function rkQuietCheckDefenses(){
+  if(REPLAY||globalThis.__io||globalThis.__witnessApi)return;
+  try{if(typeof RANKED!=='undefined'&&typeof RANKED.checkDefenses==='function')RANKED.checkDefenses();}catch{}
+}
+
 function rkSetTab(t){
   rkStopFastSim();
   const st=rkState();
@@ -20,7 +35,10 @@ function rkSetTab(t){
   UI().rkPickerSlot=null;UI().rkMeltId=null;
   if(typeof RANKED!=='undefined'){
     if(t==='ladder'&&typeof RANKED.loadLadder==='function')RANKED.loadLadder();
-    if(t==='defense'&&typeof RANKED.loadDefenseLog==='function')RANKED.loadDefenseLog();
+    if(t==='defense'){
+      if(typeof RANKED.markDefensesSeen==='function')RANKED.markDefensesSeen();
+      if(typeof RANKED.loadDefenseLog==='function')RANKED.loadDefenseLog();
+    }
   }
   render();scrollTo(0,0);
 }
@@ -176,7 +194,8 @@ function rkRenderCard(card,opts){
 
 function rkDivBadge(mmr){
   const d=typeof divisionOf==='function'?divisionOf(mmr):{key:'bronze',name:'Bronze'};
-  return`<span class="pill rk-div rk-div-${esc(d.key)}">${icon('trophy','ici c-gold')}${esc(d.name)}</span>`;
+  const crest=typeof divisionCrest==='function'?divisionCrest(d.name||d.key,'ic-crest'):icon('trophy','ici c-gold');
+  return`<span class="pill rk-div rk-div-${esc(d.key)}">${crest}${esc(d.name)}</span>`;
 }
 
 function rkAvatarMini(look,frameId,cosmetics,size){
@@ -238,7 +257,7 @@ function rkHeaderHTML(st){
       </div>
     </div>
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.8rem">
-      <span class="muted">Weekly Rated Cap: <b>${en.weekCap-en.weekLeft}/${en.weekCap}</b>${!en.firstWinDone?` · <span class="gold">${icon('prism','ici')}+25 PP First Win bonus ready</span>`:''}</span>
+      <span class="muted">Weekly Rated Cap: <b>${en.weekCap-en.weekLeft}/${en.weekCap}</b>${!en.firstWinDone?` · <span class="gold">${icon('prism','ici')}+6 PP First Win bonus ready</span>`:''}</span>
       ${canTicket?`<button class="ghost sm" onclick="typeof rkBuyRankedTicket==='function'?rkBuyRankedTicket():openBonusSheet('ranked_ticket')">🎟️ +1 Ticket</button>`:''}
     </div>
   </div>`;
@@ -270,7 +289,7 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
         </div>
         <div style="text-align:right;flex:none"><b class="${sf.fit>=88?'good':sf.fit<70?'bad':'gold'}">${sf.fit}%</b><small>Fit</small></div>
       </button>`;
-    }).join('')}</div>`:`<div class="sub">No Hall of Fame cards in your Vault yet. Finish a Hall of Fame career to mint your first trading card!</div>`}
+    }).join('')}</div>`:`<div class="sub">No GOAT cards in your Vault yet. Finish a GOAT-difficulty career to mint your first Ranked trading card!</div>`}
   </div>`;
 }
 
@@ -298,7 +317,7 @@ function rkSquadTabHTML(st){
 
   const courtSlots=`<div class="card rk-court">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="sh" style="margin:0">🏟️ <span>All-Time Starting 5</span></div>
+      <div class="sh" style="margin:0">${icon('court')} <span>All-Time Starting 5</span></div>
       <div class="row" style="gap:6px">
         ${!full&&goatCards.length>=5?`<button class="sm" onclick="rkAutoFill5()">✨ Auto-Fill Best 5</button>`:''}
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
@@ -327,31 +346,20 @@ function rkSquadTabHTML(st){
     <div class="note" style="margin-top:10px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>`;
 
-  const ctas=`<div class="card rk-cta">
-    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button onclick="rkScoutOpp(false)" ${!unlocked||!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Opponent</button>
-      <button class="ghost" onclick="rkScoutOpp(true)" ${!allCards.length||st.busy?'disabled':''}>🏀 Exhibition Practice</button>
-    </div>
-    ${!unlocked?`<div class="note" style="margin-top:8px">Retire 5 GOAT-difficulty builds to unlock Rated matches. Exhibition Practice is open with any card + loaners!</div>`
-      :!full?`<div class="note" style="margin-top:8px">Rated matches require a full 5-man GOAT Starting 5. Exhibition Practice is free with 1+ cards + loaners!</div>`
-      :en.totalAvailable<=0?`<div class="note" style="margin-top:8px">Daily free Ranked energy used (0 left). Grab a Bonus Ticket above or play unlimited Exhibition Practice!</div>`:''}
-  </div>`;
-
   return progressCard
     +(pickerSlot!=null?rkSlotPickerHTML(pickerSlot,goatCards,activeIds):'')
     +courtSlots
     +(rated&&typeof rankedTeamIdentityHTML==='function'?rankedTeamIdentityHTML(rated,chemObj):'')
-    +(rated?rkChemBlock(rated):'')
-    +ctas;
+    +(rated?rkChemBlock(rated):'');
 }
 
 function rkPrismPressHTML(st){
-  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:600,remaining:600,bundles:[]};
+  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:180,remaining:180,bundles:[]};
   const g=typeof gems==='function'?gems():0;
   return`<div class="card rk-press">
     <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
-      ?`<div class="ev bad">🔒 <span>Complete your <b>5-man HOF Starting 5</b> to unlock the Prism Press. Weekly cap: 600 PP.</span></div>`
+      ?`<div class="ev bad">🔒 <span>Complete your <b>5-man GOAT Starting 5</b> to unlock the Prism Press. Weekly cap: ${info.cap} PP.</span></div>`
       :`<div class="sub">Convert Gems into Prism Points to upgrade your trading cards (capped at ${info.cap} PP/week · <b>${info.remaining} PP</b> left · You have <b>${g} gems</b>).</div>
         <div class="bar" style="margin:8px 0 10px"><i style="width:${Math.min(100,Math.round(info.converted/Math.max(1,info.cap)*100))}%"></i></div>
         ${st.pressMsg?`<div class="ev good" style="margin-bottom:8px">${esc(st.pressMsg)}</div>`:''}
@@ -392,7 +400,7 @@ function rkVaultTabHTML(st){
       const wins=c.rankedWins|0;
       const winOk=!next||wins>=next.winGate;
       const ppOk=!next||bal>=next.cost;
-      const refund=typeof salvagePrismRefund==='function'?salvagePrismRefund(p):15;
+      const refund=typeof salvagePrismRefund==='function'?salvagePrismRefund(p):5;
       const armed=meltId===c.id;
       const vaultLock=p>=7;
       return`<div class="card rk-vault-item" style="margin:0;display:flex;flex-direction:column;gap:8px;align-items:center">
@@ -421,7 +429,7 @@ function rkVaultTabHTML(st){
 
   return`<div class="card" style="padding:10px 14px">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div class="sh" style="margin:0">🃏 <span>GOAT CARD VAULT</span></div>
+      <div class="sh" style="margin:0">${icon('vault')} <span>GOAT CARD VAULT</span></div>
       <span class="sub" style="margin:0;font-size:.76rem">Tap to flip · Double-tap to enlarge</span>
     </div>
     <div class="seg sm">${filters.map(([k,l])=>`<button class="${flt===k?'on':''}" onclick="rkSetFilter('${k}')">${l}</button>`).join('')}</div>
@@ -537,7 +545,7 @@ function rkSeriesTheaterHTML(st){
         ?rkBoxTableHTML(myName+' · Series Averages',mb.seriesStats[0],true)+rkBoxTableHTML(oppName+' · Series Averages',mb.seriesStats[1],true)
         :rkBoxTableHTML(myName+' · Game '+g.game,g.boxA,false)+rkBoxTableHTML(oppName+' · Game '+g.game,g.boxB,false)):''}
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-        <button onclick="rkClearMatch();rkScoutOpp(${isExh})">${isExh?'🏀 New Exhibition':'🔥 Scout Next'}</button>
+        <button onclick="rkClearMatch();rkScoutOpp(${isExh})">${isExh?`${icon('ball','ici')} New Exhibition`:`${icon('swords','ici')} Find Opponent`}</button>
         <button class="ghost" onclick="rkClearMatch();rkSetTab('squad')">◀ Starting 5</button>
       </div>
     </div>`}
@@ -556,12 +564,9 @@ function rkMatchTabHTML(st){
 
   if(!st.opponent){
     return`<div class="card" style="text-align:center;padding:22px 14px">
-      <div class="sh" style="justify-content:center">⚔️ <span>Matchup &amp; 2K SimCast Series</span></div>
-      <div class="sub">Scout an opponent's Starting 5, check Tactical Style Edge &amp; Locker-Room Chemistry, flip or double-tap any card, then tip off a Best-of-7 SimCast!</div>
-      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-        <button onclick="rkScoutOpp(false)" ${!unlocked||!full||en.totalAvailable<=0||st.busy?'disabled':''}>🔥 Scout Rated Opponent</button>
-        <button class="ghost" onclick="rkScoutOpp(true)" ${!allCards.length||st.busy?'disabled':''}>🏀 Exhibition Practice</button>
-      </div>
+      <div class="sh" style="justify-content:center">${icon('swords')} <span>Matchup &amp; Live View Series</span></div>
+      <div class="sub">Find an opponent's Starting 5, check Tactical Style Edge &amp; Locker-Room Chemistry, flip or double-tap any card, then tip off a Best-of-7 Live View!</div>
+      <div class="note" style="margin-top:10px">Tap <b>Find Opponent</b> or <b>Exhibition</b> in the bar below to load a matchup.</div>
     </div>`;
   }
 
@@ -584,7 +589,7 @@ function rkMatchTabHTML(st){
         <div>
           <div style="font-weight:800;font-size:1.05rem">${esc(opp.display_name||opp.name||'Opponent')} ${opp.isAi?'<span class="pill">AI Squad</span>':''}</div>
           ${opp.equipped_title&&typeof prestigeTitleHTML==='function'?prestigeTitleHTML(opp.equipped_title):''}
-          <div class="sub" style="margin-top:2px">${rkDivBadge(opp.mmr||1000)} <b>${opp.mmr||1000} MMR</b>${opp.style?' · '+esc(opp.style):''}</div>
+          <div class="sub" style="margin-top:2px">${rkDivBadge(opp.mmr||1000)} <b>${opp.mmr||1000} MMR</b>${opp.style?` · ${typeof styleIcon==='function'?styleIcon(opp.style_id||opp.style,'ici ic-style'):''}${esc(opp.style)}`:''}</div>
         </div>
       </div>
       <button class="ghost sm" onclick="rkFlipAllOpp()">🔄 Flip All 5</button>
@@ -593,7 +598,7 @@ function rkMatchTabHTML(st){
   </div>
 
   <div class="card">
-    <div class="sh">🛡️ <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Scout Opponent (Flip All 5)</button></div>
+    <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
     <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
       ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
     </div>
@@ -608,19 +613,20 @@ function rkMatchTabHTML(st){
 
   ${myRated?rkChemBlock(myRated,oppRated):''}
 
-  <div class="card">
-    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button onclick="rkPlaySeries('${mode}')" ${st.busy?'disabled':''}>${isExh?'🏀 Tip Off Exhibition':isRev?'⚔️ Tip Off Revenge':'🔥 Tip Off Rated Series'}</button>
-      <button class="ghost" onclick="rkScoutOpp(${isExh})" ${st.busy?'disabled':''}>🔄 Scout Another</button>
+  <div class="dock rk-dock"><div class="in">
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <button class="ghost sm" style="padding:8px 10px;font-size:.82rem;white-space:nowrap" onclick="rkSetTab('squad')">‹ Lineup</button>
+      <button class="grow" onclick="rkTipOffSeries('${mode}')" ${st.busy?'disabled':''}>${icon(isRev?'swords':'ball','ici')} ${isExh?'Tip Off Exhibition':isRev?'Tip Off Revenge':'Tip Off Series'}</button>
+      <button class="ghost sm" style="padding:8px 10px;font-size:.82rem;white-space:nowrap" onclick="rkScoutOpp(${isExh})" ${st.busy?'disabled':''}>${icon('refresh','ici')} Find Opponent</button>
     </div>
-  </div>`;
+  </div></div>`;
 }
 
 function rkLadderTabHTML(st){
   const rows=Array.isArray(st.ladder)?st.ladder:[];
   const meId=typeof LB!=='undefined'&&LB.state&&LB.state.profile&&LB.state.profile.player_id;
   return`<div class="card">
-    <div class="sh">🏆 <span class="grow">Global Ranked Starting 5 Ladder</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="typeof RANKED!=='undefined'&&RANKED.loadLadder()">🔄</button></div>
+    <div class="sh">${icon('trophy')} <span class="grow">Global Ranked Starting 5 Ladder</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="typeof RANKED!=='undefined'&&RANKED.loadLadder()">🔄</button></div>
     <div class="sub">Weekly competitive divisions from Bronze to GOAT Tier. Soft-resets Monday 00:00 UTC.</div>
     ${st.loading&&!rows.length?`<div class="sub" style="text-align:center;padding:16px 0">Loading Ranked Ladder…</div>`
       :rows.length?`<div class="lblist" style="margin-top:8px">${rows.map((r,i)=>{
@@ -631,13 +637,16 @@ function rkLadderTabHTML(st){
         const fr=r.equipped_frame||(lo&&lo.frame)||null;
         const ti=r.equipped_title||(lo&&lo.title)||null;
         const av=r.equipped_cosmetics||(lo&&lo.avatar)||[];
+        const stId=r.style_id||r.style||null;
+        const stKnown=stId&&typeof RANKED_STYLES!=='undefined'&&RANKED_STYLES[stId];
+        const stBadge=stId?`<span class="pill" style="margin:0;font-size:.7rem">${typeof styleIcon==='function'?styleIcon(stId,'ici ic-style'):''}${esc(stKnown?stKnown.short:(r.style_name||stId))}</span>`:'';
         return`<div class="lbrow ${mine?'mine':''}">
           <div class="lbrank ${rkCls}">#${rk}</div>
           <div class="lbav">${rkAvatarMini(r.avatar_look,fr,av,44)}</div>
           <div class="grow" style="min-width:0">
             <div class="hname"><b>${esc(r.display_name||'Player')}${mine?' <span class="gold">(you)</span>':''}</b></div>
             ${ti&&typeof prestigeTitleHTML==='function'?`<div style="margin:2px 0">${prestigeTitleHTML(ti)}</div>`:''}
-            <div class="hstats" style="margin-top:3px">${rkDivBadge(r.mmr||1000)}<span><b>${r.wins||0}-${r.losses||0}</b> W-L</span></div>
+            <div class="hstats" style="margin-top:3px">${rkDivBadge(r.mmr||1000)}${stBadge}<span><b>${r.wins||0}-${r.losses||0}</b> W-L</span></div>
           </div>
           <div class="lbscore"><b>${r.mmr||1000}</b><small>MMR</small></div>
         </div>`;
@@ -648,9 +657,13 @@ function rkLadderTabHTML(st){
 
 function rkDefenseTabHTML(st){
   const rows=Array.isArray(st.defenseLog)?st.defenseLog:[];
+  const shield=rkShieldInfo();
+  const shieldBanner=shield&&shield.active
+    ?`<div class="rk-shield-bar">${icon('shield','ici')} <div class="grow"><b>Squad Cooldown Shield Active · ${esc(shield.label||'Active')} remaining</b> — opponents cannot draw your squad until the timer ends. You never lose MMR on defense!</div></div>`
+    :`<div class="rk-shield-bar">${icon('shield','ici')} <div class="grow"><b>Ready to Defend</b> · 4h shield triggers automatically after a defense loss (30m breather after a win). <b>You never lose MMR on defense!</b></div></div>`;
   return`<div class="card">
-    <div class="sh">🛡️ <span class="grow">Defense Log</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="typeof RANKED!=='undefined'&&RANKED.loadDefenseLog()">🔄</button></div>
-    <div class="ev good" style="margin:4px 0 8px">🛡️ <span>Your Starting 5 defends automatically while you're offline. <b>You never lose MMR on defense!</b></span></div>
+    <div class="sh">${icon('defense')} <span class="grow">Defense Log</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="typeof RANKED!=='undefined'&&RANKED.loadDefenseLog()">🔄</button></div>
+    ${shieldBanner}
     ${st.loading&&!rows.length?`<div class="sub" style="text-align:center;padding:16px 0">Loading Defense Log…</div>`
       :rows.length?`<div class="lblist">${rows.map((r,i)=>{
         const defended=r.defended!=null?!!r.defended:(r.winner==='defender'||r.result==='W');
@@ -668,19 +681,68 @@ function rkDefenseTabHTML(st){
   </div>`;
 }
 
+function rkDockHTML(st){
+  const allCards=typeof rankCardList==='function'?rankCardList():[];
+  const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():allCards;
+  const prog=typeof rankedProgress==='function'?rankedProgress():{qualifyingRetirements:goatCards.length,unlocked:goatCards.length>=5};
+  const unlocked=!!prog.unlocked;
+  const full=typeof hasFullStarting5==='function'&&hasFullStarting5();
+  const en=typeof rankedEnergyInfo==='function'?rankedEnergyInfo():{totalAvailable:5};
+
+  if(st.opponent){
+    const oppName=st.opponent.display_name||st.opponent.name||'Opponent';
+    const isExh=!!st.opponent.isExhibition||!full;
+    return`<div class="dock rk-dock"><div class="in">
+      <div class="meta"><span>Matchup ready vs <b>${esc(oppName)}</b></span><span>${isExh?'Exhibition':`${en.totalAvailable} energy`}</span></div>
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button onclick="rkSetTab('match')">${icon('swords','ici')} Resume Matchup</button>
+        <button class="ghost" onclick="rkScoutOpp(${isExh})" ${st.busy?'disabled':''}>${icon('refresh','ici')} Find Opponent</button>
+      </div>
+    </div></div>`;
+  }
+
+  let hint='';
+  if(!unlocked){
+    const need=Math.max(0,5-(prog.qualifyingRetirements||0));
+    hint=`<div class="meta"><span>${icon('lock','ici')} Retire ${need} more GOAT build${need===1?'':'s'} for Rated</span><span>Exhibition open</span></div>`;
+  }else if(!full){
+    hint=`<div class="meta"><span>${icon('court','ici')} Fill all 5 GOAT slots for Rated</span><span>Exhibition open</span></div>`;
+  }else if(en.totalAvailable<=0){
+    hint=`<div class="meta"><span>0 Rated energy left today</span><span>Exhibition open</span></div>`;
+  }
+
+  return`<div class="dock rk-dock"><div class="in">
+    ${hint}
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button onclick="rkScoutOpp(false)" ${!unlocked||!full||en.totalAvailable<=0||st.busy?'disabled':''}>${icon('swords','ici')} Find Opponent</button>
+      <button class="ghost" onclick="rkScoutOpp(true)" ${!allCards.length||st.busy?'disabled':''}>${icon('ball','ici')} Exhibition</button>
+    </div>
+  </div></div>`;
+}
+
 function rankedHTML(){
+  rkQuietCheckDefenses();
   const st=rkState();
   const tab=st.tab||'squad';
-  const tabs=[['squad','Starting 5'],['vault','Card Vault'],['match','Matchup'],['ladder','Ladder'],['defense','Defense']];
+  const defAlert=rkDefenseAlert();
+  const tabs=[['squad','court','Starting 5'],['vault','vault','Card Vault'],['match','swords','Matchup'],['ladder','trophy','Ladder'],['defense','defense','Defense']];
+  const inMatchSim=!!(st.activeMatch&&st.matchBox);
+  const scoutOwnsDock=!inMatchSim&&tab==='match'&&!!st.opponent;
+  const hasDock=!inMatchSim;
   let body='';
   if(tab==='squad')body=rkSquadTabHTML(st);
   else if(tab==='vault')body=rkVaultTabHTML(st);
   else if(tab==='match')body=rkMatchTabHTML(st);
   else if(tab==='ladder')body=rkLadderTabHTML(st);
   else if(tab==='defense')body=rkDefenseTabHTML(st);
-  return`${rkHeaderHTML(st)}
-  <div class="seg rk-tabs" style="margin:10px 0 8px">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="rkSetTab('${k}')">${l}</button>`).join('')}</div>
+  const defBanner=defAlert.total>0&&tab!=='defense'
+    ?`<button class="rk-def-banner" onclick="rkSetTab('defense')">${icon('defense','ici')}<div class="grow" style="text-align:left"><b>While you were away: ${defAlert.total} defense${defAlert.total===1?'':'s'}${defAlert.losses?` (${defAlert.losses} loss${defAlert.losses===1?'':'es'})`:''} · Tap for Revenge</b></div><span class="pill bad" style="margin:0;flex:none;font-size:.7rem">${defAlert.losses?defAlert.losses+'L':defAlert.total} ›</span></button>`:'';
+  return`<div class="rk-wrap${hasDock?' rk-has-dock':''}">
+  ${rkHeaderHTML(st)}
+  ${defBanner}
+  <div class="seg rk-tabs" style="margin:10px 0 8px">${tabs.map(([k,ic,l])=>`<button class="${tab===k?'on':''}" onclick="rkSetTab('${k}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;font-size:.72rem;line-height:1.1">${icon(ic,'rk-tab-ic')}<span>${l}</span>${k==='defense'&&defAlert.total>0?`<span class="rk-def-dot">${defAlert.losses?defAlert.losses+'L':defAlert.total}</span>`:''}</button>`).join('')}</div>
   ${st.notice?`<div class="ev good" style="margin:6px 2px">✅ ${esc(st.notice)}</div>`:''}
   ${st.err?`<div class="ev bad" style="margin:6px 2px">⚠️ ${esc(st.err)}</div>`:''}
-  ${body}`;
+  ${body}
+  </div>${hasDock&&!scoutOwnsDock?rkDockHTML(st):''}`;
 }

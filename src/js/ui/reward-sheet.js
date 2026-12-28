@@ -2,7 +2,15 @@
 let bonusBusy=false;
 function bonusAdsReady(p){try{return typeof Plat!=='undefined'&&Plat.adsOn()&&(typeof canWatchBonusAd==='function'?canWatchBonusAd(p):true);}catch{return false;}}
 function bonusTokReady(){return typeof canSpendToken==='function'&&canSpendToken();}
-function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;return typeof canUseBonus==='function'?canUseBonus(p):true;}
+function rankedDoublePPAmount(){
+  try{
+    const m=typeof RANKED!=='undefined'&&RANKED.state?RANKED.state.activeMatch:null;
+    if(!m||m.mode==='exhibition'||m.ppDoubled)return 0;
+    const amt=(m.pp&&typeof m.pp.total==='number')?m.pp.total:(typeof m.ppEarned==='number'?m.ppEarned:0);
+    return amt>0?amt:0;
+  }catch{return 0;}
+}
+function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;if(p==='ranked_double_pp')return rankedDoublePPAmount()>0;return typeof canUseBonus==='function'?canUseBonus(p):true;}
 function bonusAvailable(p){if(!bonusCanUse(p))return false;return bonusTokReady()||bonusAdsReady(p);}
 function bonusViaLabel(p){const t=bonusTokReady(),a=bonusAdsReady(p);return t&&a?'Token or Ad':t?'GOAT Token':'Rewarded Ad';}
 function openBonusSheet(p){if(bonusBusy)return;if(!bonusCanUse(p))return;UI().bonusSheet=p;render();}
@@ -52,6 +60,11 @@ function bonusMeta(p){
     return{title:'Bonus Ranked Match Ticket',sub:'Add +1 rated Starting 5 series ticket today (1×/day, counts toward the 35/week cap).',
       rows:[['Ranked Tickets Today',`${info.totalAvailable}`,`${info.totalAvailable+1}`]]};
   }
+  if(p==='ranked_double_pp'){
+    const amt=rankedDoublePPAmount();
+    return{title:'Double Ranked Prism Points',sub:'Double the Prism Points you earned from this Rated Starting 5 series (works on wins and losses).',
+      rows:[['Prism Points',`+${amt} PP`,`+${amt*2} PP`]]};
+  }
   return null;
 }
 function runBonusAction(p,method,run){
@@ -67,6 +80,10 @@ function runBonusAction(p,method,run){
     if(typeof RANKED!=='undefined'&&RANKED.state)RANKED.state.notice='Granted +1 Bonus Ranked Match Ticket!';
     render();
     return true;
+  }
+  if(p==='ranked_double_pp'){
+    const res=typeof RANKED!=='undefined'&&typeof RANKED.doubleActiveMatchPP==='function'?RANKED.doubleActiveMatchPP():{ok:false};
+    return!!(res&&res.ok);
   }
   return false;
 }
@@ -102,7 +119,7 @@ function bonusSheetHTML(){
   const tok=typeof tokens==='function'?tokens():0;
   const hasTok=bonusTokReady(),adsOn=typeof Plat!=='undefined'&&Plat.adsOn(),canAd=bonusAdsReady(p);
   const busy=bonusBusy||(typeof Plat!=='undefined'&&Plat.busy());
-  const adCapHit=adsOn&&!canAd&&p!=='career_double';
+  const adCapHit=adsOn&&!canAd&&p!=='career_double'&&p!=='ranked_double_pp';
   return`<div class="bsheet" role="dialog" aria-modal="true" aria-label="${esc(m.title)}">
     <div class="bd" onclick="closeBonusSheet()"></div>
     <div class="bcard">
