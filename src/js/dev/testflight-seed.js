@@ -16,7 +16,7 @@ function tfBuildAttrs(base,overrides){
 function tfMakeCard(spec,idx){
   const now=Date.now()-(idx+1)*86400000;
   const arch=ARCHS[spec.archId]||ARCHS.twoway;
-  const traits={work:5,dur:4,clutch:4,coach:4,star:5,motor:4,lead:4,killer:4,late:3,lock:4,touch:4,ageless:4,...(spec.traits||{})};
+  const traits={work:5,dur:4,clutch:4,coach:4,star:5,motor:4,lead:4,killer:4,late:3,lock:4,touch:4,ageless:4,lucky:3,...(spec.traits||{})};
   const card={
     v:1,
     id:spec.id,

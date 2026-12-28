@@ -248,27 +248,28 @@ function combineCreate(seed){
   const s=(seed==null?seedFrom('combine|'+todayKey()):seed)>>>0;
   const r=makeRng(s);
   const reads=[];
+  const slotMs=2100;
   for(let i=0;i<24;i++){
     const cue=COMBINE_CUES[Math.floor(r()*COMBINE_CUES.length)];
+    const jitter=Math.floor(r()*280);
+    const cueDelayMs=i===0?900:400+jitter;
     reads.push({
       index:i,
       cue,
       answer:COMBINE_ANSWERS[cue],
-      cueDelayMs:300+Math.floor(r()*300),
-      windowMs:660-8*i,
-      slotMs:1500,
+      cueDelayMs,
+      windowMs:1150-15*i,
+      slotMs,
       spotlight:(i+1)%6===0
     });
   }
-  return{seed:s,durationMs:36000,count:24,reads};
+  return{seed:s,durationMs:24*slotMs,count:24,reads};
 }
 
 function combineClassifySwipe(dx,dy){
   const ax=Math.abs(+dx||0),ay=Math.abs(+dy||0);
-  if(Math.hypot(ax,ay)<28)return null;
-  if(ax>=ay*1.4)return dx>0?'right':'left';
-  if(ay>=ax*1.4)return dy>0?'down':'up';
-  return null;
+  if(Math.hypot(ax,ay)<22)return null;
+  return ax>=ay?(dx>0?'right':'left'):(dy>0?'down':'up');
 }
 
 function combineScoreRead(read,action,reactionMs,streak){

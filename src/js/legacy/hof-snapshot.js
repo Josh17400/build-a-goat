@@ -14,7 +14,7 @@ function capturePeakCandidate(yr,age,gp,o){
   const bdg={};
   for(const k in S.bdg||{})if(S.bdg[k]>0)bdg[k]=S.bdg[k];
   const traits={};
-  for(const [k] of TRAITS)if(S.traits&&S.traits[k]!=null)traits[k]=S.traits[k];
+  for(const [k] of TRAITS)traits[k]=(S.traits&&S.traits[k]!=null)?S.traits[k]:3;
   return{
     year:seasonYr,
     age:seasonAge,
@@ -62,7 +62,7 @@ function buildHofCardSnapshot(c,sc,tier){
   const bdg={};
   for(const k in pk.bdg||{})if(pk.bdg[k]>0)bdg[k]=pk.bdg[k];
   const traits={};
-  for(const [k] of TRAITS)if(pk.traits&&pk.traits[k]!=null)traits[k]=pk.traits[k];
+  for(const [k] of TRAITS)traits[k]=(pk.traits&&pk.traits[k]!=null)?pk.traits[k]:3;
   const look={};
   if(S.look)for(const k in S.look)if(S.look[k]||k==='num'||k==='skin'||k==='hair'||k==='jer')look[k]=S.look[k];
   const cnt={};

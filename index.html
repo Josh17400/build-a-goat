@@ -1000,24 +1000,34 @@ html.wt .pf-t-mythic::after { opacity: 0 }
   box-shadow:0 1px #ba540e,inset 0 3px 6px #bd681944;
 }
 .arc-hint{margin:9px auto 0;font-size:clamp(.7rem,2.8vw,.79rem);text-wrap:balance}
-.arc-pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.arc-pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
 .arc-move{
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
   gap:4px;
-  padding:7px 1px;
-  min-height:60px;
-  border-radius:10px;
-  font-size:clamp(.65rem,2.85vw,.79rem);
-  line-height:1.05;
+  padding:8px 6px;
+  min-height:52px;
+  border:1px solid rgba(182,198,224,.24);
+  border-radius:12px;
+  font-size:.78rem;
+  font-weight:800;
+  line-height:1.08;
   color:#f5f6fc;
-  background:linear-gradient(#343c4e,#202532);
-  box-shadow:inset 0 1px #ffffff38,0 3px #0a0c11,0 4px 8px #0006;
+  background:var(--brushed),linear-gradient(180deg,#323a4d,#1c212e);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #0a0c11,0 5px 10px rgba(0,0,0,.45);
 }
-.arc-move svg{color:var(--arc-mint);width:24px;height:24px}
-.arc-move[data-arc-move="pass"]{background:linear-gradient(#ffd469,#ff992f);color:#281506}
+.arc-move[data-arc-move="left"],.arc-move[data-arc-move="up"],.arc-move[data-arc-move="right"]{grid-column:span 2;min-height:52px}
+.arc-move[data-arc-move="down"],.arc-move[data-arc-move="pass"]{grid-column:span 3;min-height:52px}
+.arc-move svg{color:var(--arc-mint);width:22px;height:22px;flex:none}
+.arc-move[data-arc-move="pass"]{
+  background:var(--leather),linear-gradient(180deg,#ffd66b,#f2921e);
+  border-color:#ffe399;
+  color:#241204;
+  box-shadow:inset 0 1px 0 rgba(255,250,220,.55),0 3px 0 #7a3c00,0 5px 12px rgba(255,155,35,.32);
+  text-shadow:0 1px rgba(255,235,175,.55);
+}
 .arc-move[data-arc-move="pass"] svg{color:inherit}
 .arc-move:active,.arc-move.arc-pressed{transform:translateY(2px);box-shadow:inset 0 0 0 2px #fff5d4,inset 0 2px 4px #0004}
 @media (max-width:374px){
@@ -1026,20 +1036,19 @@ html.wt .pf-t-mythic::after { opacity: 0 }
   .arc-hud .pill{font-size:.6rem;padding:4px}
   .arc-mode b{font-size:.63rem}
   .arc-shoot-btn{font-size:.9rem}
-  .arc-pad{gap:3px}
-  .arc-move{font-size:.625rem}
+  .arc-pad{gap:5px}
+  .arc-move{font-size:.72rem;padding:7px 4px}
 }
 @media (min-width:540px) and (max-height:540px){
-  .arc-game{max-width:690px;grid-template-columns:minmax(0,1fr) minmax(208px,42%);align-items:center}
+  .arc-game{max-width:690px;grid-template-columns:minmax(0,1fr) minmax(228px,44%);align-items:center}
   .arc-stage{grid-row:1/3;grid-column:1;width:min(100%,calc(83svh - 28px))}
   .arc-hud{grid-template-columns:1fr 1fr 1fr;gap:5px}
   .arc-mode{grid-column:span 2}
   .arc-hud .arc-exit{grid-column:3;grid-row:1}
-  .arc-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .arc-move{font-size:.68rem}
-  .arc-move:first-child{grid-row:1;grid-column:1}
-  .arc-move:last-child{grid-row:1;grid-column:3}
-  .arc-move[data-arc-move="pass"]{grid-row:2;grid-column:span 2}
+  .arc-pad{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .arc-move{font-size:.7rem;min-height:46px;padding:6px 4px}
+  .arc-move[data-arc-move="left"],.arc-move[data-arc-move="up"],.arc-move[data-arc-move="right"]{grid-column:span 2;min-height:46px}
+  .arc-move[data-arc-move="down"],.arc-move[data-arc-move="pass"]{grid-column:span 3;min-height:46px}
 }
 @media (prefers-reduced-motion:reduce){
   .arc-hub *,.arc-summary *,.arc-game *{animation:none!important;transition:none!important}
@@ -2844,7 +2853,7 @@ const HMOD={hook:1,fade:.5,lat:-.9,oreb:2,dreb:2,intD:1.5,blk:2.4,dunk:1.8,post:
 const FRAMES={Lean:{speed:6,vert:5,stam:5,lat:4,hook:-2,str:-9,post:-4,intD:-3,oreb:-3,dreb:-2,inj:-.03,decl:-.1,mins:1,d:'Quick, bouncy and tireless, but you get pushed around inside',hid:['Healthier','Ages slowly','Extra minutes']},
   Balanced:{cons:3,iq:2,inj:0,dev:.025,d:'No glaring weakness. Steady and easy to coach',hid:['Faster development','Steadier nights']},
   Strong:{str:9,post:5,intD:4,oreb:4,dreb:3,close:2,hook:3,speed:-5,vert:-4,stam:-3,lat:-4,inj:.04,decl:.15,ppg:1,d:'Bully ball inside, but slower and heavier on the joints',hid:['Draws contact (+points)','Ages faster','More injuries']}};
-const TRAITS=[['work','Work Ethic','You develop faster and age slower'],['dur','Durability','Fewer and lighter injuries'],['clutch','Clutch Gene','You win more playoff series'],['coach','Coachability','You get more out of college'],['star','Star Power','Hype, All-Star votes, draft buzz'],['motor','Motor','You hustle every possession: more rebounds, steals and minutes'],['lead','Leadership','You make teammates better: more wins and playoff series'],['killer','Killer Instinct','Scorer’s mentality: more shots and points, fewer assists'],['late','Late Bloomer','Raw early, but a higher ceiling and a later peak (a gamble)'],['lock','Lockdown Mindset','You take defense personally: steals, blocks, DPOY votes'],['touch','Shooter’s Touch','Soft hands: better 3P%, FT% and FG%'],['ageless','Ageless','Fights Father Time: delays decline until your late 30s (no ceiling boost)']];
+const TRAITS=[['work','Work Ethic','You develop faster and age slower'],['dur','Durability','Fewer and lighter injuries'],['clutch','Clutch Gene','You win more playoff series'],['coach','Coachability','You get more out of college'],['star','Star Power','Hype, All-Star votes, draft buzz'],['motor','Motor','You hustle every possession: more rebounds, steals and minutes'],['lead','Leadership','You make teammates better: more wins and playoff series'],['killer','Killer Instinct','Scorer’s mentality: more shots and points, fewer assists'],['late','Late Bloomer','Raw early, but a higher ceiling and a later peak (a gamble)'],['lock','Lockdown Mindset','You take defense personally: steals, blocks, DPOY votes'],['touch','Shooter’s Touch','Soft hands: better 3P%, FT% and FG%'],['ageless','Ageless','Fights Father Time: delays decline until your late 30s (no ceiling boost)'],['lucky','Lucky','Better luck on random events and big choices: tilts riskier decisions slightly in your favor']];
 // START_A: where every skill starts in the creator (and the creator's minimum). MIN_A: the floor penalties can push a skill down to
 const START_A=40,MIN_A=30, BUILD_MAX=90, H_MIN=70, H_MAX=87;
 // ---------- Weekly Featured Challenges (8-week launch rotation) ----------
@@ -2993,9 +3002,9 @@ const COSMETIC_BY_ID=Object.fromEntries(COSMETICS.map(c=>[c.id,c]));
 const DIFFS={rookie:{name:'🟢 Rookie',budget:225,mult:0,lg:-8,nbaPts:.4,d:'Want a relaxed, less challenging career? Play Rookie: 225 skill points, start around 55 OVR, and great careers are common. You will not earn GTP, gems or achievements.'},
   pro:{name:'🟡 Pro',budget:205,mult:1,lg:3,nbaPts:.45,d:'The real challenge: 205 skill points, start around 50 OVR. Most careers end as role players and THE GOAT is rare. Earns GTP, gems and achievements.'},
   hof:{name:'🔴 Hall of Fame',budget:120,mult:1.5,lg:3,nbaPts:.77,d:'A brutal climb: 120 skill points, start around 45 OVR. Many players never stick in the league and THE GOAT is a legend-level feat. Earns 1.5× GTP, gems and achievements.'},
-  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Standardized competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, and zero GTP perks or equipment boosts. Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
+  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Brutal competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, GTP perks enabled (equipment boosts off). Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
 const diff=()=>DIFFS[S.diff]||DIFFS.pro;
-Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+(S&&S.diff==='goat'?0:25*((S&&S.perks&&S.perks.pts)||0))});
+Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+25*((S&&S.perks&&S.perks.pts)||0)});
 const gtpBank=()=>Math.max(0,parseInt(Store.get('bag_gtp')||'0',10)||0);
 const setGtp=n=>{Store.set('bag_gtp',String(Math.max(0,Math.round(n))));};
 // what a season / college year / career is worth (before the difficulty multiplier)
@@ -3006,7 +3015,8 @@ const GTP_TIER={'Bust':0,'Journeyman':0,'Role Player':1,'Solid Starter':3,'Champ
 const capF=s=>s[0].toUpperCase()+s.slice(1);
 // 2026-11-10: the owner cut every GTP and gem payout by 25% (purchases, trades and the ad bonus are unchanged)
 const EARN=.75;
-function earnGtp(base,why){const g=Math.round(base*diff().mult*.5*EARN);if(g>0){S.gtpRun=(S.gtpRun||0)+g;(S.gtpLog=S.gtpLog||[]).push([why,g]);}return g;}
+const GTP_EARN=EARN*.5;
+function earnGtp(base,why){const g=Math.round(base*diff().mult*.5*GTP_EARN);if(g>0){S.gtpRun=(S.gtpRun||0)+g;(S.gtpLog=S.gtpLog||[]).push([why,g]);}return g;}
 // the shop: perks bought for the NEXT player you build (applied when the career starts)
 const PERKS_GTP=[
   ['pts','➕ +25 skill points','Stack up to 3 times',45,3],
@@ -3022,8 +3032,8 @@ const PERKS_GTP=[
   ['growth','📏 Growth genes','Height slider goes 3 inches taller',30,1],
   ['spin','🎰 Era re-spins','+2 era re-spins. Use them before high school: unused ones don’t carry over',10,1]];
 const cartCost=()=>S.stage==='build'?perkCost():0;
-const perkCost=()=>S&&S.diff==='goat'?0:PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
-function setPerk(k,d){if(S.daily||S.diff==='goat')return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
+const perkCost=()=>PERKS_GTP.reduce((s,[k,,,c])=>s+c*((S.perks&&S.perks[k])||0),0);
+function setPerk(k,d){if(S.daily)return;S.perks=S.perks||{};const p=PERKS_GTP.find(x=>x[0]===k),n=(S.perks[k]||0)+d;
   if(n<0||n>p[4])return;if(d>0&&perkCost()+p[3]>gtpBank())return;if(k==='spin'&&d<0&&S.spins<2)return;S.perks[k]=n;
   if(k==='spin')S.spins=Math.max(0,S.spins+2*d);
   if(k==='trait3'&&n===0&&S.picked.length>2)S.picked.length=2;
@@ -3031,11 +3041,8 @@ function setPerk(k,d){if(S.daily||S.diff==='goat')return;S.perks=S.perks||{};con
   trimToBudget();return true;}
 function trimToBudget(){let g=0;while(spent()>START_BUDGET&&g++<2000){const k=SUBKEYS.reduce((a,b)=>S.attrs[b]>S.attrs[a]?b:a);S.attrs[k]--;}}
 const savedDiff=()=>Store.get('bag_diff')||'pro';
-function chooseDiff(d){if(S.daily||S.stage!=='build')return;const wasGoat=S.diff==='goat';S.diff=d;Store.set('bag_diff',d);
-  if(d==='goat'){if(Object.keys(S.perks||{}).length)S.perksHeld={...S.perks};S.perks={};if(S.picked.length>2)S.picked.length=2;S.height=Math.min(S.height,H_MAX);}
-  else if(wasGoat&&S.perksHeld){S.perks=S.perksHeld;S.perksHeld=null;}
-  trimToBudget();return true;}
-const traitLimit=()=>S&&S.diff!=='goat'&&S.perks&&S.perks.trait3?3:2;
+function chooseDiff(d){if(S.daily||S.stage!=='build')return;S.diff=d;Store.set('bag_diff',d);trimToBudget();return true;}
+const traitLimit=()=>S&&S.perks&&S.perks.trait3?3:2;
 // every NBA city, with a nickname that is close to but not the real one. Order matters: CONF() puts the first 15 in the East
 const TEAMS=['Atlanta Talons','Boston Clovers','Brooklyn Bridges','Charlotte Stingers','Chicago Bison','Cleveland Cavalry','Detroit Motors','Indiana Speedsters','Miami Blaze','Milwaukee Stags','New York Skyliners','Orlando Illusions','Philadelphia Founders','Toronto Dinos','Washington Warlocks','Dallas Wranglers','Denver Prospectors','Golden State Gladiators','Houston Orbiters','Los Angeles Schooners','Los Angeles Lagoons','Memphis Kodiaks','Minnesota Howlers','New Orleans Herons','Oklahoma City Twisters','Phoenix Scorch','Portland Pathfinders','Sacramento Crowns','San Antonio Rustlers','Utah Rhythm'];
 // the fictional names used before 2026-11-06, index-matched to TEAMS (by position, never by meaning, so a resumed run's
@@ -3260,139 +3267,140 @@ function addBank(n){n*=3;if(n>=0)S.bank+=n*2;else{const t=S.bank+n;if(t<0){S.ban
 const rankStars=r=>r<=10?5:r<=35?4:r<=75?3:2;
 function stars(){const s=ovr()+S.hype*0.35,c=S.stage==='hs'||S.stage==='offers'?classRank():null;return Math.max(s>=72?5:s>=65?4:s>=58?3:2,c?rankStars(c.rank):2,S.starFloor||0);}
 // ---------- events ----------
-function hsEvents(){const t=S.traits;return[
-  {w:/mixtape|highlight tape/i.test((S.summerNote||[])[1]||'')?0:8+t.star*2,f:()=>{S.hype+=8;addBank(2);return[1,onlineEra()?'📹 Your highlight reel goes viral, 4 million views overnight. +12 pts':'📹 Your dunk leads every sports show in the country for a week. +12 pts']}},
-  {tag:'perf',w:9,f:()=>{S.hype+=5;addBank(3);return[1,'📈 Breakout season — coaches across the state take notice. +18 pts']}},
-  {w:S.summerNote?0:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1;return[1,'💪 You live in the gym all summer. +12 pts, ceiling up']}},
-  {w:6,f:()=>{S.hype+=7;addBank(1);return[1,'⭐ You torch an elite national camp. +6 pts, big hype']}},
-  {w:7,f:()=>{const g=ri(1,3);S.height+=g;let m=`📏 Growth spurt! You shoot up ${g}" (now ${ht(S.height)})`;if(R()<.5){S.attrs.handle=Math.max(MIN_A,S.attrs.handle-4);S.attrs.three=Math.max(MIN_A,S.attrs.three-3);up('oreb',2);up('blk',2);m+=' — but your handle and jumper get clunky';return[0,m];}return[1,m+' and keep your coordination']}},
-  {w:9-t.dur,repeatable:true,f:()=>injuryHS()},
-  {w:4,f:()=>{S.hype-=6;addBank(-1);return[-1,'📚 Your grades slip and you sit out three games. -3 pts']}},
-  {w:3+(5-t.coach),f:()=>{S.hype-=3;addBank(-1);return[-1,'😤 You clash with your coach, and your minutes get cut. -3 pts']}},
+const luckLvl=()=>(S&&S.traits&&S.traits.lucky!=null)?S.traits.lucky:3;
+function hsEvents(){const t=S.traits,coin=()=>clamp(.5+(luckLvl()-3)*.06,.2,.8);return[
+  {pos:1,w:/mixtape|highlight tape/i.test((S.summerNote||[])[1]||'')?0:8+t.star*2,f:()=>{S.hype+=8;addBank(2);return[1,onlineEra()?'📹 Your highlight reel goes viral, 4 million views overnight. +12 pts':'📹 Your dunk leads every sports show in the country for a week. +12 pts']}},
+  {pos:1,tag:'perf',w:9,f:()=>{S.hype+=5;addBank(3);return[1,'📈 Breakout season — coaches across the state take notice. +18 pts']}},
+  {pos:1,w:S.summerNote?0:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1;return[1,'💪 You live in the gym all summer. +12 pts, ceiling up']}},
+  {pos:1,w:6,f:()=>{S.hype+=7;addBank(1);return[1,'⭐ You torch an elite national camp. +6 pts, big hype']}},
+  {w:7,f:()=>{const g=ri(1,3);S.height+=g;let m=`📏 Growth spurt! You shoot up ${g}" (now ${ht(S.height)})`;if(R()<1-coin()){S.attrs.handle=Math.max(MIN_A,S.attrs.handle-4);S.attrs.three=Math.max(MIN_A,S.attrs.three-3);up('oreb',2);up('blk',2);m+=' — but your handle and jumper get clunky';return[0,m];}return[1,m+' and keep your coordination']}},
+  {neg:1,w:9-t.dur,repeatable:true,f:()=>injuryHS()},
+  {neg:1,w:4,f:()=>{S.hype-=6;addBank(-1);return[-1,'📚 Your grades slip and you sit out three games. -3 pts']}},
+  {neg:1,w:3+(5-t.coach),f:()=>{S.hype-=3;addBank(-1);return[-1,'😤 You clash with your coach, and your minutes get cut. -3 pts']}},
   {tag:'perf',w:8,f:()=>{addBank(1);return[0,'🏀 Quiet, steady year. +6 pts']}},
   {tag:'perf',w:4,f:()=>{if(ovr()+S.hype*.2>58){S.hype+=6;addBank(2);return[1,'🏆 You lead your school to a state championship! +12 pts']}addBank(1);return[0,'🏀 Your team falls short in the playoffs. +6 pts']}},
-  {tag:'perf',w:ovr()>=55?5:0,f:()=>{S.hype+=6;addBank(2);return[1,'🔥 You drop 50 in the rivalry game. The whole town is talking. +12 pts']}},
-  {w:S.summerNote?0:6-t.work,f:()=>{addBank(-1);return[-1,'🎮 You spend the whole summer playing video games. -3 pts']}},
-  {w:4,f:()=>{if(R()<.5){S.hype+=5;addBank(1);return[1,'🏫 You transfer to a hoops powerhouse and start right away. +6 pts']}S.hype-=2;return[0,'🏫 You transfer to a powerhouse and split time with a senior star']}},
-  {w:ovr()>58?4:1,f:()=>{S.hype+=9;addBank(2);return[1,'🌎 You make the U17 national team and win gold. +12 pts']}},
-  {w:5,f:()=>{up('iq',2);addBank(1);return[1,'👨‍👦 Your dad rebounds for you every morning at 5 AM. +2 IQ, +6 pts']}},
-  {tag:'perf',w:S.hs.length===1?7:0,f:()=>{S.hype-=4;return[-1,'📉 A sophomore slump. The hype train slows down']}},
-  {w:3,f:()=>{S.ceiling+=1.5;S.hype+=2;return[1,'👟 Your shoe size jumps three sizes. Doctors expect more growth. Ceiling up']}},
-  {w:4,f:()=>{S.hype-=3;return[-1,onlineEra()?'📹 You get posterized in a clip with 10 million views. Brutal':'📹 You get posterized, and it runs on every highlight show for a month. Brutal']}},
-  {w:S.summerNote?0:5,f:()=>{S.hype+=5;addBank(1);return[1,'🏆 You win the summer AAU circuit. +6 pts']}},
-  {w:4,f:()=>{if(R()<.5){up('three',4);return[1,'🧪 You rebuild your jump shot form, and it works! +4 Three-Point']}S.attrs.three=Math.max(MIN_A,S.attrs.three-3);return[-1,'🧪 You try a new jump shot form. It is a disaster. -3 Three-Point']}},
-  {w:3,f:()=>{S.hype+=4;return[1,'📰 You land on the cover of a national high school magazine']}},
+  {pos:1,tag:'perf',w:ovr()>=55?5:0,f:()=>{S.hype+=6;addBank(2);return[1,'🔥 You drop 50 in the rivalry game. The whole town is talking. +12 pts']}},
+  {neg:1,w:S.summerNote?0:6-t.work,f:()=>{addBank(-1);return[-1,'🎮 You spend the whole summer playing video games. -3 pts']}},
+  {w:4,f:()=>{if(R()<coin()){S.hype+=5;addBank(1);return[1,'🏫 You transfer to a hoops powerhouse and start right away. +6 pts']}S.hype-=2;return[0,'🏫 You transfer to a powerhouse and split time with a senior star']}},
+  {pos:1,w:ovr()>58?4:1,f:()=>{S.hype+=9;addBank(2);return[1,'🌎 You make the U17 national team and win gold. +12 pts']}},
+  {pos:1,w:5,f:()=>{up('iq',2);addBank(1);return[1,'👨‍👦 Your dad rebounds for you every morning at 5 AM. +2 IQ, +6 pts']}},
+  {neg:1,tag:'perf',w:S.hs.length===1?7:0,f:()=>{S.hype-=4;return[-1,'📉 A sophomore slump. The hype train slows down']}},
+  {pos:1,w:3,f:()=>{S.ceiling+=1.5;S.hype+=2;return[1,'👟 Your shoe size jumps three sizes. Doctors expect more growth. Ceiling up']}},
+  {neg:1,w:4,f:()=>{S.hype-=3;return[-1,onlineEra()?'📹 You get posterized in a clip with 10 million views. Brutal':'📹 You get posterized, and it runs on every highlight show for a month. Brutal']}},
+  {pos:1,w:S.summerNote?0:5,f:()=>{S.hype+=5;addBank(1);return[1,'🏆 You win the summer AAU circuit. +6 pts']}},
+  {w:4,f:()=>{if(R()<coin()){up('three',4);return[1,'🧪 You rebuild your jump shot form, and it works! +4 Three-Point']}S.attrs.three=Math.max(MIN_A,S.attrs.three-3);return[-1,'🧪 You try a new jump shot form. It is a disaster. -3 Three-Point']}},
+  {pos:1,w:3,f:()=>{S.hype+=4;return[1,'📰 You land on the cover of a national high school magazine']}},
   {w:3,f:()=>{up('str',3);S.attrs.speed=Math.max(MIN_A,S.attrs.speed-1);return[0,'🏈 You play football in the fall. +3 Strength, -1 Speed']}},
-  {tag:'perf',w:4,f:()=>{S.hype+=5;addBank(1);return[1,'🚨 You hit a buzzer-beater to win the regional final. +6 pts']}},
-  {w:3,f:()=>{addBank(-1);S.hype-=2;return[-1,'🤒 Mono knocks you out for six weeks. -3 pts']}},
-  {w:3,f:()=>{up('iq',3);return[1,'🧠 A retired college coach starts mentoring you. +3 IQ']}},
-  {w:3,f:()=>{addBank(-1);return[-1,'🏫 Your school cuts the basketball budget. No trainer, no film. -3 pts']}},
-  {w:ovr()>=60?4:0,f:()=>{S.hype+=8;return[1,'🌟 You get invited to the national high school all-star game']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=4;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[-1,'😬 You get ejected from the state semifinal for taunting. -1 Consistency']}},
-  {w:4,f:()=>{up('str',3);return[1,'🏋️ You bench 225 for the first time. +3 Strength']}},
+  {pos:1,tag:'perf',w:4,f:()=>{S.hype+=5;addBank(1);return[1,'🚨 You hit a buzzer-beater to win the regional final. +6 pts']}},
+  {neg:1,w:3,f:()=>{addBank(-1);S.hype-=2;return[-1,'🤒 Mono knocks you out for six weeks. -3 pts']}},
+  {pos:1,w:3,f:()=>{up('iq',3);return[1,'🧠 A retired college coach starts mentoring you. +3 IQ']}},
+  {neg:1,w:3,f:()=>{addBank(-1);return[-1,'🏫 Your school cuts the basketball budget. No trainer, no film. -3 pts']}},
+  {pos:1,w:ovr()>=60?4:0,f:()=>{S.hype+=8;return[1,'🌟 You get invited to the national high school all-star game']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=4;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[-1,'😬 You get ejected from the state semifinal for taunting. -1 Consistency']}},
+  {pos:1,w:4,f:()=>{up('str',3);return[1,'🏋️ You bench 225 for the first time. +3 Strength']}},
   {w:3,f:()=>{S.hype-=1;addBank(1);return[0,'🏠 Your family moves across the country. New school, fresh start. +6 pts']}},
-  {w:2+(5-t.work),f:()=>{S.hype-=2;addBank(-1);return[-1,'📵 You get benched for skipping practice. -3 pts']}},
-  {w:3,f:()=>{S.hype+=4;return[1,'🎤 The local news runs a feature on you']}},
-  {w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🦵 You get shin splints from overtraining. -2 Speed']}},
-  {tag:'perf',w:4,f:()=>{S.hype+=2;addBank(1);return[1,'🤝 You team up with a future D1 point guard. Easy buckets all year. +6 pts']}},
-  {w:es('three')>=55?4:1,f:()=>{up('three',3);S.hype+=2;return[1,'🎯 You win the state 3-point contest. +3 Three-Point']}},
+  {neg:1,w:2+(5-t.work),f:()=>{S.hype-=2;addBank(-1);return[-1,'📵 You get benched for skipping practice. -3 pts']}},
+  {pos:1,w:3,f:()=>{S.hype+=4;return[1,'🎤 The local news runs a feature on you']}},
+  {neg:1,w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🦵 You get shin splints from overtraining. -2 Speed']}},
+  {pos:1,tag:'perf',w:4,f:()=>{S.hype+=2;addBank(1);return[1,'🤝 You team up with a future D1 point guard. Easy buckets all year. +6 pts']}},
+  {pos:1,w:es('three')>=55?4:1,f:()=>{up('three',3);S.hype+=2;return[1,'🎯 You win the state 3-point contest. +3 Three-Point']}},
   // 10 new HS good events
-  {w:4,f:()=>{up('three',4);up('cons',3);return[1,'🔑 The janitor gives you a gym key — 6 AM shooting sessions every day. +4 Three-Point, +3 Consistency']}},
-  {tag:'perf',w:ovr()>=54?4:1,f:()=>{S.hype+=8;S.bank+=9;return[1,'🎥 A pro scout sits courtside for your 35-point triple-double. +9 pts, big hype']}},
-  {tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=6;return[1,'🔥 You erupt for 24 points in a single quarter against the #1 team in the state. +6 pts']}},
-  {w:4,f:()=>{S.hype+=6;S.bank+=6;return[1,'👟 A shoe brand invites you to their exclusive high school elite showcase. +6 pts']}},
-  {w:4,f:()=>{up('iq',4);up('pass',3);return[1,'🧠 You memorize the varsity playbook in two days — coach puts the ball in your hands. +4 IQ, +3 Passing']}},
-  {tag:'perf',w:4,f:()=>{up('perD',4);up('lat',4);S.hype+=5;return[1,'🛡️ You lock up the #1 recruit in the state to 2-for-14 shooting. +4 Perimeter D, +4 Lateral Quickness']}},
-  {w:4,f:()=>{up('vert',4);S.hype+=5;return[1,'🛫 You throw down a windmill dunk in warmups that shuts the whole gym down. +4 Vertical']}},
-  {tag:'perf',w:4,f:()=>{up('stl',3);S.bank+=6;S.hype+=5;return[1,'🥇 You win MVP of the holiday classic on a game-winning steal. +3 Steal, +6 pts']}},
-  {w:4,f:()=>{up('speed',4);up('stam',3);return[1,'⚡ You work with the track sprint coach on footwork all spring. +4 Speed, +3 Stamina']}},
-  {w:3,f:()=>{S.ceiling+=1;S.bank+=6;return[1,'🏀 A former pro from your hometown runs private 1-on-1 sessions with you. +6 pts, ceiling up']}},
+  {pos:1,w:4,f:()=>{up('three',4);up('cons',3);return[1,'🔑 The janitor gives you a gym key — 6 AM shooting sessions every day. +4 Three-Point, +3 Consistency']}},
+  {pos:1,tag:'perf',w:ovr()>=54?4:1,f:()=>{S.hype+=8;S.bank+=9;return[1,'🎥 A pro scout sits courtside for your 35-point triple-double. +9 pts, big hype']}},
+  {pos:1,tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=6;return[1,'🔥 You erupt for 24 points in a single quarter against the #1 team in the state. +6 pts']}},
+  {pos:1,w:4,f:()=>{S.hype+=6;S.bank+=6;return[1,'👟 A shoe brand invites you to their exclusive high school elite showcase. +6 pts']}},
+  {pos:1,w:4,f:()=>{up('iq',4);up('pass',3);return[1,'🧠 You memorize the varsity playbook in two days — coach puts the ball in your hands. +4 IQ, +3 Passing']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('perD',4);up('lat',4);S.hype+=5;return[1,'🛡️ You lock up the #1 recruit in the state to 2-for-14 shooting. +4 Perimeter D, +4 Lateral Quickness']}},
+  {pos:1,w:4,f:()=>{up('vert',4);S.hype+=5;return[1,'🛫 You throw down a windmill dunk in warmups that shuts the whole gym down. +4 Vertical']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('stl',3);S.bank+=6;S.hype+=5;return[1,'🥇 You win MVP of the holiday classic on a game-winning steal. +3 Steal, +6 pts']}},
+  {pos:1,w:4,f:()=>{up('speed',4);up('stam',3);return[1,'⚡ You work with the track sprint coach on footwork all spring. +4 Speed, +3 Stamina']}},
+  {pos:1,w:3,f:()=>{S.ceiling+=1;S.bank+=6;return[1,'🏀 A former pro from your hometown runs private 1-on-1 sessions with you. +6 pts, ceiling up']}},
   // 10 new HS bad events
-  {w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);S.hype-=2;return[-1,'👟 Your shoe blows out mid-drive on TV and you tweak your ankle. -2 Speed']}},
-  {tag:'perf',w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);S.hype-=4;return[-1,'😤 Two quick technicals in the district final send you to the locker room early. -2 Consistency']}},
-  {w:3,f:()=>{S.hype-=4;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A scouting blog labels you "all flash, no defense" — your stock dips. -2 Perimeter D']}},
-  {w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🚌 A blizzard strands your team bus before the holiday showcase and you miss the scouts. -3 pts']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🥶 You go 0-for-11 in front of three Blue Blood head coaches. -2 Consistency']}},
-  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);addBank(-1);return[-1,'🤒 A bad flu rips through the locker room right before playoffs. -2 Stamina, -3 pts']}},
-  {w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=2;return[-1,'💔 A brutal breakup right before conference play has your head out of the game. -3 Consistency']}},
-  {w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🪑 Your coach installs a slow-down offense that cuts your touches in half. -3 pts']}},
-  {w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.attrs.str=Math.max(MIN_A,S.attrs.str-2);return[-1,'🏋️ Bad lifting form tweaks your lower back for a month. -2 Vertical, -2 Strength']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🗣️ Trash talk before the rivalry game backfires when they beat you by 30. -2 Consistency']}},
+  {neg:1,w:3,f:()=>{S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);S.hype-=2;return[-1,'👟 Your shoe blows out mid-drive on TV and you tweak your ankle. -2 Speed']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);S.hype-=4;return[-1,'😤 Two quick technicals in the district final send you to the locker room early. -2 Consistency']}},
+  {neg:1,w:3,f:()=>{S.hype-=4;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A scouting blog labels you "all flash, no defense" — your stock dips. -2 Perimeter D']}},
+  {neg:1,w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🚌 A blizzard strands your team bus before the holiday showcase and you miss the scouts. -3 pts']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🥶 You go 0-for-11 in front of three Blue Blood head coaches. -2 Consistency']}},
+  {neg:1,w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);addBank(-1);return[-1,'🤒 A bad flu rips through the locker room right before playoffs. -2 Stamina, -3 pts']}},
+  {neg:1,w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=2;return[-1,'💔 A brutal breakup right before conference play has your head out of the game. -3 Consistency']}},
+  {neg:1,w:3,f:()=>{S.hype-=3;addBank(-1);return[-1,'🪑 Your coach installs a slow-down offense that cuts your touches in half. -3 pts']}},
+  {neg:1,w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.attrs.str=Math.max(MIN_A,S.attrs.str-2);return[-1,'🏋️ Bad lifting form tweaks your lower back for a month. -2 Vertical, -2 Strength']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🗣️ Trash talk before the rivalry game backfires when they beat you by 30. -2 Consistency']}},
   // funny girlfriend arc (HS)
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('cons',3);S.hype+=4;return[1,'💘 You drain the homecoming game-winner and the cheer captain asks for your number — you’ve got a girlfriend! +3 Consistency']}},
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);up('cons',3);return[1,'💘 You tutor a classmate before finals and end up dating — she keeps you locked in and on time to every practice. +3 IQ, +3 Consistency']}},
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('stam',3);S.hype+=4;return[1,'💘 Your pep-rally dunk steals the show and your crush slides into your DMs — official! +3 Stamina']}},
-  {w:S.gf?4:0,f:()=>{up('ft',4);up('cons',3);return[1,'❤️ Your girlfriend brings a giant cutout of your face to every home game — you don’t miss a free throw all month. +4 Free Throw, +3 Consistency']}},
-  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=3;return[-1,'💔 You forget your girlfriend’s birthday during a 6-hour pickup run — she dumps you on the spot. -3 Consistency']}},
-  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.ft=Math.max(MIN_A,S.attrs.ft-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);return[-1,'💔 You air-ball two free throws in front of your girlfriend’s whole family and she ghosts you the next morning. -3 Free Throw, -3 Consistency']}},
-  {w:!S.gf?3:0,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.hype-=3;return[-1,'😬 You try a flashy 360 dunk to impress your crush in the bleachers and get rim-stuffed into next week. -2 Vertical']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('cons',3);S.hype+=4;return[1,'💘 You drain the homecoming game-winner and the cheer captain asks for your number — you’ve got a girlfriend! +3 Consistency']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);up('cons',3);return[1,'💘 You tutor a classmate before finals and end up dating — she keeps you locked in and on time to every practice. +3 IQ, +3 Consistency']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('stam',3);S.hype+=4;return[1,'💘 Your pep-rally dunk steals the show and your crush slides into your DMs — official! +3 Stamina']}},
+  {pos:1,w:S.gf?4:0,f:()=>{up('ft',4);up('cons',3);return[1,'❤️ Your girlfriend brings a giant cutout of your face to every home game — you don’t miss a free throw all month. +4 Free Throw, +3 Consistency']}},
+  {neg:1,w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.hype-=3;return[-1,'💔 You forget your girlfriend’s birthday during a 6-hour pickup run — she dumps you on the spot. -3 Consistency']}},
+  {neg:1,w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.ft=Math.max(MIN_A,S.attrs.ft-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);return[-1,'💔 You air-ball two free throws in front of your girlfriend’s whole family and she ghosts you the next morning. -3 Free Throw, -3 Consistency']}},
+  {neg:1,w:!S.gf?3:0,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-2);S.hype-=3;return[-1,'😬 You try a flashy 360 dunk to impress your crush in the bleachers and get rim-stuffed into next week. -2 Vertical']}},
 ];}
 function injuryHS(){const r=R()*(1+(3-S.traits.dur)*.15);
   if(r>.92){S.injuryProne=true;S.ceiling-=3;S.attrs.speed=Math.max(MIN_A,S.attrs.speed-5);S.attrs.vert=Math.max(MIN_A,S.attrs.vert-5);S.hype-=8;S.hurt=1;addBank(-2);return[-1,`🚑 ${capF(pick(INJ.major))} — you miss most of the season. Your ceiling drops, -6 pts`];}
   S.hype-=3;addBank(-1);return[-1,`🤕 ${capF(pick(INJ.minor))} costs you a few weeks. -3 pts`];}
 function colEvents(y){const t=S.traits;return[
-  {w:onlineEra()?7+t.star:0,f:()=>{S.hype+=6;addBank(1);return[1,'💰 You land a huge NIL deal — your face is on billboards. +6 pts']}},
-  {tag:'perf',w:ovr()>=62?8:0,f:()=>{S.hype+=6;addBank(3);return[1,'📈 You put up a 40-point game on national TV. +18 pts']}},
-  {w:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1.5;return[1,'💪 You rebuild your jumper over the summer. +12 pts, ceiling up']}},
-  {w:4+t.coach,f:()=>{up('iq',4);addBank(1);return[1,'🧠 Coach turns you into a film junkie. +4 IQ, +6 pts']}},
-  {w:9-t.dur,repeatable:true,f:()=>injuryCol()},
-  {w:3+(5-t.coach),f:()=>{S.hype-=4;addBank(-1);return[-1,'😤 You get benched for two games after a blowup with the staff. -3 pts']}},
-  {w:y>=3?8:1,f:()=>{S.hype-=6;return[-1,'🧓 Scouts start whispering: "What more is there to develop?"']}},
+  {pos:1,w:onlineEra()?7+t.star:0,f:()=>{S.hype+=6;addBank(1);return[1,'💰 You land a huge NIL deal — your face is on billboards. +6 pts']}},
+  {pos:1,tag:'perf',w:ovr()>=62?8:0,f:()=>{S.hype+=6;addBank(3);return[1,'📈 You put up a 40-point game on national TV. +18 pts']}},
+  {pos:1,w:4+t.work*2,f:()=>{addBank(2);S.ceiling+=1.5;return[1,'💪 You rebuild your jumper over the summer. +12 pts, ceiling up']}},
+  {pos:1,w:4+t.coach,f:()=>{up('iq',4);addBank(1);return[1,'🧠 Coach turns you into a film junkie. +4 IQ, +6 pts']}},
+  {neg:1,w:9-t.dur,repeatable:true,f:()=>injuryCol()},
+  {neg:1,w:3+(5-t.coach),f:()=>{S.hype-=4;addBank(-1);return[-1,'😤 You get benched for two games after a blowup with the staff. -3 pts']}},
+  {neg:1,w:y>=3?8:1,f:()=>{S.hype-=6;return[-1,'🧓 Scouts start whispering: "What more is there to develop?"']}},
   {tag:'perf',w:6,f:()=>{addBank(1);return[0,'🏀 Steady, efficient year. +6 pts']}},
-  {w:4,f:()=>{S.hype+=4;return[1,'🎤 Your press conference goes viral for all the right reasons']}},
-  {tag:'perf',w:5,f:()=>{S.hype+=6;up('cons',2);addBank(1);return[1,'🧊 You hit a buzzer-beater against the rival school! +2 Consistency, +6 pts']}},
-  {tag:'perf',w:ovr()>=60?5:0,f:()=>{S.hype+=5;addBank(1);return[1,'🌴 You win MVP of a big holiday tournament. +6 pts']}},
-  {tag:'perf',w:4,f:()=>{S.attrs.three=Math.max(MIN_A,S.attrs.three-2);S.hype-=3;return[-1,'🥶 You hit a shooting slump all of January. -2 Three-Point']}},
-  {w:3,f:()=>{up('iq',2);S.hype+=1;return[1,'📚 You are named Academic All-American. +2 IQ']}},
+  {pos:1,w:4,f:()=>{S.hype+=4;return[1,'🎤 Your press conference goes viral for all the right reasons']}},
+  {pos:1,tag:'perf',w:5,f:()=>{S.hype+=6;up('cons',2);addBank(1);return[1,'🧊 You hit a buzzer-beater against the rival school! +2 Consistency, +6 pts']}},
+  {pos:1,tag:'perf',w:ovr()>=60?5:0,f:()=>{S.hype+=5;addBank(1);return[1,'🌴 You win MVP of a big holiday tournament. +6 pts']}},
+  {neg:1,tag:'perf',w:4,f:()=>{S.attrs.three=Math.max(MIN_A,S.attrs.three-2);S.hype-=3;return[-1,'🥶 You hit a shooting slump all of January. -2 Three-Point']}},
+  {pos:1,w:3,f:()=>{up('iq',2);S.hype+=1;return[1,'📚 You are named Academic All-American. +2 IQ']}},
   {w:4,f:()=>{up('str',4);S.attrs.speed=Math.max(MIN_A,S.attrs.speed-1);return[0,'🏋️ The strength coach adds 15 pounds of muscle. +4 Strength, -1 Speed']}},
-  {tag:'perf',w:S.col.length>=1?4:0,f:()=>{S.hype-=3;return[-1,'🧑‍🤝‍🧑 A five-star freshman joins the team and takes your shots']}},
-  {tag:'perf',w:es('three')>=60&&ovr()>=56?5:0,f:()=>{up('three',3);S.hype+=2;return[1,'🎯 You lead the conference in 3-point percentage. +3 Three-Point']}},
-  {w:2,f:()=>{S.banned=true;S.hype-=4;return[-1,'🚨 NCAA sanctions hit the program. No postseason this year']}},
-  {w:3,f:()=>{addBank(2);S.hype+=3;return[1,'🎥 You spend the summer working out with NBA pros. +12 pts']}},
-  {w:3,f:()=>{S.hype-=2;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'📱 You get into an online beef with a rival fan base. -2 Consistency']}},
-  {tag:'perf',w:4,f:()=>{S.hype+=6;addBank(1);return[1,'📺 You hit a game-winner on Saturday-night national TV. +6 pts']}},
-  {w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[-1,'🤕 You break your nose and play in a mask for a month. -1 Consistency']}},
-  {w:4,f:()=>{up('post',3);return[1,'🧑‍🏫 An assistant coach rebuilds your footwork. +3 Post Moves']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=4;return[-1,'📉 You get benched for three games during conference play']}},
-  {tag:'perf',w:ovr()>=60?4:0,f:()=>{S.hype+=6;addBank(1);return[1,'🏆 You are named first-team all-conference. +6 pts']}},
-  {w:2+(5-t.work)*.5,f:()=>{S.hype-=3;addBank(-1);return[-1,'🎓 You land on academic probation and miss three games. -3 pts']}},
-  {w:3,f:()=>{S.hype+=4;S.traits.lead=Math.min(5,S.traits.lead+1);return[1,'🎤 Your locker-room speech after a tough loss goes viral. +1 Leadership']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=3;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🧊 You miss two free throws that would have won the rivalry game. -2 Consistency']}},
-  {w:4,f:()=>{up('vert',3);return[1,'🦘 You add two inches to your vertical in the weight room. +3 Vertical']}},
-  {w:3,f:()=>{S.hype-=2;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🔄 Your head coach leaves for the NBA. New system, rough adjustment. -2 Consistency']}},
-  {w:y>=2?4:0,f:()=>{S.hype+=5;addBank(1);return[1,'📋 NBA scouts pack the gym every night. Draft buzz grows. +6 pts']}},
-  {w:3,f:()=>{S.hype-=2;return[-1,'😷 You get food poisoning the night before the big tournament game']}},
+  {neg:1,tag:'perf',w:S.col.length>=1?4:0,f:()=>{S.hype-=3;return[-1,'🧑‍🤝‍🧑 A five-star freshman joins the team and takes your shots']}},
+  {pos:1,tag:'perf',w:es('three')>=60&&ovr()>=56?5:0,f:()=>{up('three',3);S.hype+=2;return[1,'🎯 You lead the conference in 3-point percentage. +3 Three-Point']}},
+  {neg:1,w:2,f:()=>{S.banned=true;S.hype-=4;return[-1,'🚨 NCAA sanctions hit the program. No postseason this year']}},
+  {pos:1,w:3,f:()=>{addBank(2);S.hype+=3;return[1,'🎥 You spend the summer working out with NBA pros. +12 pts']}},
+  {neg:1,w:3,f:()=>{S.hype-=2;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'📱 You get into an online beef with a rival fan base. -2 Consistency']}},
+  {pos:1,tag:'perf',w:4,f:()=>{S.hype+=6;addBank(1);return[1,'📺 You hit a game-winner on Saturday-night national TV. +6 pts']}},
+  {neg:1,w:3,f:()=>{S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[-1,'🤕 You break your nose and play in a mask for a month. -1 Consistency']}},
+  {pos:1,w:4,f:()=>{up('post',3);return[1,'🧑‍🏫 An assistant coach rebuilds your footwork. +3 Post Moves']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=4;return[-1,'📉 You get benched for three games during conference play']}},
+  {pos:1,tag:'perf',w:ovr()>=60?4:0,f:()=>{S.hype+=6;addBank(1);return[1,'🏆 You are named first-team all-conference. +6 pts']}},
+  {neg:1,w:2+(5-t.work)*.5,f:()=>{S.hype-=3;addBank(-1);return[-1,'🎓 You land on academic probation and miss three games. -3 pts']}},
+  {pos:1,w:3,f:()=>{S.hype+=4;S.traits.lead=Math.min(5,S.traits.lead+1);return[1,'🎤 Your locker-room speech after a tough loss goes viral. +1 Leadership']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=3;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🧊 You miss two free throws that would have won the rivalry game. -2 Consistency']}},
+  {pos:1,w:4,f:()=>{up('vert',3);return[1,'🦘 You add two inches to your vertical in the weight room. +3 Vertical']}},
+  {neg:1,w:3,f:()=>{S.hype-=2;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🔄 Your head coach leaves for the NBA. New system, rough adjustment. -2 Consistency']}},
+  {pos:1,w:y>=2?4:0,f:()=>{S.hype+=5;addBank(1);return[1,'📋 NBA scouts pack the gym every night. Draft buzz grows. +6 pts']}},
+  {neg:1,w:3,f:()=>{S.hype-=2;return[-1,'😷 You get food poisoning the night before the big tournament game']}},
   {w:3,f:()=>{S.hype+=5;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-1);return[0,'🎮 You become the cover athlete of a college hoops video game. Big hype, more distractions']}},
   // 10 new College good events
-  {tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=9;return[1,'🏟️ You silence a hostile 20,000-seat rival arena with a 35-point masterpiece. +9 pts']}},
-  {tag:'perf',w:4,f:()=>{up('perD',4);up('stl',3);S.hype+=5;return[1,'🛡️ You hold the conference’s leading scorer to 4 points — scouts rave. +4 Perimeter D, +3 Steal']}},
-  {tag:'perf',w:4,f:()=>{up('dreb',4);up('oreb',3);S.hype+=5;return[1,'🔥 You drop a 20-point, 15-rebound monster game on Senior Night. +4 Def. Rebound, +3 Off. Rebound']}},
-  {tag:'perf',w:es('three')>=55?4:2,f:()=>{up('three',5);S.hype+=6;return[1,'🎯 You drill 9 threes in a single half to tie the school record. +5 Three-Point']}},
-  {w:4,f:()=>{up('iq',4);up('pass',3);S.traits.lead=Math.min(5,S.traits.lead+1);return[1,'🧠 You lead players-only film sessions and become a coach on the floor. +4 IQ, +3 Passing, +1 Leadership']}},
-  {tag:'perf',w:4,f:()=>{up('intD',4);up('blk',3);S.hype+=6;return[1,'🏆 You are named Conference Defensive Player of the Year. +4 Interior D, +3 Block']}},
-  {w:4,f:()=>{S.hype+=8;S.bank+=6;return[1,'📺 A Hall of Fame analyst calls you "the most pro-ready player in college hoops." +6 pts']}},
-  {w:4,f:()=>{up('stam',4);up('str',3);if(S.traits.work<5)S.traits.work++;return[1,'💪 You finish first in every conditioning test — coaches love your motor. +4 Stamina, +3 Strength']}},
-  {tag:'perf',w:4,f:()=>{up('vert',4);up('dunk',3);S.hype+=6;return[1,'🛫 Your putback dunk over a 7-footer wins College Play of the Year. +4 Vertical, +3 Dunk']}},
-  {w:4,f:()=>{S.bank+=6;S.hype+=4;up('cons',3);return[1,'🎓 You organize an off-campus workout week that bonds the whole roster. +6 pts, +3 Consistency']}},
+  {pos:1,tag:'perf',w:4,f:()=>{S.hype+=7;S.bank+=9;return[1,'🏟️ You silence a hostile 20,000-seat rival arena with a 35-point masterpiece. +9 pts']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('perD',4);up('stl',3);S.hype+=5;return[1,'🛡️ You hold the conference’s leading scorer to 4 points — scouts rave. +4 Perimeter D, +3 Steal']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('dreb',4);up('oreb',3);S.hype+=5;return[1,'🔥 You drop a 20-point, 15-rebound monster game on Senior Night. +4 Def. Rebound, +3 Off. Rebound']}},
+  {pos:1,tag:'perf',w:es('three')>=55?4:2,f:()=>{up('three',5);S.hype+=6;return[1,'🎯 You drill 9 threes in a single half to tie the school record. +5 Three-Point']}},
+  {pos:1,w:4,f:()=>{up('iq',4);up('pass',3);S.traits.lead=Math.min(5,S.traits.lead+1);return[1,'🧠 You lead players-only film sessions and become a coach on the floor. +4 IQ, +3 Passing, +1 Leadership']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('intD',4);up('blk',3);S.hype+=6;return[1,'🏆 You are named Conference Defensive Player of the Year. +4 Interior D, +3 Block']}},
+  {pos:1,w:4,f:()=>{S.hype+=8;S.bank+=6;return[1,'📺 A Hall of Fame analyst calls you "the most pro-ready player in college hoops." +6 pts']}},
+  {pos:1,w:4,f:()=>{up('stam',4);up('str',3);if(S.traits.work<5)S.traits.work++;return[1,'💪 You finish first in every conditioning test — coaches love your motor. +4 Stamina, +3 Strength']}},
+  {pos:1,tag:'perf',w:4,f:()=>{up('vert',4);up('dunk',3);S.hype+=6;return[1,'🛫 Your putback dunk over a 7-footer wins College Play of the Year. +4 Vertical, +3 Dunk']}},
+  {pos:1,w:4,f:()=>{S.bank+=6;S.hype+=4;up('cons',3);return[1,'🎓 You organize an off-campus workout week that bonds the whole roster. +6 pts, +3 Consistency']}},
   // 10 new College bad events
-  {w:3,f:()=>{S.hype-=5;S.attrs.lat=Math.max(MIN_A,S.attrs.lat-2);return[-1,'📰 A leaked scouting report questions your lateral quickness. -2 Lateral Quickness']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=4;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'😬 You commit a costly flagrant foul on national TV and sit two games. -2 Consistency']}},
-  {tag:'perf',w:3,f:()=>{S.attrs.mid=Math.max(MIN_A,S.attrs.mid-3);S.hype-=3;return[-1,'🥶 You shoot 28% from the field over a brutal three-week road trip. -3 Mid-Range']}},
-  {w:3,f:()=>{S.hype-=4;S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);return[-1,'🗣️ A locker-room argument with the starting guard leaks to the campus paper. -2 Passing']}},
-  {w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-3);S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🤕 Nagging knee tendonitis saps your bounce down the stretch. -3 Vertical, -2 Speed']}},
-  {w:3,f:()=>{S.hype-=5;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A viral lowlight reel of your defensive lapses circulates among pro scouts. -2 Perimeter D']}},
-  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🎓 Brutal midterms week leaves you playing on three hours of sleep. -2 Stamina, -2 Consistency']}},
-  {tag:'perf',w:3,f:()=>{S.hype-=3;S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'🪑 Foul trouble sends you to the bench early in three straight marquee games. -2 IQ']}},
-  {w:3,f:()=>{addBank(-1);S.hype-=2;return[-1,'🚫 Your co-star transfers mid-year, leaving you facing double-teams every trip. -3 pts']}},
-  {w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'✈️ A brutal cross-country travel stretch wears down your legs in February. -3 Stamina, -2 Consistency']}},
+  {neg:1,w:3,f:()=>{S.hype-=5;S.attrs.lat=Math.max(MIN_A,S.attrs.lat-2);return[-1,'📰 A leaked scouting report questions your lateral quickness. -2 Lateral Quickness']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=4;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'😬 You commit a costly flagrant foul on national TV and sit two games. -2 Consistency']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.attrs.mid=Math.max(MIN_A,S.attrs.mid-3);S.hype-=3;return[-1,'🥶 You shoot 28% from the field over a brutal three-week road trip. -3 Mid-Range']}},
+  {neg:1,w:3,f:()=>{S.hype-=4;S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);return[-1,'🗣️ A locker-room argument with the starting guard leaks to the campus paper. -2 Passing']}},
+  {neg:1,w:3,f:()=>{S.attrs.vert=Math.max(MIN_A,S.attrs.vert-3);S.attrs.speed=Math.max(MIN_A,S.attrs.speed-2);return[-1,'🤕 Nagging knee tendonitis saps your bounce down the stretch. -3 Vertical, -2 Speed']}},
+  {neg:1,w:3,f:()=>{S.hype-=5;S.attrs.perD=Math.max(MIN_A,S.attrs.perD-2);return[-1,'📉 A viral lowlight reel of your defensive lapses circulates among pro scouts. -2 Perimeter D']}},
+  {neg:1,w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-2);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'🎓 Brutal midterms week leaves you playing on three hours of sleep. -2 Stamina, -2 Consistency']}},
+  {neg:1,tag:'perf',w:3,f:()=>{S.hype-=3;S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'🪑 Foul trouble sends you to the bench early in three straight marquee games. -2 IQ']}},
+  {neg:1,w:3,f:()=>{addBank(-1);S.hype-=2;return[-1,'🚫 Your co-star transfers mid-year, leaving you facing double-teams every trip. -3 pts']}},
+  {neg:1,w:3,f:()=>{S.attrs.stam=Math.max(MIN_A,S.attrs.stam-3);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return[-1,'✈️ A brutal cross-country travel stretch wears down your legs in February. -3 Stamina, -2 Consistency']}},
   // funny girlfriend arc (College)
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('speed',4);up('stam',3);S.hype+=4;return[1,'💘 You hit a clutch three on TV and start dating the school’s star track sprinter — she drags you to sprint drills! +4 Speed, +3 Stamina']}},
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('str',3);up('cons',3);return[1,'💘 You meet your girlfriend at a campus charity game — she gets you eating real food instead of midnight dorm pizza. +3 Strength, +3 Consistency']}},
-  {w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);S.hype+=5;return[1,'💘 Your postgame interview charm wins over the student section and a campus reporter asks you out — power couple! +3 IQ']}},
-  {w:S.gf?4:0,f:()=>{up('three',4);up('cons',3);return[1,'❤️ Your girlfriend rebounds for you at midnight before rivalry week — unstoppable chemistry! +4 Three-Point, +3 Consistency']}},
-  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-4);S.hype-=5;return[-1,'💔 You get caught liking a rival cheerleader’s photos at 2 AM — your girlfriend dumps you and campus social media roasts you all week. -4 Consistency']}},
-  {w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'💔 You skip your anniversary dinner to play video games with the bench squad — she packs up before halftime. -3 Consistency, -2 IQ']}},
-  {w:!S.gf?3:0,f:()=>{S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);S.hype-=3;return[-1,'😬 You flex at your crush courtside right before firing a no-look pass straight into the third row. -2 Passing']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('speed',4);up('stam',3);S.hype+=4;return[1,'💘 You hit a clutch three on TV and start dating the school’s star track sprinter — she drags you to sprint drills! +4 Speed, +3 Stamina']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('str',3);up('cons',3);return[1,'💘 You meet your girlfriend at a campus charity game — she gets you eating real food instead of midnight dorm pizza. +3 Strength, +3 Consistency']}},
+  {pos:1,w:!S.gf?4:0,f:()=>{S.gf=1;up('iq',3);S.hype+=5;return[1,'💘 Your postgame interview charm wins over the student section and a campus reporter asks you out — power couple! +3 IQ']}},
+  {pos:1,w:S.gf?4:0,f:()=>{up('three',4);up('cons',3);return[1,'❤️ Your girlfriend rebounds for you at midnight before rivalry week — unstoppable chemistry! +4 Three-Point, +3 Consistency']}},
+  {neg:1,w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-4);S.hype-=5;return[-1,'💔 You get caught liking a rival cheerleader’s photos at 2 AM — your girlfriend dumps you and campus social media roasts you all week. -4 Consistency']}},
+  {neg:1,w:S.gf?4:0,f:()=>{S.gf=0;S.attrs.cons=Math.max(MIN_A,S.attrs.cons-3);S.attrs.iq=Math.max(MIN_A,S.attrs.iq-2);return[-1,'💔 You skip your anniversary dinner to play video games with the bench squad — she packs up before halftime. -3 Consistency, -2 IQ']}},
+  {neg:1,w:!S.gf?3:0,f:()=>{S.attrs.pass=Math.max(MIN_A,S.attrs.pass-2);S.hype-=3;return[-1,'😬 You flex at your crush courtside right before firing a no-look pass straight into the third row. -2 Passing']}},
 ];}
 function injuryCol(){const r=R()*(1+(3-S.traits.dur)*.15);
   if(r>.9){S.injuryProne=true;S.ceiling-=3;S.attrs.speed=Math.max(MIN_A,S.attrs.speed-5);S.attrs.vert=Math.max(MIN_A,S.attrs.vert-5);S.hype-=8;S.hurt=1;S.redshirt=true;return[-1,`🚑 ${capF(pick(INJ.major))} — you are out for most of the year. You get a medical redshirt (extra year of eligibility)`];}
@@ -3404,9 +3412,11 @@ function rememberSeen(){try{const rec=[...Object.keys(S.seenE||{}),...(S.seenF||
 function roll(list,avoid,ns){S.seenE=S.seenE||{};S.recent=S.recent||new Set(RECENT());const pfx=ns||String(list.length),key=i=>pfx+':'+i;
   // Strictly avoid repeating any event already seen in this career (except repeatable injuries if needed),
   // and strongly suppress events seen in recent careers (12x penalty) so runs feel fresh.
+  const lk=luckLvl()-3;
+  const lkMult=e=>e.pos?(1+lk*.12):e.neg?(1-lk*.12):1;
   const can=(e,i,strict)=>e.w>0&&S.lastEv!==key(i)&&!(avoid&&e.tag===avoid)&&(!strict||!S.seenE[key(i)]||e.repeatable);
   const hasStrict=list.some((e,i)=>can(e,i,true));
-  const wt=(e,i)=>!can(e,i,hasStrict)?0:Math.max(.5,e.w)/(S.seenE[key(i)]?120:1)/(S.recent.has(key(i))?12:1);
+  const wt=(e,i)=>!can(e,i,hasStrict)?0:Math.max(.5,e.w)*lkMult(e)/(S.seenE[key(i)]?120:1)/(S.recent.has(key(i))?12:1);
   const tot=list.reduce((s,e,i)=>s+wt(e,i),0);let r=R()*tot;for(const[i,e]of list.entries()){const w=wt(e,i);if(!w)continue;r-=w;if(r<=0){S.lastEv=key(i);S.lastTag=e.tag;S.seenE[key(i)]=(S.seenE[key(i)]||0)+1;S.bankShort=0;const out=e.f();out[1]=shortNote(out[1]);return out;}}const fb=list.find(e=>e.w>0)||list[0];S.bankShort=0;const out=fb.f();out[1]=shortNote(out[1]);return out;}
 
 // ---------- high school ----------
@@ -4469,7 +4479,7 @@ function eventPend(){const last=S.nba[S.nba.length-1],o=ovr(),a=S.age,rv=S.rival
     {label:'👟 Sign it',desc:(S.traits.star>=5?'Star Power is already 5/5: more hype instead':'+1 Star Power')+', but off-court demands cost focus (−2 Consistency).',fn:()=>{S.shoe=1;if(S.traits.star>=5)S.hype+=4;S.traits.star=Math.min(5,S.traits.star+1);S.attrs.cons=Math.max(MIN_A,S.attrs.cons-2);return 'You got a signature shoe';}},
     {label:'🏀 Stay focused',desc:S.traits.work>=5?'+2 Basketball IQ (Work Ethic is already 5/5).':'+2 Basketball IQ, +1 Work Ethic.',fn:()=>{S.shoe=-1;up('iq',2);S.traits.work=Math.min(5,S.traits.work+1);return 'You turned down a shoe deal to stay focused';}}]});
   if(o>=78)E.push({title:'🥇 Olympic Team Invite',text:'The national team wants you this summer.',opts:[
-    {label:'🏅 Represent your country',desc:'Chase gold. Big hype, but a tired body next season.',fn:()=>{S.hype+=6;addNext({inj:.04});const gold=R()<.7;return gold?'You won Olympic gold 🥇':'You won Olympic silver 🥈';}},
+    {label:'🏅 Represent your country',desc:'Chase gold. Big hype, but a tired body next season.',fn:()=>{S.hype+=6;addNext({inj:.04});const lk=(S.traits&&S.traits.lucky!=null?S.traits.lucky:3)-3;const gold=R()<clamp(.7+lk*.05,.55,.85);return gold?'You won Olympic gold 🥇':'You won Olympic silver 🥈';}},
     {label:'😴 Rest up',desc:'Fresh legs next season.',fn:()=>{addNext({boost:.5,inj:-.03});return 'You skipped the Olympics to rest';}}]});
   if(es('vert')>=65&&a<=27&&last.ppg>=12)E.push({title:'🛫 Dunk Contest Invite',text:'All-Star Weekend wants you in the dunk contest.',opts:[
     {label:'🙌 Enter',desc:'Could be iconic. Small injury risk.',fn:()=>{S.hype+=5;addNext({inj:.03});return R()<.4?'🏆 You won the Dunk Contest with a 360 between-the-legs':'You entered the Dunk Contest and finished 3rd';}},
@@ -4523,7 +4533,7 @@ function capturePeakCandidate(yr,age,gp,o){
   const bdg={};
   for(const k in S.bdg||{})if(S.bdg[k]>0)bdg[k]=S.bdg[k];
   const traits={};
-  for(const [k] of TRAITS)if(S.traits&&S.traits[k]!=null)traits[k]=S.traits[k];
+  for(const [k] of TRAITS)traits[k]=(S.traits&&S.traits[k]!=null)?S.traits[k]:3;
   return{
     year:seasonYr,
     age:seasonAge,
@@ -4571,7 +4581,7 @@ function buildHofCardSnapshot(c,sc,tier){
   const bdg={};
   for(const k in pk.bdg||{})if(pk.bdg[k]>0)bdg[k]=pk.bdg[k];
   const traits={};
-  for(const [k] of TRAITS)if(pk.traits&&pk.traits[k]!=null)traits[k]=pk.traits[k];
+  for(const [k] of TRAITS)traits[k]=(pk.traits&&pk.traits[k]!=null)?pk.traits[k]:3;
   const look={};
   if(S.look)for(const k in S.look)if(S.look[k]||k==='num'||k==='skin'||k==='hair'||k==='jer')look[k]=S.look[k];
   const cnt={};
@@ -9976,7 +9986,7 @@ const CombineScene = (() => {
     // Compress only the response animation on late answers, leaving a
     // short hold on the finish even in the shortest legal response slot.
     const available = fb ? g.readStart+read.slotMs-fb.at : 0;
-    const duration = Math.min(shot ? 780 : pass ? 495 : 440,available-32);
+    const duration = Math.min(shot ? 560 : pass ? 460 : 400,available-32);
     const t = !fb ? 0 : g.reduced ? 1 : unit(age/Math.max(1,duration));
     const release = pass ? .28 : action === 'down' ? .36 : .26;
     const flight = (t-release)/(.78-release);
@@ -10236,8 +10246,9 @@ const CombineScene = (() => {
   };
 
   function hud(c,p,read) {
-    const {fb,cue,active,since} = p;
-    let title = 'WAIT FOR THE CUE', note = 'READ THE DEFENDER', ink = '#fff3da';
+    const {fb,cue,active,since,beat,reduced} = p;
+    let title = read.index === 0 ? 'GET READY...' : 'HOLD · WAIT FOR GREEN';
+    let note = 'WATCH THE DEFENDER', ink = '#ffe2a4';
     if (active) {
       title = instructions[cue];
       note = openings[cue];
@@ -10265,10 +10276,19 @@ const CombineScene = (() => {
       c.restore();
     }
     label(c,title,180,21,18,ink,265);
-    const left = active ? unit(1-since/read.windowMs) : fb ? 0 : unit(1+since/read.cueDelayMs);
-    const bar = !active ? '#a8b5cd' : left > .25 ? GREEN : left > .12 ? '#ffb339' : '#ff524c';
-    panel(c,23,34,314,4,'#374766',2);
-    if (left) panel(c,23,34,314*left,4,bar,2);
+    panel(c,23,34,314,4,'#2a3650',2);
+    if (active) {
+      const left = unit(1-since/read.windowMs);
+      const bar = left > .25 ? GREEN : left > .12 ? '#ffb339' : '#ff524c';
+      if (left) panel(c,23,34,314*left,4,bar,2);
+    } else if (!fb) {
+      const wave = reduced ? .5 : .5+.5*Math.sin(beat*Math.PI*2);
+      const pw = 62+26*wave;
+      c.save();
+      c.globalAlpha = .38+.42*wave;
+      panel(c,180-pw/2,34,pw,4,GOLD,2);
+      c.restore();
+    }
     if (read.spotlight) {
       panel(c,88,45,184,17,GOLD,9);
       label(c,'GOLD SPOTLIGHT · 2X FOCUS',180,54,10.5,'#23180c',171);
@@ -10287,7 +10307,7 @@ const CombineScene = (() => {
     const cam = scene.camera = responseCamera(p);
     impact(scene,p,opts.playSfx);
     const {netWhip,rimFlex} = scene;
-    const clockText = String(Math.max(0,Math.ceil((36000-g.time)/1000))).padStart(2,'0');
+    const clockText = String(Math.max(0,Math.ceil(((g.game.durationMs||50400)-g.time)/1000))).padStart(2,'0');
     ctx.save();
     ctx.lineJoin = ctx.lineCap = 'round';
     if (cam.zoom) {
@@ -11484,7 +11504,7 @@ const RANKED_BOTS=(()=>{
     }
     const bdg={};
     for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
-    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3};
+    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
     const archName=ARCH_NAMES[archId]||'Two-Way Wing';
     const ovrDisplay=clamp(88+band.delta+Math.round((clutchTr-3)*.5),82,97);
     return{
@@ -11637,8 +11657,9 @@ const RISK_FIT=[[/ball handler/i,['handle','pass']],[/slasher/i,['layup','str']]
 function riskFit(label){const f=RISK_FIT.find(([re])=>re.test(label));if(!f)return null;const o=ovr();
   const parts=f[1].map(k=>k.startsWith('t:')?{n:TRAITS.find(t=>t[0]===k.slice(2))[1],z:((S.traits[k.slice(2)]||3)-3)/2}:{n:sname(k),z:(es(k)-o)/20});
   const z=clamp(parts.reduce((s,x)=>s+x.z,0)/parts.length,-1,1),pick2=z>=.25?parts.filter(x=>x.z>0):z<=-.25?parts.filter(x=>x.z<0):parts,nm=(pick2.length?pick2:parts).map(x=>x.n).join(' and ');return{z,n:nm};}
-function gamble(label,desc,p0,good,bad){const pAdj=()=>{const f=riskFit(label);return clamp((f?p0+f.z*.2:p0)+(S.lastBust?.06:0)+(S.diff==='rookie'?.03:0),.2,.93);};
-  return{label,p0,get desc(){const f=riskFit(label),why=f&&f.z>=.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} strong for your level: better odds)`:f&&f.z<=-.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} low for your level: worse odds)`:f?` (your ${f.n} set${f.n.includes(' and ')?'':'s'} the odds: about average for you)`:'';return`${desc}${why}${S.lastBust?' (better odds after last summer’s miss)':''} · ${riskTag(pAdj())}`;},
+const luckBonus=()=>(((S.traits&&S.traits.lucky!=null)?S.traits.lucky:3)-3)*0.045;
+function gamble(label,desc,p0,good,bad){const pAdj=()=>{const f=riskFit(label);return clamp((f?p0+f.z*.2:p0)+(S.lastBust?.06:0)+(S.diff==='rookie'?.03:0)+luckBonus(),.2,.93);};
+  return{label,p0,pAdj,get desc(){const f=riskFit(label),why=f&&f.z>=.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} strong for your level: better odds)`:f&&f.z<=-.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} low for your level: worse odds)`:f?` (your ${f.n} set${f.n.includes(' and ')?'':'s'} the odds: about average for you)`:'';return`${desc}${why}${S.lastBust?' (better odds after last summer’s miss)':''}${S.traits&&S.traits.lucky>=4?' · Lucky nudges the odds your way':''} · ${riskTag(pAdj())}`;},
     fn:()=>{S.bankShort=0;const ok=R()<pAdj(),msg=shortNote(ok?good():bad());S.lastBust=!ok;S.lastResult={ok,text:msg};return msg;}};}
 function safe(label,desc,fn){return{label,desc:`${desc} · ⚪ Safe`,fn:()=>{const msg=fn();S.lastBust=false;S.lastResult={ok:true,text:msg,safe:1};return msg;}};}
 // a skill that matters for the role you play now: one of its five most important
@@ -11743,7 +11764,7 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
   const d=x.q+(r2()-.5)*.34,sit=d>=.7?'up1':d>=.52?'tie':d>=.4?'down1':d>=.3?'down2':'down3',secs=(3+r2()*11).toFixed(1),u=r2();
   const gap={up1:1,tie:0,down1:-1,down2:-2,down3:-3}[sit],me=Math.round(92+r2()*24),them=me-gap,def=sit==='up1';
   const sk=keys=>{const ks=keys.split(',');return ks.reduce((a2,k)=>a2+es(k),0)/ks.length;};
-  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3+(S.clutchExtra||0))*.04+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
+  const score=o2=>clamp(o2[2]+(sk(o2[1])-68)*.0075+(t.clutch-3+(S.clutchExtra||0))*.04+(((t&&t.lucky!=null?t.lucky:3)-3)*.025)+(bsm()?.05:0)+(o2[1].startsWith('pass')?(x.q-.5)*.3:0)+(def?(t.lock-3)*.03+(x.q-.5)*.22:0)+(S.diff==='rookie'?.04:0),.08,.8);
   const pool=(def?CL_DEF:sit==='down3'?CL_THREE:CL_OFF.filter(o2=>!(/Lob|putback/.test(o2[0])&&!['PF','C'].includes(S.pos))&&!(['PF','C'].includes(S.pos)&&/three|mid/.test(o2[1])&&es('three')<70&&es('mid')<70)&&!(o2[1]==='ft'&&sit==='down2')&&!(o2[1].startsWith('post')&&es('post')<50&&!['PF','C'].includes(S.pos))&&!(o2[1].startsWith('fade')&&es('fade')<68)&&!(o2[1].startsWith('hook')&&es('hook')<68))).slice();
   // your best look plus two others, shuffled
   const top=pool.slice().sort((p1,p2)=>score(p2)-score(p1))[0],rest=pool.filter(o2=>o2!==top),pk=[top];while(pk.length<3&&rest.length)pk.push(rest.splice(Math.floor(r2()*rest.length),1)[0]);
@@ -11765,8 +11786,8 @@ function clutchPend(x){const c=S.cur,t=S.traits,r2=makeRng(((c.rs0||7)^Math.imul
   return{kind:'clutch',title,text,ctx:{me,them,my:tShort(S.team),op:tShort(x.opp),secs,sit,fin,g},opts,best};}
 
 // ---------- season goals: three targets every NBA season, from likely to stretch ----------
-// GTP by goal tier, before the 25% earn cut: the Stretch goal is set so it still pays 3 on Pro (more than Solid's 2)
-const goalReward=g=>({pts:Math.max(1,Math.round([0,2,4,7][g.tier]*(diff().nbaPts??1))),gtp:Math.round([0,1,2,4][g.tier]*(diff().mult||0)*EARN)});
+// GTP by goal tier (scaled by GTP_EARN = EARN * 0.5)
+const goalReward=g=>({pts:Math.max(1,Math.round([0,2,4,7][g.tier]*(diff().nbaPts??1))),gtp:Math.round([0,1,2,4][g.tier]*(diff().mult||0)*GTP_EARN)});
 function makeGoals(){if(S.stage!=='nba')return;const n=S.nba.length,last=S.nba[n-1],o=ovr(),a=S.age,c=career(),z=S.L?S.L.z[S.team]||0:0,rv=S.rival&&!S.rival.retired&&S.rival.team!==S.team?S.rival:null,G=[];
   const lp=last?last.ppg:Math.max(5,8+(o-55)*.45),lw=last?last.wins:Math.round(41+z*11),add=(k,v,tier,text)=>G.push({k,v,tier,text}),P=x=>Math.max(4,Math.round(x));
   add('ppg',P(lp-1.5),1,`Average ${P(lp-1.5)}+ points`);add('ppg',P(lp+1.5),2,`Average ${P(lp+1.5)}+ points`);add('ppg',P(lp+4.5),3,`Average ${P(lp+4.5)}+ points`);
@@ -11961,12 +11982,12 @@ function grantToken(source,scope,day){
 const STREAK_KEY='bag_streak';
 const STREAK_GRACE_DAYS=28;
 const DAILY_REWARDS=[
-  {day:1,gems:1,gtp:1,lbl:'Opening Tip'},
-  {day:2,gems:1,gtp:2,lbl:'First Quarter'},
+  {day:1,gems:1,gtp:0,lbl:'Opening Tip'},
+  {day:2,gems:1,gtp:1,lbl:'First Quarter'},
   {day:3,gems:2,gtp:1,lbl:'Heat Check'},
-  {day:4,gems:2,gtp:2,lbl:'Halftime'},
-  {day:5,gems:2,gtp:3,lbl:'Crunch Time'},
-  {day:6,gems:3,gtp:3,lbl:'Game Six'},
+  {day:4,gems:2,gtp:1,lbl:'Halftime'},
+  {day:5,gems:2,gtp:1,lbl:'Crunch Time'},
+  {day:6,gems:3,gtp:2,lbl:'Game Six'},
   {day:7,gems:10,gtp:0,token:1,lbl:'Day 7 Jackpot'}
 ];
 
@@ -12153,20 +12174,20 @@ const PARALLEL_TOP3=[0,1,2,2,3,3,4,4,5,5];
 const PARALLEL_NEXT4=[0,1,1,2,2,3,3,4,4,5];
 
 const PRISM_PRESS_BUNDLES=[
-  {id:'silver',name:'Silver Press',gems:50,pp:20},
-  {id:'refractor',name:'Refractor Press',gems:120,pp:55},
-  {id:'hobby',name:'Hobby Box Press',gems:250,pp:125}
+  {id:'silver',name:'Silver Press',gems:150,pp:25},
+  {id:'refractor',name:'Refractor Press',gems:550,pp:100},
+  {id:'hobby',name:'Hobby Box Press',gems:1500,pp:300}
 ];
-const PRISM_PRESS_WEEK_CAP=180;
+const PRISM_PRESS_WEEK_CAP=300;
 
 const RANKED_DIVISIONS=[
-  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:3,ppWinMult:1.00,ppWeekly:10,minHuman:10},
-  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:5,ppWinMult:1.05,ppWeekly:18,minHuman:10},
-  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:8,ppWinMult:1.15,ppWeekly:28,minHuman:10},
-  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:12,ppWinMult:1.25,ppWeekly:40,minHuman:10},
-  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:16,ppWinMult:1.40,ppWeekly:58,minHuman:10},
-  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:20,ppWinMult:1.55,ppWeekly:78,minHuman:10},
-  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:25,ppWinMult:1.75,ppWeekly:105,minHuman:20}
+  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:2,ppWinMult:1.00,ppWeekly:10,minHuman:10},
+  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:3,ppWinMult:1.05,ppWeekly:18,minHuman:10},
+  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:4,ppWinMult:1.15,ppWeekly:28,minHuman:10},
+  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:6,ppWinMult:1.25,ppWeekly:40,minHuman:10},
+  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:8,ppWinMult:1.40,ppWeekly:58,minHuman:10},
+  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:10,ppWinMult:1.55,ppWeekly:78,minHuman:10},
+  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:13,ppWinMult:1.75,ppWeekly:105,minHuman:20}
 ];
 const RANKED_FREE_DAY=5;
 const RANKED_BONUS_DAY=1;
@@ -13255,27 +13276,28 @@ function combineCreate(seed){
   const s=(seed==null?seedFrom('combine|'+todayKey()):seed)>>>0;
   const r=makeRng(s);
   const reads=[];
+  const slotMs=2100;
   for(let i=0;i<24;i++){
     const cue=COMBINE_CUES[Math.floor(r()*COMBINE_CUES.length)];
+    const jitter=Math.floor(r()*280);
+    const cueDelayMs=i===0?900:400+jitter;
     reads.push({
       index:i,
       cue,
       answer:COMBINE_ANSWERS[cue],
-      cueDelayMs:300+Math.floor(r()*300),
-      windowMs:660-8*i,
-      slotMs:1500,
+      cueDelayMs,
+      windowMs:1150-15*i,
+      slotMs,
       spotlight:(i+1)%6===0
     });
   }
-  return{seed:s,durationMs:36000,count:24,reads};
+  return{seed:s,durationMs:24*slotMs,count:24,reads};
 }
 
 function combineClassifySwipe(dx,dy){
   const ax=Math.abs(+dx||0),ay=Math.abs(+dy||0);
-  if(Math.hypot(ax,ay)<28)return null;
-  if(ax>=ay*1.4)return dx>0?'right':'left';
-  if(ay>=ax*1.4)return dy>0?'down':'up';
-  return null;
+  if(Math.hypot(ax,ay)<22)return null;
+  return ax>=ay?(dx>0?'right':'left'):(dy>0?'down':'up');
 }
 
 function combineScoreRead(read,action,reactionMs,streak){
@@ -14471,7 +14493,7 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
 const WHATS_NEW_V='1.2.0';
 const WHATS_NEW_ITEMS=[
-  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, standardized competitive rules, and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
+  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, GTP perks enabled (equipment off), and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
   ['bulb','Team Playstyles, Synergy & 12 Tactical Counters','All 25 skills matter, majority playstyle synergy boosts cohesive rosters & flags misfits, real-basketball Rock-Paper-Scissors matchup counters, and Win/Loss Locker-Room Chemistry!'],
   ['tv','Live View Broadcast & Realistic Blowouts','Watch Ranked games in Live View at 1× / 2× / 4× speed with ticking quarter clock, Basketball Game Flow tracker, Play-by-Play, and live-updating 10-player Box Score!'],
   ['home','Unleashed Gaming Splash & Home Hub','Brand-new 4-pillar Home Screen (Build a GOAT, Ranked Starting 5, Basketball Arcade, Settings) with clean standalone mode navigation!'],
@@ -14519,9 +14541,9 @@ const ARCADE_UI = (() => {
   const moves = [
     ['left','Drive Left','M20 12H4m7-7-7 7 7 7'],
     ['up','Pull-Up','M12 20V4m-7 7 7-7 7 7'],
-    ['pass','PASS','M14 2 4 14h7l-1 8 10-12h-7z'],
+    ['right','Drive Right','M4 12h16m-7-7 7 7-7 7'],
     ['down','Step-Back','M12 4v16m-7-7 7 7 7-7'],
-    ['right','Drive Right','M4 12h16m-7-7 7 7-7 7']
+    ['pass','PASS TO WING','M14 2 4 14h7l-1 8 10-12h-7z']
   ];
   const keys = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
     ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'pass',KeyP:'pass'};
@@ -14613,7 +14635,7 @@ const ARCADE_UI = (() => {
       <div class="arc-hint">Hold to charge · Release in the green sweet spot · Ball #3 = 2pt Money Ball</div>` :
       `<div class="arc-pad">${moves.map(([action,label,path]) => `<button type="button" class="arc-move" data-arc-move="${action}">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="${action === 'pass' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</button>`).join('')}</div>
-      <div class="arc-hint">Wait for green · Swipe or use arrows / WASD · Space to pass</div>`;
+      <div class="arc-hint">Wait for green · Swipe court or tap buttons below</div>`;
     return `<section class="arc-game" aria-label="${safe(titles[g.mode])}">
       <div class="arc-hud">
         <div class="arc-mode"><span class="pill arc-badge">${g.scored ? 'SCORED' : 'PRACTICE'}</span><b id="arcProg">${progress(g)}</b></div>
@@ -14668,7 +14690,11 @@ const ARCADE_UI = (() => {
   }
 
   function clock(g) {
-    return (Math.ceil(Math.max(0,g.game.durationMs-g.time)/100)/10).toFixed(1)+'s';
+    const dur = (g.game && g.game.durationMs) || (g.shoot ? 30000 : 50400);
+    if (g.shoot) return (Math.ceil(Math.max(0,dur-g.time)/100)/10).toFixed(1)+'s';
+    const slot = (g.game.reads && g.game.reads[g.index] && g.game.reads[g.index].slotMs) || 2100;
+    const rem = Math.max(0,(g.game.count-g.index)*slot-Math.min(slot,Math.max(0,g.time-g.readStart)));
+    return (Math.ceil(Math.min(dur,rem)/100)/10).toFixed(1)+'s';
   }
 
   function updateHUD(g) {
@@ -14679,7 +14705,7 @@ const ARCADE_UI = (() => {
     set(h.progress,progress(g));
     set(h.streak,(g.streak >= 5 ? 'ON FIRE ' : 'Streak ')+g.streak);
     h.streak?.classList.toggle('arc-hot',g.streak >= 3);
-    h.clock?.classList.toggle('arc-urgent',g.game.durationMs-g.time <= 5000);
+    h.clock?.classList.toggle('arc-urgent',g.shoot ? g.game.durationMs-g.time <= 5000 : g.game.count-g.index <= 3);
     if (g.shoot && h.shoot) {
       h.shoot.classList.toggle('arc-pressed',!!g.charge);
       set(h.shoot,g.flight ? 'IN FLIGHT' : g.charge ? 'RELEASE IN GREEN' : 'HOLD & RELEASE TO SHOOT');
@@ -14862,13 +14888,19 @@ const ARCADE_UI = (() => {
       g.gesture = null;
       if (!sync() || p.index !== g.index || g.feedback) return;
       if (move) scoreRead(g,move);
-      else if (Math.hypot(dx,dy) < 28) {
+      else if (Math.hypot(dx,dy) < 22) {
+        const read = g.game.reads[g.index];
+        const isDouble = !!(read && read.cue === 'double');
         if (g.combineScene && typeof CombineScene !== 'undefined') {
           // The projection is at the shoes. Include the torso, head and PASS marker.
           const target = CombineScene.getWingScreenPos(SHOOTOUT_COURT.w,SHOOTOUT_COURT.h);
-          const nearestY = Math.max(target.y-100,Math.min(y,target.y));
-          if (Math.hypot(x-target.x,y-nearestY) <= 34) scoreRead(g,'pass');
-        } else if (Math.hypot(x-wing.x,y-wing.y) <= 43) scoreRead(g,'pass');
+          const nearestY = Math.max(target.y-135,Math.min(y,target.y+20));
+          const hitWing = Math.hypot(x-target.x,y-nearestY) <= 78;
+          const hitRightQuad = isDouble && x >= 200 && y >= 110 && y <= 360;
+          if (hitWing || hitRightQuad) scoreRead(g,'pass');
+        } else if (Math.hypot(x-wing.x,y-wing.y) <= 78 || (isDouble && x >= 200 && y >= 110 && y <= 360)) {
+          scoreRead(g,'pass');
+        }
       }
     }
     function release(id) {
@@ -14912,7 +14944,9 @@ const ARCADE_UI = (() => {
 
   function scoreRead(g,action) {
     const read = g.game.reads[g.index];
-    const reaction = g.time-g.readStart-read.cueDelayMs;
+    const elapsed = g.time-g.readStart;
+    const reaction = elapsed-read.cueDelayMs;
+    if (action !== 'timeout' && reaction < 0 && elapsed < 220) return;
     const result = reaction < 0 ? combineScoreRead(read,'false_start',-1,g.streak) :
       combineScoreRead(read,action,reaction,g.streak);
     g.results.push(result);
@@ -14930,8 +14964,19 @@ const ARCADE_UI = (() => {
     while (g.index < g.game.count) {
       const read = g.game.reads[g.index], elapsed = g.time-g.readStart;
       if (!g.feedback && elapsed > read.cueDelayMs+read.windowMs) scoreRead(g,'timeout');
+      if (g.feedback) {
+        const hold = g.feedback.result.correct ? 620 : 520;
+        if (g.time-g.feedback.at >= hold) {
+          g.readStart = g.time;
+          g.index++;
+          g.cued = false;
+          g.feedback = g.gesture = null;
+          continue;
+        }
+        return;
+      }
       if (elapsed < read.slotMs) {
-        if (!g.feedback && elapsed >= read.cueDelayMs && !g.cued) {
+        if (elapsed >= read.cueDelayMs && !g.cued) {
           g.cued = true;
           playSfx('tick');
         }
@@ -17577,10 +17622,6 @@ function rankedTheaterHTML(){
         </div>
         <button class="ghost sm" onclick="scTogglePause()">${icon(paused?'play':'pause','ici')} ${paused?'Play':'Pause'}</button>
       </div>
-      <div class="sc-skip-row" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
-        <button class="ghost sm" onclick="scSkipQuarter()">${icon('skip','ici')} Skip Qtr</button>
-        <button class="ghost sm" onclick="scSkipGame()">${icon('fast','ici')} Skip Game</button>
-      </div>
       <label class="sc-crunch">
         <input type="checkbox" ${autoCrunch?'checked':''} onchange="scToggleCrunch()">
         <span>Crunch Time Auto-1× (Q4 ≤ 2:00 within 8 pts)</span>
@@ -17972,8 +18013,10 @@ function rkSquadTabHTML(st){
 }
 
 function rkPrismPressHTML(st){
-  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:180,remaining:180,bundles:[]};
+  st=st||{};
+  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:300,remaining:300,bundles:[]};
   const g=typeof gems==='function'?gems():0;
+  let canBuyGems=false;try{canBuyGems=typeof storeOn==='function'&&storeOn()&&UI().menu!=='gems';}catch{}
   return`<div class="card rk-press">
     <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
@@ -17991,6 +18034,7 @@ function rkPrismPressHTML(st){
             </div>`;
           }).join('')}
         </div>`}
+    ${canBuyGems?`<button class="ghost sm" style="margin-top:10px;width:100%" onclick="openMenu('gems')">${icon('gem','ici')} Get more gems</button>`:''}
   </div>`;
 }
 
@@ -18155,7 +18199,6 @@ function rkSeriesTheaterHTML(st){
     ${!done?`<div class="row" style="gap:8px;margin-top:12px">
       <button class="grow" onclick="rkStopFastSim();rkStepGame()">▶ Watch Game ${shownIdx+2}</button>
       <button class="ghost" onclick="rkFastSim()">${rkFastTimer?'⏸ Pause':'⏩ Fast Sim'}</button>
-      <button class="ghost" onclick="rkStopFastSim();rkSkipSeries()">⏭ Skip</button>
     </div>`
     :`<div style="margin-top:12px">
       <button class="ghost wide sm" onclick="rkToggleBox()">${showBox?'▾ Hide':'▸ Show'} 10-Player Box Score (${isSeriesView?'Series Averages':'Game '+g.game})</button>
@@ -19485,8 +19528,8 @@ function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>
   if(k==='cosmetics')b=typeof cosmeticsHTML==='function'?cosmeticsHTML():'';
   if(k==='settings')b=settingsCard()+soundCard();
   if(k==='gtp')b=gtpCard(true)+gemTradeCard();
-  if(k==='gear')b=gearCard();
-  if(k==='gems')b=shopCard();
+  if(k==='gear')b=gearCard()+(typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
+  if(k==='gems')b=shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
   if(k==='hof')b=hofHTML(true)||'<div class="card"><div class="sub">No careers yet. Finish a career and it lands here.</div></div>';
   if(k==='lb')b=lbHTML();
   if(k==='ach')b=achHTML([],true);
@@ -21653,13 +21696,13 @@ function weeklyBannerHTML(){
   </div>`;
 }
 function gtpCard(full){const bank=gtpBank(),cost=perkCost();
-  if(S.daily||S.weekly||S.diff==='goat')return`<div class="card"><div class="sh">🪙 <span class="grow">Generational Talent Points</span><b>${bank}</b></div><div class="sub">Perks are off for ${S.diff==='goat'?'GOAT Difficulty (standardized competitive mode — Ranked cards stay 100% fair, and you still earn 3× GTP & gems!)':S.weekly?'Weekly Challenges':'the Daily Build'} so everyone plays on equal terms${S.daily?' (your cart is set aside and comes back when you turn the Daily off). You still earn GTP, but no gems.':'.'}</div></div>`;
+  if(S.daily||S.weekly)return`<div class="card"><div class="sh">🪙 <span class="grow">Generational Talent Points</span><b>${bank}</b></div><div class="sub">Perks are off for ${S.weekly?'Weekly Challenges':'the Daily Build'} so everyone plays on equal terms${S.daily?' (your cart is set aside and comes back when you turn the Daily off). You still earn GTP, but no gems.':'.'}</div></div>`;
   const canBuy=PERKS_GTP.some(([k,l,d,c,mx])=>c<=bank-cost&&((S.perks&&S.perks[k])||0)<mx);
   return`<details class="card" ${full||cost||canBuy?'open':''}><summary role="button">🪙 <span class="grow">GTP Store · <span class="gold">${bank-cost} available</span>${cost?` · ${cost} in cart`:canBuy?' · tap a perk to buy':''}</span></summary>
-  <div class="sub" style="margin-top:6px">${bank?'':'You have no GTP yet. Earn it on Pro or Hall of Fame from great seasons. '}Perks last for one player: they are used up when that career starts.</div>
+  <div class="sub" style="margin-top:6px">${bank?'':'You have no GTP yet. Earn it on Pro, Hall of Fame, or GOAT from great seasons. '}Perks last for one player: they are used up when that career starts.</div>
   ${PERKS_GTP.map(([k,l,d,c,mx])=>{const n=(S.perks&&S.perks[k])||0,spinLocked=k==='spin'&&n&&S.spins<2;return`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><div class="grow"><b>${l}</b>${n?` <span class="gold">×${n}</span>`:''}<div class="sub">${d}${spinLocked?' · already used, so it can’t be refunded':''}</div></div>
     ${n?`<button class="ghost sm" aria-label="Remove ${l}" onclick="buyPerk('${k}',-1)" ${spinLocked?'disabled':''}>−</button>`:''}<button class="sm perkbuy" aria-label="Buy ${l} for ${c} GTP" onclick="buyPerk('${k}',1)" ${n>=mx||bank-cost<c?'disabled':''}>${n>=mx?'Added':c+' GTP'}</button></div>`;}).join('')}</details>`;}
-function diffCard(){const lock=S.stage!=='build',wk=!!S.weekly;return`<div class="card"><div class="sh">${icon('sliders')} <span class="grow">Difficulty</span>${lock||wk?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}${k==='goat'?' diff-goat':''}" onclick="setDiff('${k}')" ${((S.daily||wk)&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div>${S.diff==='goat'?`<div class="ev gold" style="margin:8px 0 4px">${icon('goat','ici')} <span><b>Standardized Competitive Mode:</b> GTP perks &amp; Equipment boosts are off. Earn <b>3× GTP &amp; Gems</b>, and retire 5 GOAT builds to unlock <b>Ranked Starting 5</b>!</span></div>`:''}<div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(wk?' Weekly Challenges are always played on Pro with no perks.':S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
+function diffCard(){const lock=S.stage!=='build',wk=!!S.weekly;return`<div class="card"><div class="sh">${icon('sliders')} <span class="grow">Difficulty</span>${lock||wk?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}${k==='goat'?' diff-goat':''}" onclick="setDiff('${k}')" ${((S.daily||wk)&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div>${S.diff==='goat'?`<div class="ev gold" style="margin:8px 0 4px">${icon('goat','ici')} <span><b>Competitive GOAT Mode:</b> GTP perks are enabled (Equipment boosts are off). Earn <b>3× GTP &amp; Gems</b>, and retire 5 GOAT builds to unlock <b>Ranked Starting 5</b>!</span></div>`:''}<div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(wk?' Weekly Challenges are always played on Pro with no perks.':S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
 const LOOK_GROUPS=[['face','Face',['skin','fs','no','face','fh','bc','mk']],['eyes','Eyes',['ey','ec','br']],['hair','Hair',['hair','hc']],['gear','Gear',['head','arms','jew','guard']],['kit','Uniform',['jer','trim','js']]];
 const SWATCH={skin:()=>SKINS.map(x=>x[1]),hc:()=>HAIRCOL.map(x=>x[1]),bc:()=>[HAIRCOL[(S.look.hc||0)%HAIRCOL.length][1],...HAIRCOL.map(x=>x[1])],jer:()=>JERSEYS.map(x=>x[1]),trim:()=>TRIMS.map(x=>x[1]),ec:()=>EYECOL.map(x=>x[1])};
 // Centre square crops on the feature. Keep the wide crops at their native ratio.
@@ -21711,10 +21754,10 @@ const TABS=[['setup','Setup','user'],['look','Look','shirt'],['body','Body','rul
 function goTab(k){document.activeElement?.blur?.();const u=UI();u.tab=k;u.replaceOk=0;render();scrollTo(0,0);}
 function buildHTML(){const u=UI(),left=START_BUDGET-spent(),ti=Math.max(0,TABS.findIndex(t=>t[0]===u.tab)),tab=TABS[ti][0],wkCh=activeWeeklyChallenge(),wkVal=wkCh&&typeof validateWeeklyBuild==='function'?validateWeeklyBuild(wkCh,S):{ok:true,errors:[]},[hMin,hMax]=wkHeightBounds(wkCh),hFixed=!!(wkCh&&wkCh.fixedHeight!=null),wkBan=weeklyBannerHTML();let h=`<div class="tabs">${TABS.map(([k,l,ic],i)=>`<button class="${tab===k?'on':''} ${i<ti?'done':''}" onclick="goTab('${k}')"><span class="n">${i+1}</span>${icon(ic,'ici')}<span>${l}</span></button>`).join('')}</div>`;
   const hd=hdr;
-  if(tab==='setup'){if(S.diff==='goat'&&S.spins>1)S.spins=1;const homeBtn=typeof isHeadlessApp==='function'&&!isHeadlessApp()?`<button class="ghost sm mode-back" onclick="goHome()" aria-label="Back to Home">‹ Home</button>`:'';h+=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px">${homeBtn}<h1 class="grow">Build a <span>GOAT</span></h1>${menuBtn()}</div>${wkBan}${continueCard()}${typeof dailyStripHTML==='function'?dailyStripHTML():''}<div class="sub">Build a raw prospect, survive high school and college, and find out if you become the greatest of all time. Pick how hard your career will be below.</div>${diffCard()}
+  if(tab==='setup'){const homeBtn=typeof isHeadlessApp==='function'&&!isHeadlessApp()?`<button class="ghost sm mode-back" onclick="goHome()" aria-label="Back to Home">‹ Home</button>`:'';h+=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px">${homeBtn}<h1 class="grow">Build a <span>GOAT</span></h1>${menuBtn()}</div>${wkBan}${continueCard()}${typeof dailyStripHTML==='function'?dailyStripHTML():''}<div class="sub">Build a raw prospect, survive high school and college, and find out if you become the greatest of all time. Pick how hard your career will be below.</div>${diffCard()}
     <div class="card"><div class="sh">🎰 <span class="grow">League era</span>${S.daily?'<b>Daily</b>':wkCh&&wkCh.era?'<b>Weekly</b>':`<div class="row" style="gap:6px"><button class="ghost sm" onclick="spinEra()" ${S.spins<=0?'disabled':''}>🎲 Re-spin · ${S.spins}</button>${S.diff!=='goat'&&typeof bonusAvailable==='function'&&bonusAvailable('era_spin')?`<button class="sm" onclick="openBonusSheet('era_spin')">🎰 +1 Bonus Spin</button>`:''}</div>`}</div><div style="font-size:1.15rem;font-weight:800">${era().name}</div><div class="sub">${era().d}</div><div class="sub">Teams in this era pay extra for <b>${catName(eraWants())}</b>. It shapes draft buzz and free agency choices.</div>
     ${wkCh?'':`<details open><summary>📅 Daily Build${S.daily?' · on':''}</summary><div class="sub">Same era and same dice for everyone today (today: ${(typeof dailyEra==='function'?dailyEra():ERAS[seedFrom('era'+todayKey())%ERAS.length]).name.replace(/^\S+\s/,'')}). Played on Pro with no perks. Earns GTP, but no gems.</div><button class="${S.daily?'sel':'ghost'} wide" style="margin-top:8px" onclick="toggleDaily()">${S.daily?'Daily Build is on · tap to turn off':'Play today\'s Daily Build'}</button>${S.daily&&dailyBest().length?`<div class="note">Today's best: ${dailyBest().slice(0,3).map(x=>`<b>${esc(x.name)}</b> ${x.score}`).join(' · ')}</div>`:''}</details>`}</div>
-    ${gtpBank()&&!S.daily&&!wkCh&&S.diff!=='goat'?`<button class="opt" onclick="openMenu('gtp')"><div class="grow"><div class="t">🪙 ${perkCost()?`${perkCost()} GTP of perks ready for this player`:`${gtpBank()} GTP to spend`}</div><small>${perkCost()?`They apply when you start High School · ${gtpBank()-perkCost()} GTP left`:'Open the GTP Store to buy perks for this player'}</small></div></button>`:''}`;}
+    ${gtpBank()&&!S.daily&&!wkCh?`<button class="opt" onclick="openMenu('gtp')"><div class="grow"><div class="t">🪙 ${perkCost()?`${perkCost()} GTP of perks ready for this player`:`${gtpBank()} GTP to spend`}</div><small>${perkCost()?`They apply when you start High School · ${gtpBank()-perkCost()} GTP left`:'Open the GTP Store to buy perks for this player'}</small></div></button>`:''}`;}
   if(tab==='look')h+=`${hd('Look')}${wkBan}<div class="card"><div class="sh">✍️ <span class="grow">Name</span></div><input id="nm" type="text" maxlength="24" value="${esc(S.name)}" placeholder="Name your prospect" oninput="S.name=this.value" onchange="S.name=this.value"></div>${lookEditor()}`;
   if(tab==='body')h+=`${hd('Body')}${wkBan}<div class="avwrap" style="margin-top:4px">${avatar(S.look,18,120,1)}</div><div class="sub">No positions to pick. Choose your size and frame, then build your skills: the game tells you what kind of player you are turning into.</div>
     <div class="card"><div class="sh">📏 <span class="grow">Height${hFixed?' (Locked by Weekly)':''}</span><b id="hval">${ht(S.height)}</b></div><div class="row" style="flex-wrap:nowrap;gap:8px"><button class="ghost sm" aria-label="One inch shorter" onclick="${wkCh?'wkSetH(-1)':'setH(-1)'}" ${hFixed||S.height<=hMin?'disabled':''}>−</button><input type="range" aria-label="Height" min="${hMin}" max="${hMax}" value="${S.height}" ${hFixed?'disabled':''} oninput="S.height=+this.value;updHeight()" onchange="render()"><button class="ghost sm" aria-label="One inch taller" onclick="${wkCh?'wkSetH(1)':'setH(1)'}" ${hFixed||S.height>=hMax?'disabled':''}>+</button></div><div class="sub" id="hnote">${heightText()}</div><div class="note" id="heff">${heightNote()}</div>${dunkCap()}</div>
@@ -24145,7 +24188,7 @@ function tfBuildAttrs(base,overrides){
 function tfMakeCard(spec,idx){
   const now=Date.now()-(idx+1)*86400000;
   const arch=ARCHS[spec.archId]||ARCHS.twoway;
-  const traits={work:5,dur:4,clutch:4,coach:4,star:5,motor:4,lead:4,killer:4,late:3,lock:4,touch:4,ageless:4,...(spec.traits||{})};
+  const traits={work:5,dur:4,clutch:4,coach:4,star:5,motor:4,lead:4,killer:4,late:3,lock:4,touch:4,ageless:4,lucky:3,...(spec.traits||{})};
   const card={
     v:1,
     id:spec.id,

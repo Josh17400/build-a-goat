@@ -10,8 +10,9 @@ const RISK_FIT=[[/ball handler/i,['handle','pass']],[/slasher/i,['layup','str']]
 function riskFit(label){const f=RISK_FIT.find(([re])=>re.test(label));if(!f)return null;const o=ovr();
   const parts=f[1].map(k=>k.startsWith('t:')?{n:TRAITS.find(t=>t[0]===k.slice(2))[1],z:((S.traits[k.slice(2)]||3)-3)/2}:{n:sname(k),z:(es(k)-o)/20});
   const z=clamp(parts.reduce((s,x)=>s+x.z,0)/parts.length,-1,1),pick2=z>=.25?parts.filter(x=>x.z>0):z<=-.25?parts.filter(x=>x.z<0):parts,nm=(pick2.length?pick2:parts).map(x=>x.n).join(' and ');return{z,n:nm};}
-function gamble(label,desc,p0,good,bad){const pAdj=()=>{const f=riskFit(label);return clamp((f?p0+f.z*.2:p0)+(S.lastBust?.06:0)+(S.diff==='rookie'?.03:0),.2,.93);};
-  return{label,p0,get desc(){const f=riskFit(label),why=f&&f.z>=.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} strong for your level: better odds)`:f&&f.z<=-.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} low for your level: worse odds)`:f?` (your ${f.n} set${f.n.includes(' and ')?'':'s'} the odds: about average for you)`:'';return`${desc}${why}${S.lastBust?' (better odds after last summer’s miss)':''} · ${riskTag(pAdj())}`;},
+const luckBonus=()=>(((S.traits&&S.traits.lucky!=null)?S.traits.lucky:3)-3)*0.045;
+function gamble(label,desc,p0,good,bad){const pAdj=()=>{const f=riskFit(label);return clamp((f?p0+f.z*.2:p0)+(S.lastBust?.06:0)+(S.diff==='rookie'?.03:0)+luckBonus(),.2,.93);};
+  return{label,p0,pAdj,get desc(){const f=riskFit(label),why=f&&f.z>=.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} strong for your level: better odds)`:f&&f.z<=-.25?` (your ${f.n} ${f.n.includes(' and ')?'are':'is'} low for your level: worse odds)`:f?` (your ${f.n} set${f.n.includes(' and ')?'':'s'} the odds: about average for you)`:'';return`${desc}${why}${S.lastBust?' (better odds after last summer’s miss)':''}${S.traits&&S.traits.lucky>=4?' · Lucky nudges the odds your way':''} · ${riskTag(pAdj())}`;},
     fn:()=>{S.bankShort=0;const ok=R()<pAdj(),msg=shortNote(ok?good():bad());S.lastBust=!ok;S.lastResult={ok,text:msg};return msg;}};}
 function safe(label,desc,fn){return{label,desc:`${desc} · ⚪ Safe`,fn:()=>{const msg=fn();S.lastBust=false;S.lastResult={ok:true,text:msg,safe:1};return msg;}};}
 // a skill that matters for the role you play now: one of its five most important

@@ -2,12 +2,12 @@
 const STREAK_KEY='bag_streak';
 const STREAK_GRACE_DAYS=28;
 const DAILY_REWARDS=[
-  {day:1,gems:1,gtp:1,lbl:'Opening Tip'},
-  {day:2,gems:1,gtp:2,lbl:'First Quarter'},
+  {day:1,gems:1,gtp:0,lbl:'Opening Tip'},
+  {day:2,gems:1,gtp:1,lbl:'First Quarter'},
   {day:3,gems:2,gtp:1,lbl:'Heat Check'},
-  {day:4,gems:2,gtp:2,lbl:'Halftime'},
-  {day:5,gems:2,gtp:3,lbl:'Crunch Time'},
-  {day:6,gems:3,gtp:3,lbl:'Game Six'},
+  {day:4,gems:2,gtp:1,lbl:'Halftime'},
+  {day:5,gems:2,gtp:1,lbl:'Crunch Time'},
+  {day:6,gems:3,gtp:2,lbl:'Game Six'},
   {day:7,gems:10,gtp:0,token:1,lbl:'Day 7 Jackpot'}
 ];
 

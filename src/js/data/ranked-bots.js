@@ -89,7 +89,7 @@ const RANKED_BOTS=(()=>{
     }
     const bdg={};
     for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
-    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3};
+    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
     const archName=ARCH_NAMES[archId]||'Two-Way Wing';
     const ovrDisplay=clamp(88+band.delta+Math.round((clutchTr-3)*.5),82,97);
     return{

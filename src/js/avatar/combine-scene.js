@@ -61,7 +61,7 @@ const CombineScene = (() => {
     // Compress only the response animation on late answers, leaving a
     // short hold on the finish even in the shortest legal response slot.
     const available = fb ? g.readStart+read.slotMs-fb.at : 0;
-    const duration = Math.min(shot ? 780 : pass ? 495 : 440,available-32);
+    const duration = Math.min(shot ? 560 : pass ? 460 : 400,available-32);
     const t = !fb ? 0 : g.reduced ? 1 : unit(age/Math.max(1,duration));
     const release = pass ? .28 : action === 'down' ? .36 : .26;
     const flight = (t-release)/(.78-release);
@@ -321,8 +321,9 @@ const CombineScene = (() => {
   };
 
   function hud(c,p,read) {
-    const {fb,cue,active,since} = p;
-    let title = 'WAIT FOR THE CUE', note = 'READ THE DEFENDER', ink = '#fff3da';
+    const {fb,cue,active,since,beat,reduced} = p;
+    let title = read.index === 0 ? 'GET READY...' : 'HOLD · WAIT FOR GREEN';
+    let note = 'WATCH THE DEFENDER', ink = '#ffe2a4';
     if (active) {
       title = instructions[cue];
       note = openings[cue];
@@ -350,10 +351,19 @@ const CombineScene = (() => {
       c.restore();
     }
     label(c,title,180,21,18,ink,265);
-    const left = active ? unit(1-since/read.windowMs) : fb ? 0 : unit(1+since/read.cueDelayMs);
-    const bar = !active ? '#a8b5cd' : left > .25 ? GREEN : left > .12 ? '#ffb339' : '#ff524c';
-    panel(c,23,34,314,4,'#374766',2);
-    if (left) panel(c,23,34,314*left,4,bar,2);
+    panel(c,23,34,314,4,'#2a3650',2);
+    if (active) {
+      const left = unit(1-since/read.windowMs);
+      const bar = left > .25 ? GREEN : left > .12 ? '#ffb339' : '#ff524c';
+      if (left) panel(c,23,34,314*left,4,bar,2);
+    } else if (!fb) {
+      const wave = reduced ? .5 : .5+.5*Math.sin(beat*Math.PI*2);
+      const pw = 62+26*wave;
+      c.save();
+      c.globalAlpha = .38+.42*wave;
+      panel(c,180-pw/2,34,pw,4,GOLD,2);
+      c.restore();
+    }
     if (read.spotlight) {
       panel(c,88,45,184,17,GOLD,9);
       label(c,'GOLD SPOTLIGHT · 2X FOCUS',180,54,10.5,'#23180c',171);
@@ -372,7 +382,7 @@ const CombineScene = (() => {
     const cam = scene.camera = responseCamera(p);
     impact(scene,p,opts.playSfx);
     const {netWhip,rimFlex} = scene;
-    const clockText = String(Math.max(0,Math.ceil((36000-g.time)/1000))).padStart(2,'0');
+    const clockText = String(Math.max(0,Math.ceil(((g.game.durationMs||50400)-g.time)/1000))).padStart(2,'0');
     ctx.save();
     ctx.lineJoin = ctx.lineCap = 'round';
     if (cam.zoom) {

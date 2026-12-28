@@ -277,10 +277,6 @@ function rankedTheaterHTML(){
         </div>
         <button class="ghost sm" onclick="scTogglePause()">${icon(paused?'play':'pause','ici')} ${paused?'Play':'Pause'}</button>
       </div>
-      <div class="sc-skip-row" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
-        <button class="ghost sm" onclick="scSkipQuarter()">${icon('skip','ici')} Skip Qtr</button>
-        <button class="ghost sm" onclick="scSkipGame()">${icon('fast','ici')} Skip Game</button>
-      </div>
       <label class="sc-crunch">
         <input type="checkbox" ${autoCrunch?'checked':''} onchange="scToggleCrunch()">
         <span>Crunch Time Auto-1× (Q4 ≤ 2:00 within 8 pts)</span>

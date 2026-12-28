@@ -4,9 +4,9 @@ const ARCADE_UI = (() => {
   const moves = [
     ['left','Drive Left','M20 12H4m7-7-7 7 7 7'],
     ['up','Pull-Up','M12 20V4m-7 7 7-7 7 7'],
-    ['pass','PASS','M14 2 4 14h7l-1 8 10-12h-7z'],
+    ['right','Drive Right','M4 12h16m-7-7 7 7-7 7'],
     ['down','Step-Back','M12 4v16m-7-7 7 7 7-7'],
-    ['right','Drive Right','M4 12h16m-7-7 7 7-7 7']
+    ['pass','PASS TO WING','M14 2 4 14h7l-1 8 10-12h-7z']
   ];
   const keys = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
     ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'pass',KeyP:'pass'};
@@ -98,7 +98,7 @@ const ARCADE_UI = (() => {
       <div class="arc-hint">Hold to charge · Release in the green sweet spot · Ball #3 = 2pt Money Ball</div>` :
       `<div class="arc-pad">${moves.map(([action,label,path]) => `<button type="button" class="arc-move" data-arc-move="${action}">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="${action === 'pass' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</button>`).join('')}</div>
-      <div class="arc-hint">Wait for green · Swipe or use arrows / WASD · Space to pass</div>`;
+      <div class="arc-hint">Wait for green · Swipe court or tap buttons below</div>`;
     return `<section class="arc-game" aria-label="${safe(titles[g.mode])}">
       <div class="arc-hud">
         <div class="arc-mode"><span class="pill arc-badge">${g.scored ? 'SCORED' : 'PRACTICE'}</span><b id="arcProg">${progress(g)}</b></div>
@@ -153,7 +153,11 @@ const ARCADE_UI = (() => {
   }
 
   function clock(g) {
-    return (Math.ceil(Math.max(0,g.game.durationMs-g.time)/100)/10).toFixed(1)+'s';
+    const dur = (g.game && g.game.durationMs) || (g.shoot ? 30000 : 50400);
+    if (g.shoot) return (Math.ceil(Math.max(0,dur-g.time)/100)/10).toFixed(1)+'s';
+    const slot = (g.game.reads && g.game.reads[g.index] && g.game.reads[g.index].slotMs) || 2100;
+    const rem = Math.max(0,(g.game.count-g.index)*slot-Math.min(slot,Math.max(0,g.time-g.readStart)));
+    return (Math.ceil(Math.min(dur,rem)/100)/10).toFixed(1)+'s';
   }
 
   function updateHUD(g) {
@@ -164,7 +168,7 @@ const ARCADE_UI = (() => {
     set(h.progress,progress(g));
     set(h.streak,(g.streak >= 5 ? 'ON FIRE ' : 'Streak ')+g.streak);
     h.streak?.classList.toggle('arc-hot',g.streak >= 3);
-    h.clock?.classList.toggle('arc-urgent',g.game.durationMs-g.time <= 5000);
+    h.clock?.classList.toggle('arc-urgent',g.shoot ? g.game.durationMs-g.time <= 5000 : g.game.count-g.index <= 3);
     if (g.shoot && h.shoot) {
       h.shoot.classList.toggle('arc-pressed',!!g.charge);
       set(h.shoot,g.flight ? 'IN FLIGHT' : g.charge ? 'RELEASE IN GREEN' : 'HOLD & RELEASE TO SHOOT');
@@ -347,13 +351,19 @@ const ARCADE_UI = (() => {
       g.gesture = null;
       if (!sync() || p.index !== g.index || g.feedback) return;
       if (move) scoreRead(g,move);
-      else if (Math.hypot(dx,dy) < 28) {
+      else if (Math.hypot(dx,dy) < 22) {
+        const read = g.game.reads[g.index];
+        const isDouble = !!(read && read.cue === 'double');
         if (g.combineScene && typeof CombineScene !== 'undefined') {
           // The projection is at the shoes. Include the torso, head and PASS marker.
           const target = CombineScene.getWingScreenPos(SHOOTOUT_COURT.w,SHOOTOUT_COURT.h);
-          const nearestY = Math.max(target.y-100,Math.min(y,target.y));
-          if (Math.hypot(x-target.x,y-nearestY) <= 34) scoreRead(g,'pass');
-        } else if (Math.hypot(x-wing.x,y-wing.y) <= 43) scoreRead(g,'pass');
+          const nearestY = Math.max(target.y-135,Math.min(y,target.y+20));
+          const hitWing = Math.hypot(x-target.x,y-nearestY) <= 78;
+          const hitRightQuad = isDouble && x >= 200 && y >= 110 && y <= 360;
+          if (hitWing || hitRightQuad) scoreRead(g,'pass');
+        } else if (Math.hypot(x-wing.x,y-wing.y) <= 78 || (isDouble && x >= 200 && y >= 110 && y <= 360)) {
+          scoreRead(g,'pass');
+        }
       }
     }
     function release(id) {
@@ -397,7 +407,9 @@ const ARCADE_UI = (() => {
 
   function scoreRead(g,action) {
     const read = g.game.reads[g.index];
-    const reaction = g.time-g.readStart-read.cueDelayMs;
+    const elapsed = g.time-g.readStart;
+    const reaction = elapsed-read.cueDelayMs;
+    if (action !== 'timeout' && reaction < 0 && elapsed < 220) return;
     const result = reaction < 0 ? combineScoreRead(read,'false_start',-1,g.streak) :
       combineScoreRead(read,action,reaction,g.streak);
     g.results.push(result);
@@ -415,8 +427,19 @@ const ARCADE_UI = (() => {
     while (g.index < g.game.count) {
       const read = g.game.reads[g.index], elapsed = g.time-g.readStart;
       if (!g.feedback && elapsed > read.cueDelayMs+read.windowMs) scoreRead(g,'timeout');
+      if (g.feedback) {
+        const hold = g.feedback.result.correct ? 620 : 520;
+        if (g.time-g.feedback.at >= hold) {
+          g.readStart = g.time;
+          g.index++;
+          g.cued = false;
+          g.feedback = g.gesture = null;
+          continue;
+        }
+        return;
+      }
       if (elapsed < read.slotMs) {
-        if (!g.feedback && elapsed >= read.cueDelayMs && !g.cued) {
+        if (elapsed >= read.cueDelayMs && !g.cued) {
           g.cued = true;
           playSfx('tick');
         }

@@ -10,7 +10,7 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
 const WHATS_NEW_V='1.2.0';
 const WHATS_NEW_ITEMS=[
-  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, standardized competitive rules, and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
+  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, GTP perks enabled (equipment off), and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
   ['bulb','Team Playstyles, Synergy & 12 Tactical Counters','All 25 skills matter, majority playstyle synergy boosts cohesive rosters & flags misfits, real-basketball Rock-Paper-Scissors matchup counters, and Win/Loss Locker-Room Chemistry!'],
   ['tv','Live View Broadcast & Realistic Blowouts','Watch Ranked games in Live View at 1× / 2× / 4× speed with ticking quarter clock, Basketball Game Flow tracker, Play-by-Play, and live-updating 10-player Box Score!'],
   ['home','Unleashed Gaming Splash & Home Hub','Brand-new 4-pillar Home Screen (Build a GOAT, Ranked Starting 5, Basketball Arcade, Settings) with clean standalone mode navigation!'],

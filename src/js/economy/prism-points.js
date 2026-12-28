@@ -22,20 +22,20 @@ const PARALLEL_TOP3=[0,1,2,2,3,3,4,4,5,5];
 const PARALLEL_NEXT4=[0,1,1,2,2,3,3,4,4,5];
 
 const PRISM_PRESS_BUNDLES=[
-  {id:'silver',name:'Silver Press',gems:50,pp:20},
-  {id:'refractor',name:'Refractor Press',gems:120,pp:55},
-  {id:'hobby',name:'Hobby Box Press',gems:250,pp:125}
+  {id:'silver',name:'Silver Press',gems:150,pp:25},
+  {id:'refractor',name:'Refractor Press',gems:550,pp:100},
+  {id:'hobby',name:'Hobby Box Press',gems:1500,pp:300}
 ];
-const PRISM_PRESS_WEEK_CAP=180;
+const PRISM_PRESS_WEEK_CAP=300;
 
 const RANKED_DIVISIONS=[
-  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:3,ppWinMult:1.00,ppWeekly:10,minHuman:10},
-  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:5,ppWinMult:1.05,ppWeekly:18,minHuman:10},
-  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:8,ppWinMult:1.15,ppWeekly:28,minHuman:10},
-  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:12,ppWinMult:1.25,ppWeekly:40,minHuman:10},
-  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:16,ppWinMult:1.40,ppWeekly:58,minHuman:10},
-  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:20,ppWinMult:1.55,ppWeekly:78,minHuman:10},
-  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:25,ppWinMult:1.75,ppWeekly:105,minHuman:20}
+  {key:'bronze',name:'Bronze',min:0,max:1049,gems:4,gtp:2,ppWinMult:1.00,ppWeekly:10,minHuman:10},
+  {key:'silver',name:'Silver',min:1050,max:1149,gems:7,gtp:3,ppWinMult:1.05,ppWeekly:18,minHuman:10},
+  {key:'gold',name:'Gold',min:1150,max:1249,gems:10,gtp:4,ppWinMult:1.15,ppWeekly:28,minHuman:10},
+  {key:'platinum',name:'Platinum',min:1250,max:1349,gems:14,gtp:6,ppWinMult:1.25,ppWeekly:40,minHuman:10},
+  {key:'diamond',name:'Diamond',min:1350,max:1449,gems:20,gtp:8,ppWinMult:1.40,ppWeekly:58,minHuman:10},
+  {key:'legend',name:'Legend',min:1450,max:1549,gems:26,gtp:10,ppWinMult:1.55,ppWeekly:78,minHuman:10},
+  {key:'goat',name:'GOAT Tier',min:1550,max:99999,gems:35,gtp:13,ppWinMult:1.75,ppWeekly:105,minHuman:20}
 ];
 const RANKED_FREE_DAY=5;
 const RANKED_BONUS_DAY=1;

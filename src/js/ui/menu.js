@@ -41,8 +41,8 @@ function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>
   if(k==='cosmetics')b=typeof cosmeticsHTML==='function'?cosmeticsHTML():'';
   if(k==='settings')b=settingsCard()+soundCard();
   if(k==='gtp')b=gtpCard(true)+gemTradeCard();
-  if(k==='gear')b=gearCard();
-  if(k==='gems')b=shopCard();
+  if(k==='gear')b=gearCard()+(typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
+  if(k==='gems')b=shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
   if(k==='hof')b=hofHTML(true)||'<div class="card"><div class="sub">No careers yet. Finish a career and it lands here.</div></div>';
   if(k==='lb')b=lbHTML();
   if(k==='ach')b=achHTML([],true);

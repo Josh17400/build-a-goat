@@ -1394,6 +1394,7 @@ test('7-Day Daily Sign-In Streak: Days 1-7, Day 7 Token jackpot, double chest, 2
   );
   const g = win.__g;
   eq(g.DAILY_REWARDS.length, 7);
+  eq(g.DAILY_REWARDS.map((r) => r.gtp), [0, 1, 1, 1, 1, 2, 0], '2x reduced daily streak GTP schedule (6 GTP/week)');
 
   // Claim Days 1 through 7 consecutively
   const days = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'];
@@ -1695,7 +1696,7 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   const dev = device();
   const win = runGame(
     gameScript(HTML),
-    EXPORTS.replace(/};$/, '') + ',CARD_PARALLELS,PARALLEL_TOP3,PARALLEL_NEXT4,ARCHS,RANKED_BOTS,RANKED_DIVISIONS,awardRankedSeriesPP,prismPoints,addPrismPoints,saveHofCard,rankCardList,upgradeCardParallel,recordCardRankedWins,salvagePrismRefund,salvageRankCard,saveRankedSquad,hasFullStarting5,prismPressInfo,convertGemsToPrism,cardBoostedAttr,calcRankedElo,rankedEnergyInfo,consumeRankedEnergy,grantRankedBonusTicket};',
+    EXPORTS.replace(/};$/, '') + ',CARD_PARALLELS,PARALLEL_TOP3,PARALLEL_NEXT4,PRISM_PRESS_WEEK_CAP,PRISM_PRESS_BUNDLES,ARCHS,RANKED_BOTS,RANKED_DIVISIONS,awardRankedSeriesPP,prismPoints,addPrismPoints,saveHofCard,rankCardList,upgradeCardParallel,recordCardRankedWins,salvagePrismRefund,salvageRankCard,saveRankedSquad,hasFullStarting5,prismPressInfo,convertGemsToPrism,cardBoostedAttr,calcRankedElo,rankedEnergyInfo,consumeRankedEnergy,grantRankedBonusTicket,endIntro,openMenu};',
     page([], { storage: dev })
   );
   const g = win.__g;
@@ -1727,12 +1728,20 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   eq(g.saveRankedSquad(sqIds).ok, true);
   eq(g.hasFullStarting5(), true);
 
-  // Prism Press unlocks and enforces 180 PP / UTC week cap (125 + 55 = 180 OK; next 20 blocked)
-  g.addGems(1000);
-  eq(g.convertGemsToPrism(2, '2026-12-26').ppGranted, 125);
-  eq(g.convertGemsToPrism(1, '2026-12-26').ppGranted, 55);
+  // Prism Press unlocks and enforces 300 PP / UTC week cap (1500g -> 300 PP hits exact cap; next 25 PP blocked)
+  eq(g.PRISM_PRESS_WEEK_CAP, 300, 'PRISM_PRESS_WEEK_CAP === 300');
+  eq(g.PRISM_PRESS_BUNDLES.map((b) => [b.gems, b.pp]), [[150, 25], [550, 100], [1500, 300]], 'Prism Press 1500g = 300 PP tiers');
+  g.addGems(1500);
+  const bHobby = g.convertGemsToPrism(2, '2026-12-26');
+  eq([bHobby.ok, bHobby.gemsSpent, bHobby.ppGranted], [true, 1500, 300], 'Hobby Box Press: 1500g -> 300 PP');
   eq(g.prismPressInfo('2026-12-26').remaining, 0);
-  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press enforces 180 PP/week cap');
+  eq(g.convertGemsToPrism(0, '2026-12-26').ok, false, 'Prism Press enforces 300 PP/week cap');
+
+  // Prism Press surfaces directly on Shop ('gear') alongside Equipment
+  g.endIntro();
+  g.openMenu('gear');
+  const gearHtml = win.document.getElementById('app').innerHTML;
+  ok(gearHtml.includes('rk-press') && gearHtml.includes('Prism Press') && gearHtml.includes('Equipment'), 'rkPrismPressHTML renders on Shop (gear)');
 
   // Multi-month PP economy payouts (human win/loss, first-win +6, AI 4/1, GOAT win 14, weekly division payouts)
   const bWin = g.awardRankedSeriesPP(true, 'bronze', false, false);
@@ -1869,7 +1878,7 @@ test('Arcade Mini-Games: Shootout physics/grades/heat/cap & Draft Combine 24 rea
   const dev = device();
   const win = runGame(
     gameScript(HTML),
-    EXPORTS.replace(/};$/, '') + ',shootoutCreate,shootoutGrade,shootoutArcPoint,shootoutStepBounce,shootoutEvalSequence,shootoutFinish,combineCreate,combineScoreRead,combineFinish,arcadeStatus,tokens};',
+    EXPORTS.replace(/};$/, '') + ',shootoutCreate,shootoutGrade,shootoutArcPoint,shootoutStepBounce,shootoutEvalSequence,shootoutFinish,combineCreate,combineClassifySwipe,combineScoreRead,combineFinish,arcadeStatus,tokens};',
     page([], { storage: dev })
   );
   const g = win.__g;
@@ -1902,11 +1911,15 @@ test('Arcade Mini-Games: Shootout physics/grades/heat/cap & Draft Combine 24 rea
   eq(g.shootoutFinish(ev, true, day).ok, false, '4th scored shootout attempt blocked same UTC day');
   eq(g.shootoutFinish(ev, false, day).ok, true, 'unlimited shootout practice allowed');
 
-  // 2. Draft Combine: 24 reads, tightening window 660-8*i, false start -20 (floored 0), 3 daily tries & shared weekly skill cap overflow
+  // 2. Draft Combine: 24 reads, tightening window 1150-15*i (1150..805ms), Read 0 warmup 900ms, zero-dead-zone 22px swipe, false start -20 (floored 0)
   const c1 = g.combineCreate(999), c2 = g.combineCreate(999);
   eq(c1, c2, 'combineCreate is deterministic');
   eq(c1.reads.length, 24);
-  eq([c1.reads[0].windowMs, c1.reads[23].windowMs], [660, 660 - 8 * 23]);
+  eq([c1.reads[0].windowMs, c1.reads[23].windowMs], [1150, 1150 - 15 * 23]);
+  eq(c1.reads[0].cueDelayMs, 900, 'Read 0 has 900ms GET READY warmup');
+  eq(g.combineClassifySwipe(18, 16), 'right', '22px+ diagonal swipe classifies cleanly (right)');
+  eq(g.combineClassifySwipe(15, 20), 'down', '22px+ diagonal swipe classifies cleanly (down)');
+  eq(g.combineClassifySwipe(10, 10), null, 'short <22px gesture returns null');
   const fs = g.combineScoreRead(c1.reads[0], c1.reads[0].answer, -10, 0);
   eq([fs.correct, fs.falseStart, fs.delta], [false, true, -20], 'false start deducts -20');
   const badFin = g.combineFinish([fs, fs], false, day);
@@ -2188,17 +2201,19 @@ test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live bui
 
 test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no perks/gear, 3x rewards, 5-build unlock & Legacy HOF preservation', () => {
   const dev = device();
-  const exports = EXPORTS.replace(/};$/, '') + ',DIFFS,GEM_MULT,START_BUDGET_NOW:()=>START_BUDGET,chooseDiff,setPerk,traitLimit,wearGear,gearNote,startCareer,rankedProgress,recordGoatRetirement,isRankedUnlocked,markRankedCelebrated,isCardRankedEligible,eligibleGoatCards,legacyHofCards,rankCardList,saveHofCard,runUidOf,SUBKEYS,active,play:s=>globalThis.__play(s)};';
+  const exports = EXPORTS.replace(/};$/, '') + ',DIFFS,GEM_MULT,EARN,GTP_EARN,RANKED_DIVISIONS,START_BUDGET_NOW:()=>START_BUDGET,chooseDiff,setPerk,traitLimit,wearGear,gearNote,startCareer,rankedProgress,recordGoatRetirement,isRankedUnlocked,markRankedCelebrated,isCardRankedEligible,eligibleGoatCards,legacyHofCards,rankCardList,saveHofCard,runUidOf,SUBKEYS,active,play:s=>globalThis.__play(s)};';
   const win = runGame(gameScript(HTML), PLAY + exports, page([], { storage: dev }));
   const g = win.__g;
 
-  // 1. DIFFS.goat & GEM_MULT.goat config
+  // 1. DIFFS.goat, GEM_MULT.goat & 2x global GTP earn reduction
   eq(g.DIFFS.goat.budget, 60, 'GOAT starting budget is 60');
   eq(g.DIFFS.goat.mult, 3, 'GOAT GTP multiplier is 3x');
   eq(g.GEM_MULT.goat, 3, 'GOAT gem multiplier is 3x');
+  eq(g.GTP_EARN, g.EARN * 0.5, 'GTP_EARN is exact 2x cut from EARN');
+  eq(g.RANKED_DIVISIONS.map((d) => d.gtp), [2, 3, 4, 6, 8, 10, 13], 'Ranked weekly division GTP payouts cut 2x');
   ok(g.DIFFS.goat.lg >= 5 && g.DIFFS.goat.devF < 1 && g.DIFFS.goat.aging > 1, 'GOAT league/dev/aging difficulty modifiers present');
 
-  // 2. Standardized Competitive Mode: perks & gear disabled on GOAT, restored when switching back
+  // 2. Competitive GOAT Mode: GTP perks ENABLED on GOAT, Equipment boosts OFF on GOAT
   g.setGtp(500);
   g.chooseDiff('hof');
   ok(g.setPerk('pts', 2), 'can equip pts perk on HOF');
@@ -2208,15 +2223,16 @@ test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no 
   ok(g.gearNote() !== null, 'HOF sees equipment note');
 
   g.chooseDiff('goat');
-  eq(g.START_BUDGET_NOW(), 60, 'GOAT ignores +25 pts perk (budget stays 60)');
-  eq(g.traitLimit(), 2, 'GOAT ignores trait3 perk (traitLimit stays 2)');
-  ok(!g.setPerk('pts', 1), 'setPerk blocked on GOAT');
-  eq(g.gearNote(), null, 'gearNote returns null on GOAT');
+  eq(g.START_BUDGET_NOW(), 110, 'GOAT keeps +25 pts perk (60 + 50 = 110)');
+  eq(g.traitLimit(), 3, 'GOAT supports trait3 perk (traitLimit = 3)');
+  ok(g.setPerk('pts', 1), 'setPerk enabled on GOAT');
+  eq(g.START_BUDGET_NOW(), 135, 'GOAT budget updates to 135 after buying 3rd pts perk');
+  eq(g.gearNote(), null, 'equipment boosts remain disabled on GOAT (gearNote === null)');
 
-  // Switching back restores held perks
-  g.chooseDiff('hof');
-  eq(g.traitLimit(), 3, 'held perks restored when leaving GOAT');
-  g.chooseDiff('goat');
+  // Reset perks cleanly before simulating career
+  g.setPerk('pts', -3);
+  g.setPerk('trait3', -1);
+  eq(g.START_BUDGET_NOW(), 60, 'GOAT base budget is 60 with 0 perks');
 
   // 3. Preserve an existing Legacy HOF card and complete a full GOAT career
   dev.setItem('bag_rank_cards', JSON.stringify([{
@@ -2444,7 +2460,7 @@ test('Wave 2 Home Hub, Standalone Mode Nav, Unleashed Splash, GOAT UI/Leaderboar
   g.enterMode('career', { startGoat: true });
   eq(g.getS().diff, 'goat', 'enterMode(career, {startGoat:true}) sets GOAT difficulty');
   const bHtml = g.buildHTML();
-  ok(bHtml.includes('GOAT') && /Standardized competitive mode/i.test(bHtml), 'Creator renders GOAT standardized competitive notice');
+  ok(bHtml.includes('GOAT') && /Competitive GOAT Mode/i.test(bHtml), 'Creator renders Competitive GOAT Mode notice');
 
   await g.LB.loadGlobal('goat');
   const lbH = g.lbHTML();
@@ -2597,7 +2613,7 @@ test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double P
   g.RANKED.state.tab = 'squad';
   const sqHtml = g.rankedHTML();
   ok(sqHtml.includes('rk-def-dot') && sqHtml.includes('rk-def-banner'), 'Ranked UI renders unread Defense dot & clickable alert banner');
-  g.RANKED.state.defenseShieldUntil = new Date(Date.now() + 3 * 3600000 + 42 * 60000).toISOString();
+  g.RANKED.state.defenseShieldUntil = new Date(win.Date.now() + 3 * 3600000 + 42 * 60000).toISOString();
   const shActive = g.RANKED.shieldInfo();
   eq(shActive.active, true, 'shieldInfo detects active defense cooldown shield');
   ok(/\dh \d+m/.test(shActive.label), 'shieldInfo formats remaining time (' + shActive.label + ')');
@@ -2611,7 +2627,7 @@ test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double P
   g.scStop();
   g.RANKED.state.gameIdx = 0; g.RANKED.state.eventIdx = 20; g.RANKED.state.revealAll = false;
   const midHtml = g.rankedTheaterHTML();
-  ok(!midHtml.includes('Sim Series') && midHtml.includes('Skip Qtr') && midHtml.includes('Skip Game'), 'Live View transport has 2-button Skip Qtr + Skip Game and NO Sim Series');
+  ok(!midHtml.includes('Sim Series') && !midHtml.includes('Skip Qtr') && !midHtml.includes('Skip Game'), 'Live View transport has 1x/2x/4x + Play/Pause and ZERO skip buttons (no Sim Series, Skip Qtr, or Skip Game)');
 
   // Finish series -> Double Prism Points available via token/ad on both win & loss
   g.setTokens(1);
@@ -2637,6 +2653,56 @@ test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double P
   g.RANKED.state.activeMatch = { ...mWin, mode: 'exhibition', ppDoubled: false, pp: { total: 8 }, ppEarned: 8 };
   eq(g.RANKED.doubleActiveMatchPP().ok, false, 'doubleActiveMatchPP blocked in Exhibition');
   eq(g.bonusCanUse('ranked_double_pp'), false, 'bonusCanUse blocks ranked_double_pp in Exhibition');
+});
+
+test('Lucky trait: tilts risky gamble odds and weights random events toward positive outcomes', () => {
+  const exports = EXPORTS.replace(/};$/, '') + ',TRAITS,gamble,roll,hsEvents,colEvents,startCareer};';
+  const win = runGame(gameScript(HTML), exports, page([]));
+  const g = win.__g;
+
+  // 1. Registered in TRAITS
+  ok(g.TRAITS.some((t) => t[0] === 'lucky'), 'lucky trait registered in TRAITS');
+
+  // 2. Summer gamble pAdj() strictly higher at lucky=5 than lucky=3 and lucky=1, with Lucky hint at >=4
+  g.startCareer();
+  const s = g.getS();
+  s.traits.work = 3;
+  s.traits.lucky = 1;
+  const g1 = g.gamble('Test', 'Base desc', 0.5, () => 'win', () => 'lose');
+  const p1 = g1.pAdj();
+  s.traits.lucky = 3;
+  const g3 = g.gamble('Test', 'Base desc', 0.5, () => 'win', () => 'lose');
+  const p3 = g3.pAdj();
+  const d3 = g3.desc;
+  s.traits.lucky = 5;
+  const g5 = g.gamble('Test', 'Base desc', 0.5, () => 'win', () => 'lose');
+  const p5 = g5.pAdj();
+  const d5 = g5.desc;
+  ok(p5 > p3 && p3 > p1, 'gamble pAdj increases with Lucky (' + p1.toFixed(3) + ' < ' + p3.toFixed(3) + ' < ' + p5.toFixed(3) + ')');
+  ok(d5.includes('Lucky nudges the odds your way'), 'Lucky >= 4 appends odds hint to gamble desc');
+  ok(!d3.includes('Lucky nudges'), 'Lucky 3 does not append odds hint');
+
+  // 3. roll() weights positive events higher and negative events lower at lucky=5 vs lucky=1
+  const detDice = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+  const sampleRoll = (luckyVal, listFn) => {
+    s.traits.lucky = luckyVal;
+    g.setDice(detDice(12345));
+    let pos = 0, neg = 0;
+    const list = listFn();
+    for (let i = 0; i < 400; i++) {
+      s.seenE = {}; s.lastEv = null;
+      const out = g.roll(list, null, 'test');
+      if (out && out[0] === 1) pos++;
+      if (out && out[0] === -1) neg++;
+    }
+    return { pos, neg };
+  };
+  const hs1 = sampleRoll(1, g.hsEvents);
+  const hs5 = sampleRoll(5, g.hsEvents);
+  ok(hs5.pos > hs1.pos && hs5.neg < hs1.neg, 'HS roll() tilts positive up & negative down at lucky=5 (' + JSON.stringify(hs1) + ' -> ' + JSON.stringify(hs5) + ')');
+  const col1 = sampleRoll(1, g.colEvents);
+  const col5 = sampleRoll(5, g.colEvents);
+  ok(col5.pos > col1.pos && col5.neg < col1.neg, 'College roll() tilts positive up & negative down at lucky=5 (' + JSON.stringify(col1) + ' -> ' + JSON.stringify(col5) + ')');
 });
 
 (async () => {

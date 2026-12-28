@@ -354,8 +354,10 @@ function rkSquadTabHTML(st){
 }
 
 function rkPrismPressHTML(st){
-  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:180,remaining:180,bundles:[]};
+  st=st||{};
+  const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:300,remaining:300,bundles:[]};
   const g=typeof gems==='function'?gems():0;
+  let canBuyGems=false;try{canBuyGems=typeof storeOn==='function'&&storeOn()&&UI().menu!=='gems';}catch{}
   return`<div class="card rk-press">
     <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
@@ -373,6 +375,7 @@ function rkPrismPressHTML(st){
             </div>`;
           }).join('')}
         </div>`}
+    ${canBuyGems?`<button class="ghost sm" style="margin-top:10px;width:100%" onclick="openMenu('gems')">${icon('gem','ici')} Get more gems</button>`:''}
   </div>`;
 }
 
@@ -537,7 +540,6 @@ function rkSeriesTheaterHTML(st){
     ${!done?`<div class="row" style="gap:8px;margin-top:12px">
       <button class="grow" onclick="rkStopFastSim();rkStepGame()">▶ Watch Game ${shownIdx+2}</button>
       <button class="ghost" onclick="rkFastSim()">${rkFastTimer?'⏸ Pause':'⏩ Fast Sim'}</button>
-      <button class="ghost" onclick="rkStopFastSim();rkSkipSeries()">⏭ Skip</button>
     </div>`
     :`<div style="margin-top:12px">
       <button class="ghost wide sm" onclick="rkToggleBox()">${showBox?'▾ Hide':'▸ Show'} 10-Player Box Score (${isSeriesView?'Series Averages':'Game '+g.game})</button>
