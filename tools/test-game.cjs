@@ -1609,7 +1609,7 @@ test('Dual-choice bonus placements, 4/day ad cap, Extra Era Spin, Injury Rehab C
   ok('bag_tokens' in mirrored, 'bag_tokens mirrored to iOS bag_all');
 });
 
-test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Auto-Fit 120-perm, anti-cheese & 18 legal AI bots', () => {
+test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Auto-Fit 120-perm, anti-cheese & 49 legal AI bots', () => {
   const win = runGame(
     gameScript(HTML),
     EXPORTS.replace(/};$/, '') + ',RANKED_BOTS,ARCHS,FRAMES,SUBKEYS,rateRankedPlayer,rateRankedSquad,autoFitSquad,simRankedSeries,buildRankedSeriesBox};',
@@ -1617,8 +1617,8 @@ test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Au
   );
   const g = win.__g;
 
-  // 1. All 18 AI bots are legal HOF squads
-  eq(g.RANKED_BOTS.length, 18, '18 curated AI squads');
+  // 1. All 49 AI bots are legal HOF squads
+  eq(g.RANKED_BOTS.length, 49, '49 curated AI squads');
   for (const bot of g.RANKED_BOTS) {
     eq(bot.isAi, true, bot.id + ' labeled isAi');
     eq(bot.cards.length, 5, bot.id + ' has 5 starters');
@@ -1633,8 +1633,9 @@ test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Au
   }
 
   // 2. Determinism & zero global S/R mutation
-  const sqA = g.RANKED_BOTS[1].cards; // Five Out Contender
-  const sqB = g.RANKED_BOTS[7].cards; // All-Star squad
+  const botById = (id) => g.RANKED_BOTS.find((b) => b.id === id);
+  const sqA = botById('bot_fiveout_c').cards; // Five Out Contender
+  const sqB = botById('bot_towers_a').cards; // All-Star squad
   const sSnap = JSON.stringify(g.getS());
   const raw1 = g.simRankedSeries('match-det-001', sqA, sqB);
   const raw2 = g.simRankedSeries('match-det-001', sqA, sqB);
@@ -1669,7 +1670,7 @@ test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Au
   }
 
   // 4. Auto-Fit 120-permutation optimizer fixes scrambled lineup
-  const balanced = g.RANKED_BOTS[10].cards; // All-Star balanced squad (PG, SG, SF, PF, C)
+  const balanced = botById('bot_metro_a').cards; // All-Star balanced squad (PG, SG, SF, PF, C)
   const scrambled = [balanced[4], balanced[3], balanced[0], balanced[1], balanced[2]];
   const badRated = g.rateRankedSquad(scrambled);
   const opt = g.autoFitSquad(scrambled);
@@ -1681,8 +1682,8 @@ test('Ranked Starting 5 Sim & Balance: determinism, box-score reconciliation, Au
     id: tag + '_' + i,
     name: tag + ' #' + (i + 1)
   }));
-  const fiveCenters = mkCheese(g.RANKED_BOTS[7].cards[4], 'Giant'); // 5x same-band 85" Rim Protector Centers
-  const fiveSnipers = mkCheese(g.RANKED_BOTS[4].cards[1], 'Sniper'); // 5x same-band 77" Sharpshooters
+  const fiveCenters = mkCheese(botById('bot_towers_a').cards[4], 'Giant'); // 5x same-band 85" Rim Protector Centers
+  const fiveSnipers = mkCheese(botById('bot_fiveout_a').cards[1], 'Sniper'); // 5x same-band 77" Sharpshooters
   let winsVsBigs = 0, winsVsSmall = 0;
   for (let i = 0; i < 200; i++) {
     if (g.simRankedSeries('cheese-big-' + i, balanced, fiveCenters).winner === 0) winsVsBigs++;
@@ -2298,8 +2299,8 @@ test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts,
   }
   eq(posEdges, 12, 'exactly 12 positive tactical counters');
 
-  // 2. All 18 AI bots are legal diff=goat squads spanning all 6 specialized styles with 0 severe misfits
-  eq(g.RANKED_BOTS.length, 18, '18 curated AI bot squads');
+  // 2. All 49 AI bots are legal diff=goat squads spanning all 7 styles with 0 severe misfits
+  eq(g.RANKED_BOTS.length, 49, '49 curated AI bot squads');
   const botStyles = new Set();
   for (const bot of g.RANKED_BOTS) {
     eq(bot.cards.length, 5, bot.name + ' has 5 cards');
@@ -2308,7 +2309,7 @@ test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts,
     botStyles.add(rt.style);
     eq(rt.misfits.length, 0, bot.name + ' has 0 severe misfits');
   }
-  for (const sid of g.RANKED_STYLE_KEYS) ok(botStyles.has(sid), 'RANKED_BOTS covers style ' + sid);
+  for (const sid of g.RANKED_ALL_STYLES) ok(botStyles.has(sid), 'RANKED_BOTS covers style ' + sid);
 
   // 3. Severe misfit detection (-0.80 penalty + actionable replacement recommendation)
   const mkCard = (id, name, pos, h, archId, base, ov = {}) => ({
@@ -2343,8 +2344,10 @@ test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts,
   ok(mSum / gCnt >= 45, '90 vs 50/50/50/50/60 avg margin >= 45 pts (got ' + (mSum / gCnt).toFixed(1) + ')');
 
   // Zero-drift clock & boxFromEvents reconciliation
-  const fullSer = g.simRankedSeries('simcast-test', g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
-  const fullBox = g.buildRankedSeriesBox('simcast-test', fullSer, g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+  const scA = g.RANKED_BOTS.find((b) => b.id === 'bot_orchestra_a').cards;
+  const scB = g.RANKED_BOTS.find((b) => b.id === 'bot_clutch_a').cards;
+  const fullSer = g.simRankedSeries('simcast-test', scA, scB);
+  const fullBox = g.buildRankedSeriesBox('simcast-test', fullSer, scA, scB);
   for (let gi = 0; gi < fullSer.games.length; gi++) {
     const evs = fullSer.games[gi].simEvents;
     ok(Array.isArray(evs) && evs.length > 50, 'game ' + (gi + 1) + ' emitted canonical simEvents');
@@ -2358,9 +2361,9 @@ test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts,
       }
       eq(arr[arr.length - 1].clockEnd, 0, 'period ' + p + ' ends at exact 0:00');
     }
-    const mid = g.boxFromEvents(evs, Math.floor(evs.length / 2), g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+    const mid = g.boxFromEvents(evs, Math.floor(evs.length / 2), scA, scB);
     eq(mid.boxA.reduce((s, r) => s + r.pts, 0), mid.scoreA, 'mid-game prefix boxA sums to scoreA');
-    const fin = g.boxFromEvents(evs, evs.length - 1, g.RANKED_BOTS[10].cards, g.RANKED_BOTS[11].cards);
+    const fin = g.boxFromEvents(evs, evs.length - 1, scA, scB);
     eq(fin.boxA.reduce((s, r) => s + r.pts, 0), fullBox.games[gi].scoreA, 'final boxFromEvents A reconciles with series box');
     eq(fin.boxB.reduce((s, r) => s + r.pts, 0), fullBox.games[gi].scoreB, 'final boxFromEvents B reconciles with series box');
   }
@@ -2703,6 +2706,100 @@ test('Lucky trait: tilts risky gamble odds and weights random events toward posi
   const col1 = sampleRoll(1, g.colEvents);
   const col5 = sampleRoll(5, g.colEvents);
   ok(col5.pos > col1.pos && col5.neg < col1.neg, 'College roll() tilts positive up & negative down at lucky=5 (' + JSON.stringify(col1) + ' -> ' + JSON.stringify(col5) + ')');
+});
+
+test('Card Loadouts, 3-over-2 Half-Court Lineup, 49 AI Squads (58-96 OVR) & OVR Fairness Guard', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,RANKED_BOTS,RANKED_AI_DAY,RANKED_ALL_STYLES,pickRankedBot,rankedLoadouts,activeLoadoutIndex,saveRankedLoadout,loadRankedLoadout,renameRankedLoadout,clearRankedLoadout,saveHofCard,saveRankedSquad,salvageRankCard,recordGoatRetirement,rankedHTML,rankedMatchupScoutHTML,HomeArt};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // 1. 49 AI squads across 7 OVR bands (r..l) x 7 playstyles (incl. hybrid), spanning 58-96 OVR & RANKED_AI_DAY === 5
+  eq(g.RANKED_BOTS.length, 49, '49 curated AI squads');
+  eq(g.RANKED_AI_DAY, 5, 'RANKED_AI_DAY === 5');
+  const bands = {};
+  const styles = {};
+  let minCardOvr = 99, maxCardOvr = 0;
+  for (const b of g.RANKED_BOTS) {
+    bands[b.band] = (bands[b.band] || 0) + 1;
+    styles[b.styleKey] = (styles[b.styleKey] || 0) + 1;
+    for (const c of b.cards) {
+      minCardOvr = Math.min(minCardOvr, c.peak.ovrDisplay);
+      maxCardOvr = Math.max(maxCardOvr, c.peak.ovrDisplay);
+    }
+  }
+  for (const bk of ['r', 'g', 'p', 's', 'c', 'a', 'l']) eq(bands[bk], 7, '7 AI squads in band ' + bk);
+  for (const sk of g.RANKED_ALL_STYLES) eq(styles[sk], 7, '7 AI squads in style ' + sk);
+  ok(minCardOvr <= 59 && maxCardOvr >= 95, 'AI squad card OVRs span 58-96 (' + minCardOvr + '..' + maxCardOvr + ')');
+
+  // 60 OVR player draws 7 unique fair ~58-64 OVR AI squads via pickRankedBot
+  const seenLow = [];
+  for (let i = 0; i < 7; i++) {
+    const pick = g.pickRankedBot(1000, seenLow, 60);
+    ok(pick && pick.teamOvr >= 58 && pick.teamOvr <= 64, '60 OVR draw #' + (i + 1) + ' fair OVR (' + pick.teamOvr + ')');
+    ok(!seenLow.includes(pick.id), 'rotates across unique low-OVR AI squads');
+    seenLow.push(pick.id);
+  }
+
+  // 2. OVR Fairness Guard in findOpponent: 60 OVR GOAT squad never faces an 84-94 OVR mock human (>12 OVR gap)
+  for (let i = 0; i < 5; i++) g.recordGoatRetirement('lo_unlock_' + i);
+  const lowBot = g.RANKED_BOTS.find((b) => b.id === 'bot_asphalt_r');
+  const lowCards = lowBot.cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'low_' + i, diff: 'goat', legacyHof: false }));
+  for (const c of lowCards) g.saveHofCard(c);
+  eq(g.saveRankedSquad(lowCards.map((c) => c.id)).ok, true);
+  const lowOpp = await g.RANKED.findOpponent(false);
+  eq(lowOpp.isAi, true, 'OVR Fairness Guard falls back to AI when mock humans exceed 12 OVR gap');
+  ok(Math.abs(lowOpp.team_ovr - 60) <= 6, '60 OVR player matched against fair AI OVR (' + lowOpp.team_ovr + ')');
+
+  // 3. 4-Slot Card Loadouts, rename, salvage auto-pruning, live Matchup Scout switch & 3-over-2 Half-Court UI
+  const spaceBot = g.RANKED_BOTS.find((b) => b.id === 'bot_fiveout_a');
+  const towersBot = g.RANKED_BOTS.find((b) => b.id === 'bot_towers_a');
+  const spaceCards = spaceBot.cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'sp_' + i, diff: 'goat', legacyHof: false }));
+  const towerCards = towersBot.cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'tw_' + i, diff: 'goat', legacyHof: false }));
+  const benchCard = { ...JSON.parse(JSON.stringify(g.RANKED_BOTS.find((b) => b.id === 'bot_metro_c').cards[0])), id: 'bench_prune', diff: 'goat', legacyHof: false };
+  for (const c of [...spaceCards, ...towerCards, benchCard]) g.saveHofCard(c);
+
+  const spaceIds = spaceCards.map((c) => c.id);
+  const towerIds = towerCards.map((c) => c.id);
+  eq(g.rankedLoadouts().length, 4, '4 loadout slots initialized');
+  eq(g.saveRankedLoadout(0, 'Five Out', spaceIds).ok, true, 'saved Loadout 1');
+  eq(g.saveRankedLoadout(1, 'Twin Towers', towerIds).ok, true, 'saved Loadout 2');
+  eq(g.renameRankedLoadout(1, 'Paint Bullies').ok, true, 'renamed Loadout 2');
+  eq(g.rankedLoadouts()[1].name, 'Paint Bullies', 'renamed loadout persisted');
+  eq(g.loadRankedLoadout(0).ok, true, 'loaded Loadout 1');
+  eq(g.activeLoadoutIndex(), 0, 'activeLoadoutIndex === 0');
+
+  // Starting 5 tab renders 4-slot Loadout Bar + 3-over-2 Half-Court Formation + HomeArt court backdrop
+  g.RANKED.state.tab = 'squad';
+  const sqHtml = g.rankedHTML();
+  for (const cls of ['rk-loadouts', 'rk-court-stage', 'rk-court-formation', 'rk-f-sf', 'rk-f-pf', 'rk-f-c', 'rk-f-pg', 'rk-f-sg', 'clb-']) {
+    ok(sqHtml.includes(cls), 'Squad tab renders ' + cls);
+  }
+  ok(!/NaN|undefined/.test(sqHtml), 'Squad tab has zero NaN/undefined');
+
+  // Matchup Scout renders Quick Counter-Loadout Bar + dual 3-over-2 court stages & live applyLoadout switches matchup
+  await g.RANKED.findOpponent(false);
+  g.RANKED.state.tab = 'match';
+  const scHtml = g.rankedHTML();
+  for (const cls of ['rk-scout-loadouts', 'rk-court-formation', 'rk-f-sf', 'rk-f-pf', 'rk-f-c', 'rk-f-pg', 'rk-f-sg', 'rk-opp-card-0', 'rk-my-card-0']) {
+    ok(scHtml.includes(cls), 'Matchup Scout renders ' + cls);
+  }
+  const applied = await g.RANKED.applyLoadout(1);
+  eq(applied.ok, true, 'RANKED.applyLoadout(1) succeeds');
+  eq(g.activeLoadoutIndex(), 1, 'activeLoadoutIndex switches to 1');
+  ok(g.RANKED.state.matchup && g.RANKED.state.matchup.headline, 'RANKED.applyLoadout updates live matchup headline');
+
+  // Salvage auto-prunes card from inactive loadout & clearRankedLoadout clears slot
+  eq(g.saveRankedLoadout(2, 'Bench Mix', [benchCard.id, ...spaceIds.slice(1)]).ok, true, 'saved Loadout 3 with bench card');
+  eq(g.loadRankedLoadout(1).ok, true);
+  eq(g.salvageRankCard(benchCard.id).ok, true, 'salvaged bench card');
+  const afterPrune = g.rankedLoadouts()[2];
+  eq([afterPrune.ids.length, afterPrune.valid], [4, false], 'salvaged card auto-pruned from saved loadout');
+  eq(g.clearRankedLoadout(2).ok, true, 'clearRankedLoadout succeeds');
+  eq([g.rankedLoadouts()[2].ids.length, g.rankedLoadouts()[2].valid], [0, false], 'cleared loadout is empty');
 });
 
 (async () => {

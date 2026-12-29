@@ -2429,7 +2429,8 @@ button.ghost[style*="color:#ff6b6b"]{color:#ffc2bc!important}
 button:enabled:not(:where(
   .ghost,.iconbtn,.opt,.chip,.th,.sw,.home-dock-btn,.home-tile,.mode-back,.tc-flip-btn,.tc-inspect-btn,
   .clb-close,.clb-nav-btn,.fr-skip,.seg button,.tabs button,.acch,.mi,.x,.ham,.home-daily,.danger,.sel,
-  .arc-move,.arc-practice,.clb-flip,.rk-def-banner
+  .arc-move,.arc-practice,.clb-flip,.rk-def-banner,
+  .rk-lo-btn,.rk-swap-btn,.rk-scout-lo-btn,.rk-scout-lo-pill,.rk-lo-actions button,.rk-lo-rename button
 )),
 .arc-actions button:not(.arc-practice):enabled,.home-hero-cta:enabled,.home-daily-cta:enabled,.home-ranked > button.wide:enabled{
   --icon-rim:drop-shadow(0 0 1px #3016009c);
@@ -2781,3 +2782,157 @@ html.wt .sc-tug *{transition:none!important}
   font-variant-numeric:tabular-nums
 }
 .rk-shield-bar .ic,.rk-def-banner .ic{flex:none}
+
+/* ---------- v1.2.2 · Broadcast Half-Court 3-over-2 Lineup Stage & Card Loadouts ---------- */
+
+/* Saved fives and the inline editor share the same action strip. */
+.rk-loadouts{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px
+}
+@media (min-width:640px){
+  .rk-loadouts{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.rk-loadouts .rk-lo-btn{
+  min-width:0;min-height:56px;padding:8px 9px;border-radius:12px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:3px;
+  text-align:left;color:var(--tx);font-variant-numeric:tabular-nums;
+  background:var(--brushed),linear-gradient(155deg,#242836,#141721);
+  border:1px solid rgba(180,196,220,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.35)
+}
+.rk-lo-btn:is(.empty,.is-empty){
+  border-style:dashed;border-color:rgba(180,196,220,.26);opacity:.86;box-shadow:var(--well)
+}
+.rk-lo-btn.sel{border-color:#c7d9f2a6}
+.rk-lo-btn > .row > b{
+  min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:800 .84rem/1.15 var(--fc,sans-serif)!important
+}
+.rk-lo-btn .pill{padding:2px 6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rk-lo-btn > .row:last-child{
+  flex-wrap:nowrap;margin-top:0!important;font-size:.74rem!important;color:var(--tx2)
+}
+.rk-lo-btn > .row:last-child span,.rk-scout-loadouts button > span{
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.rk-lo-actions,.rk-lo-rename{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px
+}
+.rk-lo-actions > span{min-width:0;max-width:100%}
+.rk-lo-actions > .row{margin-inline-start:auto}
+.rk-lo-rename,.rk-lo-actions:has(> input){flex-wrap:nowrap}
+:is(.rk-lo-actions,.rk-lo-rename) input{
+  flex:1;min-width:0;min-height:36px;border-radius:9px;box-shadow:var(--well)
+}
+:is(.rk-lo-actions,.rk-lo-rename) button{
+  min-height:36px!important;padding:5px 9px;font-size:.8rem;white-space:nowrap;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.24);
+  color:var(--tx);box-shadow:var(--metal-edge)
+}
+.rk-scout-loadouts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rk-scout-loadouts button,button.rk-scout-lo-btn{
+  display:inline-flex;align-items:center;gap:5px;min-height:38px;max-width:100%;
+  padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:800;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.24);
+  color:var(--tx);box-shadow:var(--metal-edge);font-variant-numeric:tabular-nums
+}
+:is(.rk-lo-btn,.rk-scout-loadouts) .ic-style{margin:0}
+.rk-scout-loadouts button > b{color:var(--tx2)}
+.rk-lo-btn:is(.on,.is-active),.rk-scout-loadouts button:is(.on,.is-active),button.rk-scout-lo-btn:is(.on,.is-active){
+  border-color:rgba(255,204,78,.82);
+  background:var(--brushed),radial-gradient(ellipse at 0 0,rgba(255,196,64,.22),transparent 65%),
+    linear-gradient(155deg,#2d2314,#15141a);
+  box-shadow:inset 0 1px 0 rgba(255,242,190,.3),0 0 16px rgba(255,190,60,.2)
+}
+.rk-scout-loadouts button:is(.on,.is-active) > b{color:var(--gold)}
+
+/* Keep the old panel's painted lines off the controls above the new court. */
+.rk-court:has(> .rk-court-stage){background:var(--panel-face)}
+.rk-court:has(> .rk-court-stage)::before,.rk-court:has(> .rk-court-stage)::after{content:none}
+.rk-court-stage{
+  position:relative;border-radius:16px;overflow:hidden;padding:38px 8px 10px;
+  border:1px solid rgba(255,214,140,.26);background:#1d120a;
+  box-shadow:inset 0 1px 0 rgba(255,235,190,.18),0 12px 28px rgba(0,0,0,.48)
+}
+.rk-court-bg{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.94}
+.rk-court-bg > svg:not(.ic){width:100%;height:100%;display:block;object-fit:cover}
+.rk-court-formation{
+  position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:10px 6px;align-items:end
+}
+.rk-f-sf{grid-column:1/span 2;grid-row:1}
+.rk-f-pf{grid-column:3/span 2;grid-row:1}
+.rk-f-c{grid-column:5/span 2;grid-row:1}
+.rk-f-pg{grid-column:2/span 2;grid-row:2}
+.rk-f-sg{grid-column:4/span 2;grid-row:2}
+.rk-court-slot{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch}
+.rk-court-slot.empty{
+  aspect-ratio:252/364;border:1.5px dashed rgba(255,214,140,.42);border-radius:10px;
+  background:rgba(10,12,18,.68);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  align-self:center;align-items:center;justify-content:center;gap:6px;padding:8px 4px;text-align:center
+}
+/* Let the slot own the silhouette instead of drawing the inline placeholder twice. */
+.rk-court-slot.empty > .rk-slot-empty{display:contents!important}
+.rk-court-slot.empty .pill{
+  padding:0;border:0;background:none;color:var(--gold);font:800 1.35rem/1 var(--fc,sans-serif)
+}
+@media (max-width:420px){
+  .card:has(> .rk-court-stage){padding-inline:6px}
+}
+
+/* Align the bottom of each face, including lineups with a taller graded case. */
+.rk-court-formation .tc-card,.rk-court-formation .tc-card.tc-slab{
+  max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto
+}
+.rk-court-formation:has(.tc-slab) .tc-card::before{
+  content:"";grid-area:2/1;width:100%;aspect-ratio:266/428;pointer-events:none
+}
+.rk-court-formation .tc-stage{grid-area:2/1;align-self:end}
+.rk-court-formation .tc-head{display:flex;flex-direction:column;gap:2px;padding-bottom:3px;min-width:0}
+.rk-court-formation .tc-slot-bar{padding-bottom:2px;justify-content:center;gap:3px}
+.rk-court-formation .tc-slot{font-size:9.5px;padding:2px 6px;letter-spacing:.06em}
+.rk-court-formation .tc-card .tc-meta-bar{
+  padding-bottom:3px;justify-content:center;gap:2px;flex-wrap:nowrap;overflow:hidden
+}
+.rk-court-formation .tc-meta-bar :is(.tc-ed-goat,.tc-ed-legacy,.tc-style-pill){
+  font-size:8.5px;padding:1.5px 4px;letter-spacing:.03em
+}
+.rk-court-formation .tc-meta-bar .tc-style-pill{display:block}
+.rk-court-formation .tc-card .tc-footer{
+  flex-direction:row;align-items:center;justify-content:space-between;gap:3px;padding-top:3px;min-height:0
+}
+.rk-court-formation .tc-card .tc-finish{
+  font-size:10px;line-height:1.05;min-height:0;text-align:left;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;display:block;text-shadow:0 1px 2px #000
+}
+.rk-court-formation .tc-card .tc-footer-acts{width:auto;min-height:0;flex:none;gap:3px}
+.rk-court-formation .tc-footer-acts :is(.tc-inspect-btn,.tc-flip-btn){
+  flex:none;width:24px;height:24px;margin-inline:0;border-radius:6px
+}
+/* Keep the expanded tap area clear of the adjacent card and the Swap row. */
+.rk-court-formation .tc-footer-acts button::after{inset:-4px -1px;width:auto;height:auto;margin:0}
+.rk-court-formation .tc-footer-acts button:only-child::after{left:-19px}
+.rk-court-formation :is(.tc-inspect-ico,.tc-flip-ico){width:12px;height:12px}
+.rk-slot-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:4px;
+  padding:2px 4px;border-radius:8px;background:rgba(10,12,18,.88);
+  border:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums
+}
+.rk-fit-tag{
+  font:800 .64rem/1 var(--fc,sans-serif);letter-spacing:.03em;white-space:nowrap;
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis
+}
+.rk-fit-tag.good{color:#8ff8b6}
+.rk-fit-tag.bad{color:#ff9c9c}
+.rk-court-slot button.rk-swap-btn{
+  min-height:24px!important;min-width:0!important;padding:2px 6px!important;
+  font-size:.64rem!important;line-height:1!important;border-radius:6px!important;flex:none;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.26);color:var(--tx);box-shadow:var(--metal-edge)
+}
+.rk-swap-btn:disabled{opacity:.55}
+/* Leave room for Legacy HOF, the playstyle and three-digit fits on narrow phones. */
+@media (max-width:389px){
+  .rk-court-formation .tc-meta-bar:has(.tc-ed-legacy) span{padding-inline:1px;letter-spacing:-.02em}
+  .rk-slot-bar{--fc:"Barlow Condensed","Arial Narrow",Impact,sans-serif;padding-inline:2px}
+  .rk-slot-bar :is(.rk-fit-tag,.rk-swap-btn){letter-spacing:0}
+}

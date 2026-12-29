@@ -3,6 +3,8 @@
 const PP_KEY='bag_pp';
 const PP_WEEK_KEY='bag_pp_week';
 const RANK_SQUAD_KEY='bag_rank_squad';
+const RANK_LOADOUTS_KEY='bag_rank_loadouts';
+const RANK_LOADOUT_COUNT=4;
 const RANK_ENERGY_KEY='bag_rank_energy';
 const RANK_SEASON_KEY='bag_rank_season';
 
@@ -40,7 +42,7 @@ const RANKED_DIVISIONS=[
 const RANKED_FREE_DAY=5;
 const RANKED_BONUS_DAY=1;
 const RANKED_WEEK_CAP=35;
-const RANKED_AI_DAY=2;
+const RANKED_AI_DAY=5;
 
 const prismPoints=()=>Math.max(0,parseInt(Store.get(PP_KEY)||'0',10)||0);
 function setPrismPoints(n){const v=Math.max(0,Math.round(+n||0));Store.set(PP_KEY,String(v));return v;}
@@ -93,6 +95,103 @@ function rankedSquadCards(){
   const byId=new Map(rankCardList().filter(rankedCardEligible).map(c=>[c.id,c]));
   const cards=sq.ids.map(id=>byId.get(id)).filter(Boolean);
   return cards.length===5?cards:[];
+}
+
+function defaultLoadoutName(i){return i===0?'Main 5':'Loadout '+(i+1);}
+
+function cleanLoadoutName(name,i,useGenericFallback){
+  const s=String(name==null?'':name).trim().slice(0,18);
+  return s||(useGenericFallback?'Loadout '+(i+1):defaultLoadoutName(i));
+}
+
+function rankedLoadouts(){
+  const raw=Store.obj(RANK_LOADOUTS_KEY);
+  const rawSlots=Array.isArray(raw.slots)?raw.slots:[];
+  const eligible=new Set(rankCardList().filter(rankedCardEligible).map(c=>c&&c.id).filter(Boolean));
+  const out=[];
+  for(let i=0;i<RANK_LOADOUT_COUNT;i++){
+    const s=rawSlots[i]&&typeof rawSlots[i]==='object'?rawSlots[i]:{};
+    const seen=new Set(),ids=[];
+    if(Array.isArray(s.ids)){
+      for(const id of s.ids){
+        if(id&&eligible.has(id)&&!seen.has(id)&&ids.length<5){seen.add(id);ids.push(id);}
+      }
+    }
+    const name=cleanLoadoutName(s.name,i,false);
+    out.push({index:i,name,ids,valid:ids.length===5});
+  }
+  return out;
+}
+
+function activeLoadoutIndex(){
+  const cur=rankedSquad().ids;
+  if(cur.length!==5)return -1;
+  const loadouts=rankedLoadouts();
+  const same=(a,b)=>a.length===5&&b.length===5&&a.every((id,idx)=>id===b[idx]);
+  const rawSq=Store.obj(RANK_SQUAD_KEY);
+  const pref=rawSq&&typeof rawSq.activeLoadout==='number'?rawSq.activeLoadout|0:-1;
+  if(pref>=0&&pref<RANK_LOADOUT_COUNT&&loadouts[pref].valid&&same(loadouts[pref].ids,cur))return pref;
+  const hit=loadouts.find(lo=>lo.valid&&same(lo.ids,cur));
+  return hit?hit.index:-1;
+}
+
+function saveRankedLoadout(slotIdx,name,ids){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const targetIds=Array.isArray(ids)?ids.slice():rankedSquad().ids;
+  if(targetIds.length!==5)return{ok:false,error:'Loadout requires exactly 5 cards'};
+  if(new Set(targetIds).size!==5)return{ok:false,error:'All 5 loadout cards must be distinct'};
+  const byId=new Map(rankCardList().map(c=>[c&&c.id,c]));
+  for(const id of targetIds){
+    const c=byId.get(id);
+    if(!c)return{ok:false,error:'Every loadout card must be in your Vault collection'};
+    if(!rankedCardEligible(c))return{ok:false,error:'Loadouts require 5 eligible GOAT-difficulty cards'};
+  }
+  const cur=rankedLoadouts();
+  const slotName=(name!=null&&String(name).trim())?cleanLoadoutName(name,idx,false):cur[idx].name;
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx]={name:slotName,ids:targetIds.slice()};
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:idx});
+  const next=rankedLoadouts();
+  return{ok:true,slot:next[idx],loadouts:next};
+}
+
+function loadRankedLoadout(slotIdx){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const slot=rankedLoadouts()[idx];
+  if(!slot||!slot.valid)return{ok:false,error:'Loadout slot is empty or missing eligible GOAT cards'};
+  const res=saveRankedSquad(slot.ids);
+  if(!res||!res.ok)return res||{ok:false,error:'Could not activate loadout'};
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:idx});
+  return{ok:true,ids:res.ids,name:slot.name,rev:res.rev,index:idx};
+}
+
+function renameRankedLoadout(slotIdx,name){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const cur=rankedLoadouts();
+  const nextName=cleanLoadoutName(name,idx,true);
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx].name=nextName;
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const next=rankedLoadouts();
+  return{ok:true,index:idx,name:nextName,loadouts:next};
+}
+
+function clearRankedLoadout(slotIdx){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const cur=rankedLoadouts();
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx].ids=[];
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  if(sqRaw&&sqRaw.activeLoadout===idx)Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:-1});
+  return{ok:true,index:idx,loadouts:rankedLoadouts()};
 }
 
 function upgradeCardParallel(cardId){

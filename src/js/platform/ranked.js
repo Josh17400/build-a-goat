@@ -186,6 +186,7 @@ const RANKED=(()=>{
     const squad=cloneCards(bot.cards,false);
     const mmr=bot.mmr||1000;
     const styleId=bot.styleKey||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
+    const chem=bot.chem!=null?bot.chem:(bot.band==='l'?5:bot.band==='a'?3:bot.band==='c'?2:0);
     return{
       player_id:null,
       bot_id:bot.id,
@@ -193,13 +194,13 @@ const RANKED=(()=>{
       identity:bot.identity||bot.name,
       style:bot.style||'Curated AI Starting 5',
       style_id:styleId,
-      chemistry:bot.band==='l'?4:bot.band==='a'?1:0,
+      chemistry:chem,
       mmr,
       division:divisionOf(mmr),
       isAi:true,
       squad,
-      team_ovr:teamOvrOf(squad),
-      equipped_frame:bot.band==='l'?'foil':bot.band==='a'?'allstar':'hardwood',
+      team_ovr:bot.teamOvr!=null?bot.teamOvr:teamOvrOf(squad),
+      equipped_frame:bot.band==='l'?'foil':bot.band==='a'?'allstar':bot.band==='c'?'varsity':'hardwood',
       equipped_title:bot.band==='l'?'champ':bot.band==='a'?'floor':'',
       equipped_cosmetics:[]
     };
@@ -231,7 +232,7 @@ const RANKED=(()=>{
 
   function rememberOpp(id){
     if(!id)return;
-    state.recentOppIds=[id,...state.recentOppIds.filter(x=>x!==id)].slice(0,6);
+    state.recentOppIds=[id,...state.recentOppIds.filter(x=>x!==id)].slice(0,12);
   }
 
   // Builds a legal 5-man Exhibition squad from owned cards + loaner starters from RANKED_BOTS
@@ -363,7 +364,7 @@ const RANKED=(()=>{
       const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
       let opp=null;
       if(isExhibition){
-        opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+        opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
       }else if(!isMock()){
         try{
           const res=await rpc('find_ranked_opponent',{
@@ -375,22 +376,23 @@ const RANKED=(()=>{
             p_engine_version:engineV
           });
           if(res&&res.found&&res.opponent&&Array.isArray(res.opponent.squad)&&res.opponent.squad.length===5){
-            opp=formatHumanOpponent(res.opponent);
+            const cand=formatHumanOpponent(res.opponent);
+            if(myOvr==null||Math.abs((cand.team_ovr||85)-myOvr)<=12)opp=cand;
           }
         }catch(e){
           // Offline / cold-start fallback below
         }
-        if(!opp)opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+        if(!opp)opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
       }else{
         const rivals=buildSeedRivals();
         const rec=new Set(state.recentOppIds);
         const candidates=rivals
-          .filter(rv=>!rec.has(rv.player_id)&&Math.abs(rv.mmr-r.mmr)<=260)
+          .filter(rv=>!rec.has(rv.player_id)&&Math.abs(rv.mmr-r.mmr)<=260&&(myOvr==null||Math.abs((rv.team_ovr||85)-myOvr)<=12))
           .sort((a,b)=>Math.abs(a.mmr-r.mmr)-Math.abs(b.mmr-r.mmr));
         if(candidates.length){
           opp=formatHumanOpponent(candidates[0]);
         }else{
-          opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+          opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
         }
       }
       rememberOpp(opp.player_id||opp.bot_id);
@@ -911,6 +913,30 @@ const RANKED=(()=>{
     }
   }
 
+  async function applyLoadout(slotIdx){
+    if(typeof loadRankedLoadout!=='function')return{ok:false,error:'Loadouts unavailable'};
+    const res=loadRankedLoadout(slotIdx);
+    if(!res||!res.ok){
+      state.err=(res&&res.error)||'Could not load Starting 5 preset.';
+      safeRender();
+      return res||{ok:false,error:state.err};
+    }
+    state.err='';
+    state.draftIds=res.ids.slice();
+    state.slotPickIdx=null;
+    const myCards=rankedSquadCards();
+    if(state.opponent&&myCards.length===5&&typeof rateRankedSquad==='function'&&typeof matchupSummary==='function'){
+      state.matchup=matchupSummary(
+        rateRankedSquad(myCards).style,
+        state.opponent.style_id||rateRankedSquad(state.opponent.squad).style
+      );
+    }
+    state.notice=`Loaded "${res.name}" Starting 5!`;
+    safeRender();
+    try{await syncSquad();}catch(e){}
+    return{...res,matchup:state.matchup};
+  }
+
   function doubleActiveMatchPP(){
     const m=state.activeMatch;
     if(!m||m.mode==='exhibition'||m.ppDoubled)return{ok:false};
@@ -947,6 +973,6 @@ const RANKED=(()=>{
   return{
     state,configured,isMock,boot,open,refresh,
     syncSquad,findOpponent,startSeries,loadLadder,loadDefenseLog,exhibitionSquad,
-    checkDefenses,markDefensesSeen,defenseAlert,shieldInfo,doubleActiveMatchPP
+    checkDefenses,markDefensesSeen,defenseAlert,shieldInfo,doubleActiveMatchPP,applyLoadout
   };
 })();

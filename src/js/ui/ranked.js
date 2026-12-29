@@ -293,6 +293,162 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
   </div>`;
 }
 
+const RK_COURT_ORDER=[
+  {idx:2,sl:'SF',cls:'rk-f-sf'},
+  {idx:3,sl:'PF',cls:'rk-f-pf'},
+  {idx:4,sl:'C',cls:'rk-f-c'},
+  {idx:0,sl:'PG',cls:'rk-f-pg'},
+  {idx:1,sl:'SG',cls:'rk-f-sg'}
+];
+
+function rkCourtBackdropHTML(){
+  const svg=typeof HomeArt!=='undefined'&&typeof HomeArt.courtLineupBackdropSVG==='function'
+    ?HomeArt.courtLineupBackdropSVG():'';
+  return svg?`<div class="rk-court-bg">${svg}</div>`:'';
+}
+
+function rkCourtCardsStageHTML(cards,idPrefix,extraOpts){
+  extraOpts=extraOpts||{};
+  return`<div class="rk-court-stage">
+    ${rkCourtBackdropHTML()}
+    <div class="rk-court-formation">
+      ${RK_COURT_ORDER.map(({idx,sl,cls})=>{
+        const c=cards&&cards[idx];
+        if(!c)return`<div class="rk-court-slot empty ${cls}"><div class="rk-slot-empty" style="border:1px dashed var(--line2);border-radius:12px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:132px;background:rgba(12,15,22,.72)"><span class="pill" style="margin:0">${sl}</span><div class="muted" style="font-size:.7rem">Loaner</div></div></div>`;
+        const opts={id:idPrefix+idx,compact:true,flippable:true,showFlipBtn:false,slotLabel:sl,...extraOpts};
+        if(extraOpts.readOnly)opts.oppIdx=idx;
+        return`<div class="rk-court-slot filled ${cls}">${rkRenderCard(c,opts)}</div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function rkLoadoutsSafe(){
+  if(typeof rankedLoadouts==='function')return rankedLoadouts();
+  return[0,1,2,3].map(i=>({index:i,name:i===0?'Main 5':'Loadout '+(i+1),ids:[],valid:false}));
+}
+
+function rkActiveLoadoutIdx(){
+  return typeof activeLoadoutIndex==='function'?activeLoadoutIndex():-1;
+}
+
+function rkLoadoutSummary(slot,byId){
+  if(!slot||!slot.valid||!Array.isArray(slot.ids)||slot.ids.length!==5)return{valid:false,styleId:'hybrid',styleName:'Empty',ovr:0};
+  const cards=slot.ids.map(id=>byId.get(id)).filter(Boolean);
+  if(cards.length!==5)return{valid:false,styleId:'hybrid',styleName:'Empty',ovr:0};
+  const rated=typeof rateRankedSquad==='function'?rateRankedSquad(cards):null;
+  const styleId=(rated&&rated.style)||'hybrid';
+  const meta=typeof rkStyleMeta==='function'?rkStyleMeta(styleId):{short:'Hybrid'};
+  return{valid:true,styleId,styleName:meta.short||meta.name||'Hybrid',ovr:Math.round((rated&&rated.O)||85)};
+}
+
+function rkUseLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=null;
+  const slot=rkLoadoutsSafe()[i];
+  if(slot&&slot.valid){
+    if(typeof RANKED!=='undefined'&&typeof RANKED.applyLoadout==='function'){
+      RANKED.applyLoadout(i);
+      return;
+    }
+    if(typeof loadRankedLoadout==='function'){
+      const res=loadRankedLoadout(i);
+      if(res&&res.ok)rkState().notice='Loaded '+res.name+'!';
+    }
+    render();
+    return;
+  }
+  if(typeof hasFullStarting5==='function'&&hasFullStarting5()){
+    rkSaveToLoadout(i);
+    return;
+  }
+  render();
+}
+
+function rkSaveToLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=null;
+  const slot=rkLoadoutsSafe()[i];
+  if(typeof saveRankedLoadout==='function'){
+    const res=saveRankedLoadout(i,slot&&slot.name);
+    const st=rkState();
+    if(res&&res.ok){st.err='';st.notice='Saved Starting 5 to '+((res.slot&&res.slot.name)||('Loadout '+(i+1)))+'!';}
+    else st.err=(res&&res.err)||'Fill all 5 GOAT starter slots to save a loadout.';
+  }
+  render();
+}
+
+function rkStartRenameLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=i;
+  render();
+}
+
+function rkCommitRenameLoadout(i){
+  const inp=typeof document!=='undefined'?document.getElementById('rk-lo-rename-inp'):null;
+  const val=inp?String(inp.value||'').trim():'';
+  if(typeof renameRankedLoadout==='function')renameRankedLoadout(i,val||('Loadout '+(i+1)));
+  UI().rkRenamingLoadout=null;
+  rkState().notice='Renamed loadout!';
+  render();
+}
+
+function rkCancelRenameLoadout(){
+  UI().rkRenamingLoadout=null;
+  render();
+}
+
+function rkClearLoadout(i){
+  UI().rkRenamingLoadout=null;
+  if(typeof clearRankedLoadout==='function')clearRankedLoadout(i);
+  rkState().notice='Cleared Loadout '+(i+1)+'.';
+  render();
+}
+
+function rkLoadoutBarHTML(full,byId){
+  const loadouts=rkLoadoutsSafe();
+  const actIdx=rkActiveLoadoutIdx();
+  const u=UI();
+  const selIdx=u.rkSelectedLoadout!=null?clamp(u.rkSelectedLoadout|0,0,loadouts.length-1):(actIdx>=0?actIdx:0);
+  const selLo=loadouts[selIdx]||loadouts[0];
+  const renaming=u.rkRenamingLoadout===selIdx;
+  const tiles=loadouts.map((lo,i)=>{
+    const sum=rkLoadoutSummary(lo,byId);
+    const isAct=i===actIdx;
+    const isSel=i===selIdx;
+    const stIc=sum.valid?(typeof styleIcon==='function'?styleIcon(sum.styleId,'ici ic-style'):icon('star','ici')):'';
+    return`<button class="rk-lo-btn${isAct?' on':''}${isSel&&!isAct?' sel':''}${!sum.valid?' empty':''}" onclick="rkUseLoadout(${i})">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:4px;flex-wrap:nowrap;width:100%">
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem">${esc(lo.name)}</b>
+        ${sum.valid?`<span class="pill ${isAct?'gold':''}" style="margin:0;font-size:.66rem;flex:none">${sum.ovr}</span>`:`<span class="muted" style="font-size:.66rem;flex:none">Empty</span>`}
+      </div>
+      <div class="row" style="align-items:center;gap:4px;margin-top:3px;font-size:.7rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">
+        ${sum.valid?`${stIc}<span>${esc(sum.styleName)}</span>`:`<span class="muted">${full?'Tap to save 5':'Need 5 starters'}</span>`}
+      </div>
+    </button>`;
+  }).join('');
+
+  const actionsBar=renaming
+    ?`<div class="rk-lo-actions row" style="gap:6px;flex-wrap:nowrap;margin-bottom:10px">
+      <input id="rk-lo-rename-inp" type="text" maxlength="18" value="${esc(selLo.name)}" placeholder="Loadout name" style="flex:1;min-width:0;padding:6px 10px;font-size:.82rem" onkeydown="if(event.key==='Enter')rkCommitRenameLoadout(${selIdx});if(event.key==='Escape')rkCancelRenameLoadout()">
+      <button class="sm" onclick="rkCommitRenameLoadout(${selIdx})">Save</button>
+      <button class="ghost sm" onclick="rkCancelRenameLoadout()">Cancel</button>
+    </div>`
+    :`<div class="rk-lo-actions row" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
+      <span class="muted" style="font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Slot ${selIdx+1}: <b>${esc(selLo.name)}</b></span>
+      <div class="row" style="gap:5px;flex-wrap:nowrap">
+        ${full&&selIdx!==actIdx?`<button class="sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkSaveToLoadout(${selIdx})">Save Here</button>`:''}
+        <button class="ghost sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkStartRenameLoadout(${selIdx})">Rename</button>
+        ${selLo.valid?`<button class="ghost sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkClearLoadout(${selIdx})">Clear</button>`:''}
+      </div>
+    </div>`;
+
+  return`<div class="rk-loadouts" aria-label="Starting 5 Loadouts">${tiles}</div>${actionsBar}`;
+}
+
 function rkSquadTabHTML(st){
   const allCards=typeof rankCardList==='function'?rankCardList():[];
   const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():allCards;
@@ -323,25 +479,31 @@ function rkSquadTabHTML(st){
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
       </div>
     </div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${RANKED_SLOTS.map((sl,i)=>{
-        const c=slotCards[i];
-        if(!c){
-          return`<div class="rk-slot empty" style="border:1px dashed var(--line2);border-radius:14px;padding:16px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:190px;background:var(--bg2)">
-            <span class="pill" style="align-self:center">${sl}</span>
-            <div class="muted" style="font-size:.82rem">Empty Slot</div>
-            <button class="ghost sm" onclick="rkOpenPicker(${i})" ${!goatCards.length?'disabled':''}>+ Assign</button>
+    ${rkLoadoutBarHTML(full,byId)}
+    <div class="rk-court-stage">
+      ${rkCourtBackdropHTML()}
+      <div class="rk-court-formation">
+        ${RK_COURT_ORDER.map(({idx,sl,cls})=>{
+          const c=slotCards[idx];
+          if(!c){
+            return`<div class="rk-court-slot empty ${cls}">
+              <div class="rk-slot-empty" style="border:1px dashed var(--line2);border-radius:12px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:142px;background:rgba(12,15,22,.72)">
+                <span class="pill" style="margin:0">${sl}</span>
+                <div class="muted" style="font-size:.7rem">Empty</div>
+                <button class="ghost sm rk-swap-btn" onclick="rkOpenPicker(${idx})" ${!goatCards.length?'disabled':''}>+ Add</button>
+              </div>
+            </div>`;
+          }
+          const sf=rated?rated.players[idx]:(typeof slotFit==='function'?slotFit(c,idx):{fit:90});
+          return`<div class="rk-court-slot filled ${cls}">
+            ${rkRenderCard(c,{id:'rk-sq-card-'+idx,compact:true,flippable:true,showFlipBtn:false,slotLabel:sl})}
+            <div class="rk-slot-bar">
+              <span class="rk-fit-tag ${sf.fit<75?'bad':'good'}">${sl} ${sf.fit}%</span>
+              <button class="ghost sm rk-swap-btn" onclick="rkOpenPicker(${idx})">Swap</button>
+            </div>
           </div>`;
-        }
-        const sf=rated?rated.players[i]:(typeof slotFit==='function'?slotFit(c,i):{fit:90});
-        return`<div class="rk-slot filled" style="display:flex;flex-direction:column;gap:6px">
-          ${rkRenderCard(c,{id:'rk-sq-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:sl})}
-          <div class="row" style="justify-content:space-between;gap:4px;flex-wrap:nowrap;padding:0 2px">
-            <span class="pill ${sf.fit<75?'bad':'gold'}" style="margin:0;font-size:.72rem">${sl} Fit ${sf.fit}%</span>
-            <button class="ghost sm" style="padding:4px 8px;min-width:0;min-height:30px;font-size:.76rem" onclick="rkOpenPicker(${i})">Swap</button>
-          </div>
-        </div>`;
-      }).join('')}
+        }).join('')}
+      </div>
     </div>
     <div class="note" style="margin-top:10px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>`;
@@ -601,16 +763,12 @@ function rkMatchTabHTML(st){
 
   <div class="card">
     <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${rkCourtCardsStageHTML(oppCards,'rk-opp-card-',{readOnly:true})}
   </div>
 
   ${myCards.length?`<div class="card">
-    <div class="sh">🔥 <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    <div class="sh">${icon('court')} <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
+    ${rkCourtCardsStageHTML(myCards,'rk-my-card-')}
   </div>`:''}
 
   ${myRated?rkChemBlock(myRated,oppRated):''}

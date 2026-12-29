@@ -219,6 +219,101 @@ const HomeArt = (() => {
       'aria-hidden="true" height="100%" preserveAspectRatio="xMidYMid slice"');
   }
 
+  // A lineup and its opponent can share the page, each with its own court.
+  let lineupInst = 0;
+  function courtLineupBackdropSVG(opts = {}) {
+    const { linear, radial, glow, pattern, svg } = paints(`clb-${++lineupInst}-`);
+    const frame = color(opts.dark, '#060810'), gold = '#ffe09e';
+    const amber = glow('#ffad45'), ivory = glow('#fff2c4');
+    const mirror = art => art + `<g transform="translate(360 0) scale(-1 1)">${art}</g>`;
+    const court = 'M0 0H360V440H0Z';
+
+    // Offset the end grain on adjacent boards. A fine highlight catches the lacquer at each seam.
+    const walnut = linear(['#2d1a0e', '#442713', '#382011', '#4a2b16', '#3c2212', '#2d1a0e']);
+    const boards = pattern(120, 232, [23, 75, 41, 12, 86, 32, 64, 10, 53, 98].map((y, i) => {
+      const x = i * 12, end = y + 93 + i * 17 % 40;
+      const joints = `M${x} 0V232M${x} ${y}h12M${x} ${end}h12`;
+      return path(`M${x} ${y}h12V${end}h-12Z`, i % 3 ? '#bc7030' : '#180904', i % 3 ? .095 : .27) +
+        at(.7, .8, line(joints, '#ffd494', .65, .13)) + line(joints, '#130908', 1, .66);
+    }).join(''));
+    const grain = pattern(36, 142,
+      line('M3 0Q1 44 4 78T3 142M9 24Q6 64 9 128M14 0Q17 89 14 142M21 17Q17 48 22 91M26 0Q30 53 26 142M33 32L32 127', '#160a04', .75, .29) +
+      line('M5 8Q3 30 6 88M10 83L10 128M18 41Q16 97 19 139M31 0Q29 114 31 142', '#ffbf78', .7, .09));
+    const floor = `
+      ${path(court, walnut)}
+      ${path(court, boards)}
+      ${path(court, grain)}
+      ${oval(180, 175, 185, 280, amber, .26)}
+      ${oval(180, 258, 164, 49, ivory, .085)}`;
+
+    const key = 'M114 26V196H246V26';
+    const enamel = linear(['#070c18', '#1c2a40', '#101a2c', '#080f1c', '#19253a'], diagonal);
+    const brush = pattern(19, 5, line('M0 1H14M7 4H19', '#c6deff', .55, .052) +
+      line('M3 2H19', '#040713', .7, .28));
+    const circle = 'M126 196A54 54 0 0 1 234 196';
+    const lane = `
+      ${path(key, enamel)}
+      ${path(key, brush)}
+      ${oval(180, 33, 63, 112, ivory, .1)}
+      <g opacity=".12">
+        ${star(180, 100, 1.55, gold)}
+        ${mirror(path('M137 98H155L161 103H142ZM145 106H164L163 110H149Z', gold))}
+        <text x="180" y="132" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="10" letter-spacing="2" fill="${gold}">GOAT</text>
+      </g>
+      ${line(key, '#ffad48', 5, .1)}
+      ${line(key, gold, 1.6, .73)}
+      ${mirror(line('M105 79H114M108 103H114M108 127H114M108 151H114', gold, 1.5, .67))}
+      ${line('M146 26V34A34 34 0 0 0 214 34V26', gold, 1.4, .56)}
+      ${line(circle, '#ffb64c', 5, .13)}
+      ${line(circle, gold, 1.55, .73)}
+      <path d="M126 196A54 54 0 0 0 234 196" fill="none" stroke="${gold}" stroke-width="1.55" stroke-opacity=".65" stroke-dasharray="8 5.48"/>`;
+
+    // The arc meets both corners vertically and dips to y=295 between the guards.
+    const arc = 'M24 26V135C24 238 88 295 180 295S336 238 336 135V26';
+    const markings = `
+      ${line(arc, '#ff870e', 12, .045)}
+      ${line(arc, '#ff9d27', 7, .09)}
+      <path d="${arc}" fill="none" stroke="#ffb240" stroke-width="4" stroke-opacity=".22"/>
+      <path d="${arc}" fill="none" stroke="${gold}" stroke-width="1.8" stroke-opacity=".62"/>
+      ${line('M126 440A54 54 0 0 1 234 440', gold, 1.6, .44)}
+      ${path('M0 0H360V26H0Z', linear(['#05060b', '#151923', '#080b12'], vertical))}
+      ${line('M0 26H360', '#ffae40', 5, .14)}
+      ${line('M0 26H360', gold, 1.8, .84)}`;
+
+    const beam = linear([[0, '#fff6c7'], [.42, '#ffcd81', .45], [1, '#ffb455', 0]], vertical);
+    const spill = repeat(5, i => path(`M${i * 6 - 12} 0H${40 - i * 6}L${226 - i * 16} 236H${61 + i * 16}Z`, beam, .03));
+    const shade = radial([[.46, frame, 0], [.78, frame, .14], [1, frame, .58]], 'r=".63"');
+    const edges = [[0, frame, .86], [.105, frame, 0], [.895, frame, 0], [1, frame, .86]];
+    const lights = `
+      ${mirror(spill + oval(48, 27, 84, 100, ivory, .17) + oval(59, 26, 54, 8, ivory, .45) +
+        oval(54, 241, 43, 40, amber, .15))}
+      ${path(court, shade)}
+      ${path(court, linear(edges))}
+      ${path(court, linear(edges, vertical))}`;
+
+    const steel = linear(['#41485b', '#d2e2f1', '#465064', '#101521', '#7e8ea2', '#e2e7e8', '#38435a']);
+    const glass = linear(['#23334c', '#8caec1', '#25354c', '#101c31'], vertical);
+    const board = 'M144 14H216V26H144Z';
+    const rim = linear(['#ffcc68', '#ff7c20', '#b63208', '#ff6b11'], vertical);
+    const basket = `
+      ${oval(180, 39, 16, 12, glow('#000108'), .96)}
+      ${path('M169 8H191L187 18H173Z', steel)}
+      ${path('M172 9H188L185 16H175Z', '#131b2a')}
+      ${line('M165 15L175 10H185L195 15', steel, 2)}
+      ${path(board, glass, .68)}
+      ${path('M146 15H168L158 25H146ZM199 15H205L195 25H189Z', '#effaff', .16)}
+      ${line(board, steel, 1.4)}
+      ${line('M145 14H215M168 25V18H192V25', '#e1f5ff', 1, .77)}
+      ${path('M174 21H186L184 28H176Z', steel)}
+      ${oval(180, 33, 24, 22, glow('#ff6509'), .46)}
+      <circle cx="180" cy="34" r="9" fill="none" stroke="#ff5409" stroke-width="5" stroke-opacity=".31"/>
+      <circle cx="180" cy="34" r="9" fill="none" stroke="${rim}" stroke-width="2.6"/>
+      ${line('M171 34A9 9 0 0 1 184 26M174 39A8 8 0 0 0 186 39', '#ffe398', 1, .87)}
+      ${oval(174, 27, 9, 7, ivory, .48)}${glint(174, 27, 3.8)}`;
+    return svg(360, 440, floor + lane + markings + lights + basket,
+      'aria-hidden="true" height="100%" preserveAspectRatio="xMidYMid slice"');
+  }
+
   // Same tier order and accent tones as the full trading cards.
   const tones = ['#dfba85', '#c6d7eb', '#77aaff', '#52efa8', '#c097ff',
     '#b6dcff', '#cb96ff', '#ffc345', '#84e9ff', '#ffce66'];
@@ -888,6 +983,7 @@ const HomeArt = (() => {
   return {
     UNLEASHED_BG, UNLEASHED_LOGO_URI, splashLogoSize, renderUnleashedSplash, playUnleashedSplash,
     homeHeroBackdropSVG, homeRankedCardsArt, homeArcadeArtSVG, homeSettingsArt,
+    courtLineupBackdropSVG,
     dailyStreakBallSVG, dailyMiniBallSVG
   };
 })();

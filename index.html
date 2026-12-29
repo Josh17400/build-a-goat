@@ -2446,7 +2446,8 @@ button.ghost[style*="color:#ff6b6b"]{color:#ffc2bc!important}
 button:enabled:not(:where(
   .ghost,.iconbtn,.opt,.chip,.th,.sw,.home-dock-btn,.home-tile,.mode-back,.tc-flip-btn,.tc-inspect-btn,
   .clb-close,.clb-nav-btn,.fr-skip,.seg button,.tabs button,.acch,.mi,.x,.ham,.home-daily,.danger,.sel,
-  .arc-move,.arc-practice,.clb-flip,.rk-def-banner
+  .arc-move,.arc-practice,.clb-flip,.rk-def-banner,
+  .rk-lo-btn,.rk-swap-btn,.rk-scout-lo-btn,.rk-scout-lo-pill,.rk-lo-actions button,.rk-lo-rename button
 )),
 .arc-actions button:not(.arc-practice):enabled,.home-hero-cta:enabled,.home-daily-cta:enabled,.home-ranked > button.wide:enabled{
   --icon-rim:drop-shadow(0 0 1px #3016009c);
@@ -2798,6 +2799,160 @@ html.wt .sc-tug *{transition:none!important}
   font-variant-numeric:tabular-nums
 }
 .rk-shield-bar .ic,.rk-def-banner .ic{flex:none}
+
+/* ---------- v1.2.2 · Broadcast Half-Court 3-over-2 Lineup Stage & Card Loadouts ---------- */
+
+/* Saved fives and the inline editor share the same action strip. */
+.rk-loadouts{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px
+}
+@media (min-width:640px){
+  .rk-loadouts{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.rk-loadouts .rk-lo-btn{
+  min-width:0;min-height:56px;padding:8px 9px;border-radius:12px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:3px;
+  text-align:left;color:var(--tx);font-variant-numeric:tabular-nums;
+  background:var(--brushed),linear-gradient(155deg,#242836,#141721);
+  border:1px solid rgba(180,196,220,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.35)
+}
+.rk-lo-btn:is(.empty,.is-empty){
+  border-style:dashed;border-color:rgba(180,196,220,.26);opacity:.86;box-shadow:var(--well)
+}
+.rk-lo-btn.sel{border-color:#c7d9f2a6}
+.rk-lo-btn > .row > b{
+  min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:800 .84rem/1.15 var(--fc,sans-serif)!important
+}
+.rk-lo-btn .pill{padding:2px 6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rk-lo-btn > .row:last-child{
+  flex-wrap:nowrap;margin-top:0!important;font-size:.74rem!important;color:var(--tx2)
+}
+.rk-lo-btn > .row:last-child span,.rk-scout-loadouts button > span{
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.rk-lo-actions,.rk-lo-rename{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px
+}
+.rk-lo-actions > span{min-width:0;max-width:100%}
+.rk-lo-actions > .row{margin-inline-start:auto}
+.rk-lo-rename,.rk-lo-actions:has(> input){flex-wrap:nowrap}
+:is(.rk-lo-actions,.rk-lo-rename) input{
+  flex:1;min-width:0;min-height:36px;border-radius:9px;box-shadow:var(--well)
+}
+:is(.rk-lo-actions,.rk-lo-rename) button{
+  min-height:36px!important;padding:5px 9px;font-size:.8rem;white-space:nowrap;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.24);
+  color:var(--tx);box-shadow:var(--metal-edge)
+}
+.rk-scout-loadouts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rk-scout-loadouts button,button.rk-scout-lo-btn{
+  display:inline-flex;align-items:center;gap:5px;min-height:38px;max-width:100%;
+  padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:800;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.24);
+  color:var(--tx);box-shadow:var(--metal-edge);font-variant-numeric:tabular-nums
+}
+:is(.rk-lo-btn,.rk-scout-loadouts) .ic-style{margin:0}
+.rk-scout-loadouts button > b{color:var(--tx2)}
+.rk-lo-btn:is(.on,.is-active),.rk-scout-loadouts button:is(.on,.is-active),button.rk-scout-lo-btn:is(.on,.is-active){
+  border-color:rgba(255,204,78,.82);
+  background:var(--brushed),radial-gradient(ellipse at 0 0,rgba(255,196,64,.22),transparent 65%),
+    linear-gradient(155deg,#2d2314,#15141a);
+  box-shadow:inset 0 1px 0 rgba(255,242,190,.3),0 0 16px rgba(255,190,60,.2)
+}
+.rk-scout-loadouts button:is(.on,.is-active) > b{color:var(--gold)}
+
+/* Keep the old panel's painted lines off the controls above the new court. */
+.rk-court:has(> .rk-court-stage){background:var(--panel-face)}
+.rk-court:has(> .rk-court-stage)::before,.rk-court:has(> .rk-court-stage)::after{content:none}
+.rk-court-stage{
+  position:relative;border-radius:16px;overflow:hidden;padding:38px 8px 10px;
+  border:1px solid rgba(255,214,140,.26);background:#1d120a;
+  box-shadow:inset 0 1px 0 rgba(255,235,190,.18),0 12px 28px rgba(0,0,0,.48)
+}
+.rk-court-bg{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.94}
+.rk-court-bg > svg:not(.ic){width:100%;height:100%;display:block;object-fit:cover}
+.rk-court-formation{
+  position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:10px 6px;align-items:end
+}
+.rk-f-sf{grid-column:1/span 2;grid-row:1}
+.rk-f-pf{grid-column:3/span 2;grid-row:1}
+.rk-f-c{grid-column:5/span 2;grid-row:1}
+.rk-f-pg{grid-column:2/span 2;grid-row:2}
+.rk-f-sg{grid-column:4/span 2;grid-row:2}
+.rk-court-slot{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch}
+.rk-court-slot.empty{
+  aspect-ratio:252/364;border:1.5px dashed rgba(255,214,140,.42);border-radius:10px;
+  background:rgba(10,12,18,.68);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  align-self:center;align-items:center;justify-content:center;gap:6px;padding:8px 4px;text-align:center
+}
+/* Let the slot own the silhouette instead of drawing the inline placeholder twice. */
+.rk-court-slot.empty > .rk-slot-empty{display:contents!important}
+.rk-court-slot.empty .pill{
+  padding:0;border:0;background:none;color:var(--gold);font:800 1.35rem/1 var(--fc,sans-serif)
+}
+@media (max-width:420px){
+  .card:has(> .rk-court-stage){padding-inline:6px}
+}
+
+/* Align the bottom of each face, including lineups with a taller graded case. */
+.rk-court-formation .tc-card,.rk-court-formation .tc-card.tc-slab{
+  max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto
+}
+.rk-court-formation:has(.tc-slab) .tc-card::before{
+  content:"";grid-area:2/1;width:100%;aspect-ratio:266/428;pointer-events:none
+}
+.rk-court-formation .tc-stage{grid-area:2/1;align-self:end}
+.rk-court-formation .tc-head{display:flex;flex-direction:column;gap:2px;padding-bottom:3px;min-width:0}
+.rk-court-formation .tc-slot-bar{padding-bottom:2px;justify-content:center;gap:3px}
+.rk-court-formation .tc-slot{font-size:9.5px;padding:2px 6px;letter-spacing:.06em}
+.rk-court-formation .tc-card .tc-meta-bar{
+  padding-bottom:3px;justify-content:center;gap:2px;flex-wrap:nowrap;overflow:hidden
+}
+.rk-court-formation .tc-meta-bar :is(.tc-ed-goat,.tc-ed-legacy,.tc-style-pill){
+  font-size:8.5px;padding:1.5px 4px;letter-spacing:.03em
+}
+.rk-court-formation .tc-meta-bar .tc-style-pill{display:block}
+.rk-court-formation .tc-card .tc-footer{
+  flex-direction:row;align-items:center;justify-content:space-between;gap:3px;padding-top:3px;min-height:0
+}
+.rk-court-formation .tc-card .tc-finish{
+  font-size:10px;line-height:1.05;min-height:0;text-align:left;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;display:block;text-shadow:0 1px 2px #000
+}
+.rk-court-formation .tc-card .tc-footer-acts{width:auto;min-height:0;flex:none;gap:3px}
+.rk-court-formation .tc-footer-acts :is(.tc-inspect-btn,.tc-flip-btn){
+  flex:none;width:24px;height:24px;margin-inline:0;border-radius:6px
+}
+/* Keep the expanded tap area clear of the adjacent card and the Swap row. */
+.rk-court-formation .tc-footer-acts button::after{inset:-4px -1px;width:auto;height:auto;margin:0}
+.rk-court-formation .tc-footer-acts button:only-child::after{left:-19px}
+.rk-court-formation :is(.tc-inspect-ico,.tc-flip-ico){width:12px;height:12px}
+.rk-slot-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:4px;
+  padding:2px 4px;border-radius:8px;background:rgba(10,12,18,.88);
+  border:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums
+}
+.rk-fit-tag{
+  font:800 .64rem/1 var(--fc,sans-serif);letter-spacing:.03em;white-space:nowrap;
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis
+}
+.rk-fit-tag.good{color:#8ff8b6}
+.rk-fit-tag.bad{color:#ff9c9c}
+.rk-court-slot button.rk-swap-btn{
+  min-height:24px!important;min-width:0!important;padding:2px 6px!important;
+  font-size:.64rem!important;line-height:1!important;border-radius:6px!important;flex:none;
+  background:var(--metal-face);border:1px solid rgba(180,196,220,.26);color:var(--tx);box-shadow:var(--metal-edge)
+}
+.rk-swap-btn:disabled{opacity:.55}
+/* Leave room for Legacy HOF, the playstyle and three-digit fits on narrow phones. */
+@media (max-width:389px){
+  .rk-court-formation .tc-meta-bar:has(.tc-ed-legacy) span{padding-inline:1px;letter-spacing:-.02em}
+  .rk-slot-bar{--fc:"Barlow Condensed","Arial Narrow",Impact,sans-serif;padding-inline:2px}
+  .rk-slot-bar :is(.rk-fit-tag,.rk-swap-btn){letter-spacing:0}
+}
 </style>
 </head>
 <body>
@@ -9251,6 +9406,101 @@ const HomeArt = (() => {
       'aria-hidden="true" height="100%" preserveAspectRatio="xMidYMid slice"');
   }
 
+  // A lineup and its opponent can share the page, each with its own court.
+  let lineupInst = 0;
+  function courtLineupBackdropSVG(opts = {}) {
+    const { linear, radial, glow, pattern, svg } = paints(`clb-${++lineupInst}-`);
+    const frame = color(opts.dark, '#060810'), gold = '#ffe09e';
+    const amber = glow('#ffad45'), ivory = glow('#fff2c4');
+    const mirror = art => art + `<g transform="translate(360 0) scale(-1 1)">${art}</g>`;
+    const court = 'M0 0H360V440H0Z';
+
+    // Offset the end grain on adjacent boards. A fine highlight catches the lacquer at each seam.
+    const walnut = linear(['#2d1a0e', '#442713', '#382011', '#4a2b16', '#3c2212', '#2d1a0e']);
+    const boards = pattern(120, 232, [23, 75, 41, 12, 86, 32, 64, 10, 53, 98].map((y, i) => {
+      const x = i * 12, end = y + 93 + i * 17 % 40;
+      const joints = `M${x} 0V232M${x} ${y}h12M${x} ${end}h12`;
+      return path(`M${x} ${y}h12V${end}h-12Z`, i % 3 ? '#bc7030' : '#180904', i % 3 ? .095 : .27) +
+        at(.7, .8, line(joints, '#ffd494', .65, .13)) + line(joints, '#130908', 1, .66);
+    }).join(''));
+    const grain = pattern(36, 142,
+      line('M3 0Q1 44 4 78T3 142M9 24Q6 64 9 128M14 0Q17 89 14 142M21 17Q17 48 22 91M26 0Q30 53 26 142M33 32L32 127', '#160a04', .75, .29) +
+      line('M5 8Q3 30 6 88M10 83L10 128M18 41Q16 97 19 139M31 0Q29 114 31 142', '#ffbf78', .7, .09));
+    const floor = `
+      ${path(court, walnut)}
+      ${path(court, boards)}
+      ${path(court, grain)}
+      ${oval(180, 175, 185, 280, amber, .26)}
+      ${oval(180, 258, 164, 49, ivory, .085)}`;
+
+    const key = 'M114 26V196H246V26';
+    const enamel = linear(['#070c18', '#1c2a40', '#101a2c', '#080f1c', '#19253a'], diagonal);
+    const brush = pattern(19, 5, line('M0 1H14M7 4H19', '#c6deff', .55, .052) +
+      line('M3 2H19', '#040713', .7, .28));
+    const circle = 'M126 196A54 54 0 0 1 234 196';
+    const lane = `
+      ${path(key, enamel)}
+      ${path(key, brush)}
+      ${oval(180, 33, 63, 112, ivory, .1)}
+      <g opacity=".12">
+        ${star(180, 100, 1.55, gold)}
+        ${mirror(path('M137 98H155L161 103H142ZM145 106H164L163 110H149Z', gold))}
+        <text x="180" y="132" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="10" letter-spacing="2" fill="${gold}">GOAT</text>
+      </g>
+      ${line(key, '#ffad48', 5, .1)}
+      ${line(key, gold, 1.6, .73)}
+      ${mirror(line('M105 79H114M108 103H114M108 127H114M108 151H114', gold, 1.5, .67))}
+      ${line('M146 26V34A34 34 0 0 0 214 34V26', gold, 1.4, .56)}
+      ${line(circle, '#ffb64c', 5, .13)}
+      ${line(circle, gold, 1.55, .73)}
+      <path d="M126 196A54 54 0 0 0 234 196" fill="none" stroke="${gold}" stroke-width="1.55" stroke-opacity=".65" stroke-dasharray="8 5.48"/>`;
+
+    // The arc meets both corners vertically and dips to y=295 between the guards.
+    const arc = 'M24 26V135C24 238 88 295 180 295S336 238 336 135V26';
+    const markings = `
+      ${line(arc, '#ff870e', 12, .045)}
+      ${line(arc, '#ff9d27', 7, .09)}
+      <path d="${arc}" fill="none" stroke="#ffb240" stroke-width="4" stroke-opacity=".22"/>
+      <path d="${arc}" fill="none" stroke="${gold}" stroke-width="1.8" stroke-opacity=".62"/>
+      ${line('M126 440A54 54 0 0 1 234 440', gold, 1.6, .44)}
+      ${path('M0 0H360V26H0Z', linear(['#05060b', '#151923', '#080b12'], vertical))}
+      ${line('M0 26H360', '#ffae40', 5, .14)}
+      ${line('M0 26H360', gold, 1.8, .84)}`;
+
+    const beam = linear([[0, '#fff6c7'], [.42, '#ffcd81', .45], [1, '#ffb455', 0]], vertical);
+    const spill = repeat(5, i => path(`M${i * 6 - 12} 0H${40 - i * 6}L${226 - i * 16} 236H${61 + i * 16}Z`, beam, .03));
+    const shade = radial([[.46, frame, 0], [.78, frame, .14], [1, frame, .58]], 'r=".63"');
+    const edges = [[0, frame, .86], [.105, frame, 0], [.895, frame, 0], [1, frame, .86]];
+    const lights = `
+      ${mirror(spill + oval(48, 27, 84, 100, ivory, .17) + oval(59, 26, 54, 8, ivory, .45) +
+        oval(54, 241, 43, 40, amber, .15))}
+      ${path(court, shade)}
+      ${path(court, linear(edges))}
+      ${path(court, linear(edges, vertical))}`;
+
+    const steel = linear(['#41485b', '#d2e2f1', '#465064', '#101521', '#7e8ea2', '#e2e7e8', '#38435a']);
+    const glass = linear(['#23334c', '#8caec1', '#25354c', '#101c31'], vertical);
+    const board = 'M144 14H216V26H144Z';
+    const rim = linear(['#ffcc68', '#ff7c20', '#b63208', '#ff6b11'], vertical);
+    const basket = `
+      ${oval(180, 39, 16, 12, glow('#000108'), .96)}
+      ${path('M169 8H191L187 18H173Z', steel)}
+      ${path('M172 9H188L185 16H175Z', '#131b2a')}
+      ${line('M165 15L175 10H185L195 15', steel, 2)}
+      ${path(board, glass, .68)}
+      ${path('M146 15H168L158 25H146ZM199 15H205L195 25H189Z', '#effaff', .16)}
+      ${line(board, steel, 1.4)}
+      ${line('M145 14H215M168 25V18H192V25', '#e1f5ff', 1, .77)}
+      ${path('M174 21H186L184 28H176Z', steel)}
+      ${oval(180, 33, 24, 22, glow('#ff6509'), .46)}
+      <circle cx="180" cy="34" r="9" fill="none" stroke="#ff5409" stroke-width="5" stroke-opacity=".31"/>
+      <circle cx="180" cy="34" r="9" fill="none" stroke="${rim}" stroke-width="2.6"/>
+      ${line('M171 34A9 9 0 0 1 184 26M174 39A8 8 0 0 0 186 39', '#ffe398', 1, .87)}
+      ${oval(174, 27, 9, 7, ivory, .48)}${glint(174, 27, 3.8)}`;
+    return svg(360, 440, floor + lane + markings + lights + basket,
+      'aria-hidden="true" height="100%" preserveAspectRatio="xMidYMid slice"');
+  }
+
   // Same tier order and accent tones as the full trading cards.
   const tones = ['#dfba85', '#c6d7eb', '#77aaff', '#52efa8', '#c097ff',
     '#b6dcff', '#cb96ff', '#ffc345', '#84e9ff', '#ffce66'];
@@ -9920,6 +10170,7 @@ const HomeArt = (() => {
   return {
     UNLEASHED_BG, UNLEASHED_LOGO_URI, splashLogoSize, renderUnleashedSplash, playUnleashedSplash,
     homeHeroBackdropSVG, homeRankedCardsArt, homeArcadeArtSVG, homeSettingsArt,
+    courtLineupBackdropSVG,
     dailyStreakBallSVG, dailyMiniBallSVG
   };
 })();
@@ -11413,14 +11664,18 @@ function classifyTeamStyle(ratedPlayers){
     counts
   };
 }
-// ---------- Ranked Starting 5: 18 curated AI GOAT squads (6 tactical identities x 3 MMR bands) ----------
+// ---------- Ranked Starting 5: 49 curated AI GOAT squads (7 tactical identities x 7 OVR tiers: 58-96 OVR) ----------
 // Every bot card is a legal GOAT peak snapshot (all 25 skills in 35..99, legal height/frame/badges/traits, diff:'goat', isAi:true).
-// Covers all 6 specialized Engine v2 playstyles: showtime, space, grind, motion, towers, iso.
+// Covers all 7 Engine v2 playstyles: showtime, space, grind, motion, towers, iso, hybrid.
 const RANKED_BOTS=(()=>{
   const BANDS=[
-    {key:'c',label:'Contender',mmr:920,delta:-4,bdgCap:3,parallel:0},
-    {key:'a',label:'All-Star',mmr:1060,delta:0,bdgCap:4,parallel:1},
-    {key:'l',label:'Legend',mmr:1180,delta:4,bdgCap:4,parallel:2}
+    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:-2},
+    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:-1},
+    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:0},
+    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:1},
+    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:2},
+    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:3},
+    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:5}
   ];
   const ARCH_BASE={
     floor:  {close:76,mid:82,three:82,ft:84,fade:66,layup:82,dunk:62,post:52,hook:48,pass:94,handle:93,perD:78,intD:54,stl:80,blk:44,lat:82,oreb:46,dreb:62,speed:86,vert:74,str:66,stam:88,iq:93,cons:82,offb:88},
@@ -11491,10 +11746,19 @@ const RANKED_BOTS=(()=>{
       ['Kevon Durant-Jr','SF',80,'Lean','creator',{handle:92,mid:96,fade:95,cons:94,three:86},5],
       ['Dirk Richter','PF',82,'Balanced','creator',{handle:88,mid:95,fade:95,cons:94,dreb:84},5],
       ['Joel King','C',84,'Strong','creator',{handle:86,mid:94,fade:94,cons:92,post:88,intD:88,blk:86,dreb:86},5]
+    ]},
+    {id:'metro',name:'Metro All-Around',styleKey:'hybrid',style:'Balanced Hybrid · Versatile two-way balance at every spot',team:'Atlanta Talons',roster:[
+      ['Jalen Brooks','PG',74,'Balanced','twoway',{pass:84,handle:82,perD:82,three:80,iq:82},3],
+      ['Devon Tate','SG',77,'Balanced','twoway',{three:82,mid:82,perD:84,layup:82,offb:82},4],
+      ['Marcus Grant','SF',79,'Balanced','twoway',{three:80,layup:84,perD:84,dreb:80,speed:82},4],
+      ['Caleb Ortiz','PF',81,'Balanced','twoway',{dreb:84,oreb:78,intD:82,mid:82,str:82},3],
+      ['Andre Foster','C',83,'Strong','twoway',{intD:84,blk:82,dreb:86,oreb:82,post:82,close:84},3]
     ]}
   ];
 
-  function makeBotCard(ident,band,r,idx,seedIdx){
+  const ROLE_SPREAD=[-1,0,1,0,0];
+
+  function makeBotCard(ident,band,r,idx,seedIdx,si){
     const[name,pos,height,frame,archId,bump,clutchTr]=r;
     const base=ARCH_BASE[archId]||ARCH_BASE.twoway;
     const attrs={};
@@ -11503,10 +11767,17 @@ const RANKED_BOTS=(()=>{
       attrs[k]=clamp(Math.round(raw),35,99);
     }
     const bdg={};
-    for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
-    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
+    if(band.bdgCap>0){
+      for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
+    }
+    const adjClutch=band.delta<=-15?Math.max(2,clutchTr-1):clutchTr;
+    const traits={work:4,dur:4,clutch:adjClutch,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
     const archName=ARCH_NAMES[archId]||'Two-Way Wing';
-    const ovrDisplay=clamp(88+band.delta+Math.round((clutchTr-3)*.5),82,97);
+    const identShift=(si%3)-1;
+    const ovrDisplay=clamp(band.targetOvr+identShift+ROLE_SPREAD[idx],55,97);
+    const tierLbl=band.key==='l'?'Top 10 All-Time':band.key==='a'||band.key==='c'?'Hall of Famer':band.key==='s'?'All-Star':band.key==='p'?'Solid Starter':'Role Player';
+    const legacyScore=Math.max(20,Math.round((band.targetOvr-50)*4.8));
+    const careerPts=Math.max(3200,Math.round((band.targetOvr-48)*520));
     return{
       v:1,
       id:`bot_${ident.id}_${band.key}_${idx}`,
@@ -11514,7 +11785,7 @@ const RANKED_BOTS=(()=>{
       diff:'goat',
       name,
       retired:'Retires',
-      pick:clamp(1+((seedIdx*3+idx*2)%18),1,30),
+      pick:clamp(1+((seedIdx*3+idx*2)%28),1,30),
       eraStart:'20s',
       clean:true,
       parallel:band.parallel,
@@ -11522,10 +11793,10 @@ const RANKED_BOTS=(()=>{
       peak:{
         year:7+(idx%4),age:27+(idx%3),gp:76+(idx%5),team:ident.team,
         height,frame,pos,archId,archName,
-        ovrRaw:ovrDisplay-6,ovrDisplay,
-        attrs,bdg,traits,storyBadges:clutchTr>=5?['Big Shot Maker']:[]
+        ovrRaw:Math.max(40,ovrDisplay-6),ovrDisplay,
+        attrs,bdg,traits,storyBadges:adjClutch>=5?['Big Shot Maker']:[]
       },
-      legacy:{score:160+band.delta*18,tier:band.key==='l'?'Top 10 All-Time':'Hall of Famer',seasons:15,gp:1140,pts:21000+band.delta*1200,reb:6800,ast:4800,cnt:{Champion:band.key==='l'?3:1,'All-Star':8+band.delta}},
+      legacy:{score:legacyScore,tier:tierLbl,seasons:Math.max(6,Math.min(18,Math.round((band.targetOvr-42)/3))),gp:Math.max(360,Math.round((band.targetOvr-42)*24)),pts:careerPts,reb:Math.round(careerPts*0.31),ast:Math.round(careerPts*0.22),cnt:{Champion:band.key==='l'?3:band.key==='a'?1:0,'All-Star':Math.max(0,Math.round((band.targetOvr-74)/2))}},
       look:{num:[1,3,7,11,13,21,23,24,30,34][(seedIdx+idx)%10],skin:(seedIdx+idx*2)%7,hair:(seedIdx*3+idx)%10,hc:(idx===3?1:0),jer:(seedIdx%9)+1,fh:(idx%4)}
     };
   }
@@ -11533,6 +11804,8 @@ const RANKED_BOTS=(()=>{
   const out=[];
   IDENTITIES.forEach((ident,si)=>{
     BANDS.forEach((band,bi)=>{
+      const cards=ident.roster.map((r,idx)=>makeBotCard(ident,band,r,idx,si*BANDS.length+bi,si));
+      const teamOvr=Math.round(cards.reduce((s,c)=>s+c.peak.ovrDisplay,0)/cards.length);
       out.push({
         id:`bot_${ident.id}_${band.key}`,
         name:`${ident.name} · ${band.label}`,
@@ -11541,20 +11814,27 @@ const RANKED_BOTS=(()=>{
         style:ident.style,
         band:band.key,
         mmr:band.mmr,
+        teamOvr,
+        chem:band.chem,
         isAi:true,
-        cards:ident.roster.map((r,idx)=>makeBotCard(ident,band,r,idx,si*3+bi))
+        cards
       });
     });
   });
   return out;
 })();
 
-function pickRankedBot(targetMmr,recentIds){
+function pickRankedBot(targetMmr,recentIds,targetOvr){
   const m=+targetMmr||1000;
+  const hasOvr=targetOvr!=null&&Number.isFinite(+targetOvr);
+  const ovrT=hasOvr?+targetOvr:null;
   const rec=new Set(Array.isArray(recentIds)?recentIds:[]);
   const pool=RANKED_BOTS.filter(b=>!rec.has(b.id));
   const list=pool.length?pool:RANKED_BOTS;
-  const ranked=list.slice().sort((a,b)=>Math.abs(a.mmr-m)-Math.abs(b.mmr-m)||a.id.localeCompare(b.id));
+  const score=b=>hasOvr
+    ?(Math.abs((b.teamOvr!=null?b.teamOvr:85)-ovrT)*18+Math.abs((b.mmr||1000)-m)*0.2)
+    :Math.abs((b.mmr||1000)-m);
+  const ranked=list.slice().sort((a,b)=>score(a)-score(b)||a.id.localeCompare(b.id));
   return ranked[0];
 }
 // ---------- archetypes & randomize ----------
@@ -12155,6 +12435,8 @@ function canUseBonus(placement,day){
 const PP_KEY='bag_pp';
 const PP_WEEK_KEY='bag_pp_week';
 const RANK_SQUAD_KEY='bag_rank_squad';
+const RANK_LOADOUTS_KEY='bag_rank_loadouts';
+const RANK_LOADOUT_COUNT=4;
 const RANK_ENERGY_KEY='bag_rank_energy';
 const RANK_SEASON_KEY='bag_rank_season';
 
@@ -12192,7 +12474,7 @@ const RANKED_DIVISIONS=[
 const RANKED_FREE_DAY=5;
 const RANKED_BONUS_DAY=1;
 const RANKED_WEEK_CAP=35;
-const RANKED_AI_DAY=2;
+const RANKED_AI_DAY=5;
 
 const prismPoints=()=>Math.max(0,parseInt(Store.get(PP_KEY)||'0',10)||0);
 function setPrismPoints(n){const v=Math.max(0,Math.round(+n||0));Store.set(PP_KEY,String(v));return v;}
@@ -12245,6 +12527,103 @@ function rankedSquadCards(){
   const byId=new Map(rankCardList().filter(rankedCardEligible).map(c=>[c.id,c]));
   const cards=sq.ids.map(id=>byId.get(id)).filter(Boolean);
   return cards.length===5?cards:[];
+}
+
+function defaultLoadoutName(i){return i===0?'Main 5':'Loadout '+(i+1);}
+
+function cleanLoadoutName(name,i,useGenericFallback){
+  const s=String(name==null?'':name).trim().slice(0,18);
+  return s||(useGenericFallback?'Loadout '+(i+1):defaultLoadoutName(i));
+}
+
+function rankedLoadouts(){
+  const raw=Store.obj(RANK_LOADOUTS_KEY);
+  const rawSlots=Array.isArray(raw.slots)?raw.slots:[];
+  const eligible=new Set(rankCardList().filter(rankedCardEligible).map(c=>c&&c.id).filter(Boolean));
+  const out=[];
+  for(let i=0;i<RANK_LOADOUT_COUNT;i++){
+    const s=rawSlots[i]&&typeof rawSlots[i]==='object'?rawSlots[i]:{};
+    const seen=new Set(),ids=[];
+    if(Array.isArray(s.ids)){
+      for(const id of s.ids){
+        if(id&&eligible.has(id)&&!seen.has(id)&&ids.length<5){seen.add(id);ids.push(id);}
+      }
+    }
+    const name=cleanLoadoutName(s.name,i,false);
+    out.push({index:i,name,ids,valid:ids.length===5});
+  }
+  return out;
+}
+
+function activeLoadoutIndex(){
+  const cur=rankedSquad().ids;
+  if(cur.length!==5)return -1;
+  const loadouts=rankedLoadouts();
+  const same=(a,b)=>a.length===5&&b.length===5&&a.every((id,idx)=>id===b[idx]);
+  const rawSq=Store.obj(RANK_SQUAD_KEY);
+  const pref=rawSq&&typeof rawSq.activeLoadout==='number'?rawSq.activeLoadout|0:-1;
+  if(pref>=0&&pref<RANK_LOADOUT_COUNT&&loadouts[pref].valid&&same(loadouts[pref].ids,cur))return pref;
+  const hit=loadouts.find(lo=>lo.valid&&same(lo.ids,cur));
+  return hit?hit.index:-1;
+}
+
+function saveRankedLoadout(slotIdx,name,ids){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const targetIds=Array.isArray(ids)?ids.slice():rankedSquad().ids;
+  if(targetIds.length!==5)return{ok:false,error:'Loadout requires exactly 5 cards'};
+  if(new Set(targetIds).size!==5)return{ok:false,error:'All 5 loadout cards must be distinct'};
+  const byId=new Map(rankCardList().map(c=>[c&&c.id,c]));
+  for(const id of targetIds){
+    const c=byId.get(id);
+    if(!c)return{ok:false,error:'Every loadout card must be in your Vault collection'};
+    if(!rankedCardEligible(c))return{ok:false,error:'Loadouts require 5 eligible GOAT-difficulty cards'};
+  }
+  const cur=rankedLoadouts();
+  const slotName=(name!=null&&String(name).trim())?cleanLoadoutName(name,idx,false):cur[idx].name;
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx]={name:slotName,ids:targetIds.slice()};
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:idx});
+  const next=rankedLoadouts();
+  return{ok:true,slot:next[idx],loadouts:next};
+}
+
+function loadRankedLoadout(slotIdx){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const slot=rankedLoadouts()[idx];
+  if(!slot||!slot.valid)return{ok:false,error:'Loadout slot is empty or missing eligible GOAT cards'};
+  const res=saveRankedSquad(slot.ids);
+  if(!res||!res.ok)return res||{ok:false,error:'Could not activate loadout'};
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:idx});
+  return{ok:true,ids:res.ids,name:slot.name,rev:res.rev,index:idx};
+}
+
+function renameRankedLoadout(slotIdx,name){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const cur=rankedLoadouts();
+  const nextName=cleanLoadoutName(name,idx,true);
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx].name=nextName;
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const next=rankedLoadouts();
+  return{ok:true,index:idx,name:nextName,loadouts:next};
+}
+
+function clearRankedLoadout(slotIdx){
+  const idx=slotIdx|0;
+  if(idx<0||idx>=RANK_LOADOUT_COUNT)return{ok:false,error:'Invalid loadout slot'};
+  const cur=rankedLoadouts();
+  const slots=cur.map(lo=>({name:lo.name,ids:lo.ids.slice()}));
+  slots[idx].ids=[];
+  Store.setJson(RANK_LOADOUTS_KEY,{slots});
+  const sqRaw=Store.obj(RANK_SQUAD_KEY);
+  if(sqRaw&&sqRaw.activeLoadout===idx)Store.setJson(RANK_SQUAD_KEY,{...sqRaw,activeLoadout:-1});
+  return{ok:true,index:idx,loadouts:rankedLoadouts()};
 }
 
 function upgradeCardParallel(cardId){
@@ -17252,6 +17631,28 @@ function rkScoutCatRow(label,aVal,bVal){
   </div>`;
 }
 
+function rkScoutLoadoutSwitcherHTML(){
+  if(typeof rankedLoadouts!=='function')return'';
+  const all=rankedLoadouts();
+  const valid=all.filter(l=>l&&l.valid&&Array.isArray(l.ids)&&l.ids.length===5);
+  if(valid.length<2)return'';
+  const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():(typeof rankCardList==='function'?rankCardList():[]);
+  const byId=new Map(goatCards.map(c=>[c.id,c]));
+  const actIdx=typeof activeLoadoutIndex==='function'?activeLoadoutIndex():-1;
+  return`<div class="rk-scout-loadouts" aria-label="Quick switch loadout">
+    <span class="muted" style="font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;width:100%">Quick Counter-Switch</span>
+    ${valid.map(lo=>{
+      const cards=lo.ids.map(id=>byId.get(id)).filter(Boolean);
+      const rated=cards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(cards):null;
+      const stId=(rated&&rated.style)||'hybrid';
+      const stIc=typeof styleIcon==='function'?styleIcon(stId,'ici ic-style'):icon('star','ici');
+      const ovr=Math.round((rated&&rated.O)||85);
+      const isAct=lo.index===actIdx;
+      return`<button class="${isAct?'':'ghost '}sm rk-scout-lo-pill${isAct?' on':''}" onclick="rkUseLoadout(${lo.index})">${stIc}<span>${esc(lo.name)}</span><b>${ovr}</b></button>`;
+    }).join('')}
+  </div>`;
+}
+
 function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   const opp=oppObj||{};
   const oppCards=Array.isArray(opp.squad)?opp.squad:(Array.isArray(opp.cards)?opp.cards:[]);
@@ -17297,6 +17698,8 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
       </div>
     </div>
 
+    ${rkScoutLoadoutSwitcherHTML()}
+
     <div class="rk-edge ${edgeCls}" style="margin-top:12px">
       <div class="rk-edge-head">
         <b>${edgeBadge}</b>
@@ -17322,17 +17725,17 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
 
   <div class="card">
     <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:32px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
-    <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,readOnly:true,oppIdx:i,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${typeof rkCourtCardsStageHTML==='function'
+      ?rkCourtCardsStageHTML(oppCards,'rk-opp-card-',{readOnly:true})
+      :`<div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:false,readOnly:true,oppIdx:i,slotLabel:RANKED_SLOTS[i]})).join('')}</div>`}
     <div class="note" style="margin-top:8px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>
 
   ${myCards.length?`<div class="card">
     <div class="sh">${icon('court')} <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
-    <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${typeof rkCourtCardsStageHTML==='function'
+      ?rkCourtCardsStageHTML(myCards,'rk-my-card-')
+      :`<div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:false,slotLabel:RANKED_SLOTS[i]})).join('')}</div>`}
   </div>`:''}
 
   <div class="dock rk-dock"><div class="in">
@@ -17952,6 +18355,162 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
   </div>`;
 }
 
+const RK_COURT_ORDER=[
+  {idx:2,sl:'SF',cls:'rk-f-sf'},
+  {idx:3,sl:'PF',cls:'rk-f-pf'},
+  {idx:4,sl:'C',cls:'rk-f-c'},
+  {idx:0,sl:'PG',cls:'rk-f-pg'},
+  {idx:1,sl:'SG',cls:'rk-f-sg'}
+];
+
+function rkCourtBackdropHTML(){
+  const svg=typeof HomeArt!=='undefined'&&typeof HomeArt.courtLineupBackdropSVG==='function'
+    ?HomeArt.courtLineupBackdropSVG():'';
+  return svg?`<div class="rk-court-bg">${svg}</div>`:'';
+}
+
+function rkCourtCardsStageHTML(cards,idPrefix,extraOpts){
+  extraOpts=extraOpts||{};
+  return`<div class="rk-court-stage">
+    ${rkCourtBackdropHTML()}
+    <div class="rk-court-formation">
+      ${RK_COURT_ORDER.map(({idx,sl,cls})=>{
+        const c=cards&&cards[idx];
+        if(!c)return`<div class="rk-court-slot empty ${cls}"><div class="rk-slot-empty" style="border:1px dashed var(--line2);border-radius:12px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:132px;background:rgba(12,15,22,.72)"><span class="pill" style="margin:0">${sl}</span><div class="muted" style="font-size:.7rem">Loaner</div></div></div>`;
+        const opts={id:idPrefix+idx,compact:true,flippable:true,showFlipBtn:false,slotLabel:sl,...extraOpts};
+        if(extraOpts.readOnly)opts.oppIdx=idx;
+        return`<div class="rk-court-slot filled ${cls}">${rkRenderCard(c,opts)}</div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function rkLoadoutsSafe(){
+  if(typeof rankedLoadouts==='function')return rankedLoadouts();
+  return[0,1,2,3].map(i=>({index:i,name:i===0?'Main 5':'Loadout '+(i+1),ids:[],valid:false}));
+}
+
+function rkActiveLoadoutIdx(){
+  return typeof activeLoadoutIndex==='function'?activeLoadoutIndex():-1;
+}
+
+function rkLoadoutSummary(slot,byId){
+  if(!slot||!slot.valid||!Array.isArray(slot.ids)||slot.ids.length!==5)return{valid:false,styleId:'hybrid',styleName:'Empty',ovr:0};
+  const cards=slot.ids.map(id=>byId.get(id)).filter(Boolean);
+  if(cards.length!==5)return{valid:false,styleId:'hybrid',styleName:'Empty',ovr:0};
+  const rated=typeof rateRankedSquad==='function'?rateRankedSquad(cards):null;
+  const styleId=(rated&&rated.style)||'hybrid';
+  const meta=typeof rkStyleMeta==='function'?rkStyleMeta(styleId):{short:'Hybrid'};
+  return{valid:true,styleId,styleName:meta.short||meta.name||'Hybrid',ovr:Math.round((rated&&rated.O)||85)};
+}
+
+function rkUseLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=null;
+  const slot=rkLoadoutsSafe()[i];
+  if(slot&&slot.valid){
+    if(typeof RANKED!=='undefined'&&typeof RANKED.applyLoadout==='function'){
+      RANKED.applyLoadout(i);
+      return;
+    }
+    if(typeof loadRankedLoadout==='function'){
+      const res=loadRankedLoadout(i);
+      if(res&&res.ok)rkState().notice='Loaded '+res.name+'!';
+    }
+    render();
+    return;
+  }
+  if(typeof hasFullStarting5==='function'&&hasFullStarting5()){
+    rkSaveToLoadout(i);
+    return;
+  }
+  render();
+}
+
+function rkSaveToLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=null;
+  const slot=rkLoadoutsSafe()[i];
+  if(typeof saveRankedLoadout==='function'){
+    const res=saveRankedLoadout(i,slot&&slot.name);
+    const st=rkState();
+    if(res&&res.ok){st.err='';st.notice='Saved Starting 5 to '+((res.slot&&res.slot.name)||('Loadout '+(i+1)))+'!';}
+    else st.err=(res&&res.err)||'Fill all 5 GOAT starter slots to save a loadout.';
+  }
+  render();
+}
+
+function rkStartRenameLoadout(i){
+  const u=UI();
+  u.rkSelectedLoadout=i;
+  u.rkRenamingLoadout=i;
+  render();
+}
+
+function rkCommitRenameLoadout(i){
+  const inp=typeof document!=='undefined'?document.getElementById('rk-lo-rename-inp'):null;
+  const val=inp?String(inp.value||'').trim():'';
+  if(typeof renameRankedLoadout==='function')renameRankedLoadout(i,val||('Loadout '+(i+1)));
+  UI().rkRenamingLoadout=null;
+  rkState().notice='Renamed loadout!';
+  render();
+}
+
+function rkCancelRenameLoadout(){
+  UI().rkRenamingLoadout=null;
+  render();
+}
+
+function rkClearLoadout(i){
+  UI().rkRenamingLoadout=null;
+  if(typeof clearRankedLoadout==='function')clearRankedLoadout(i);
+  rkState().notice='Cleared Loadout '+(i+1)+'.';
+  render();
+}
+
+function rkLoadoutBarHTML(full,byId){
+  const loadouts=rkLoadoutsSafe();
+  const actIdx=rkActiveLoadoutIdx();
+  const u=UI();
+  const selIdx=u.rkSelectedLoadout!=null?clamp(u.rkSelectedLoadout|0,0,loadouts.length-1):(actIdx>=0?actIdx:0);
+  const selLo=loadouts[selIdx]||loadouts[0];
+  const renaming=u.rkRenamingLoadout===selIdx;
+  const tiles=loadouts.map((lo,i)=>{
+    const sum=rkLoadoutSummary(lo,byId);
+    const isAct=i===actIdx;
+    const isSel=i===selIdx;
+    const stIc=sum.valid?(typeof styleIcon==='function'?styleIcon(sum.styleId,'ici ic-style'):icon('star','ici')):'';
+    return`<button class="rk-lo-btn${isAct?' on':''}${isSel&&!isAct?' sel':''}${!sum.valid?' empty':''}" onclick="rkUseLoadout(${i})">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:4px;flex-wrap:nowrap;width:100%">
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem">${esc(lo.name)}</b>
+        ${sum.valid?`<span class="pill ${isAct?'gold':''}" style="margin:0;font-size:.66rem;flex:none">${sum.ovr}</span>`:`<span class="muted" style="font-size:.66rem;flex:none">Empty</span>`}
+      </div>
+      <div class="row" style="align-items:center;gap:4px;margin-top:3px;font-size:.7rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">
+        ${sum.valid?`${stIc}<span>${esc(sum.styleName)}</span>`:`<span class="muted">${full?'Tap to save 5':'Need 5 starters'}</span>`}
+      </div>
+    </button>`;
+  }).join('');
+
+  const actionsBar=renaming
+    ?`<div class="rk-lo-actions row" style="gap:6px;flex-wrap:nowrap;margin-bottom:10px">
+      <input id="rk-lo-rename-inp" type="text" maxlength="18" value="${esc(selLo.name)}" placeholder="Loadout name" style="flex:1;min-width:0;padding:6px 10px;font-size:.82rem" onkeydown="if(event.key==='Enter')rkCommitRenameLoadout(${selIdx});if(event.key==='Escape')rkCancelRenameLoadout()">
+      <button class="sm" onclick="rkCommitRenameLoadout(${selIdx})">Save</button>
+      <button class="ghost sm" onclick="rkCancelRenameLoadout()">Cancel</button>
+    </div>`
+    :`<div class="rk-lo-actions row" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
+      <span class="muted" style="font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Slot ${selIdx+1}: <b>${esc(selLo.name)}</b></span>
+      <div class="row" style="gap:5px;flex-wrap:nowrap">
+        ${full&&selIdx!==actIdx?`<button class="sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkSaveToLoadout(${selIdx})">Save Here</button>`:''}
+        <button class="ghost sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkStartRenameLoadout(${selIdx})">Rename</button>
+        ${selLo.valid?`<button class="ghost sm" style="padding:4px 8px;min-height:28px;font-size:.72rem" onclick="rkClearLoadout(${selIdx})">Clear</button>`:''}
+      </div>
+    </div>`;
+
+  return`<div class="rk-loadouts" aria-label="Starting 5 Loadouts">${tiles}</div>${actionsBar}`;
+}
+
 function rkSquadTabHTML(st){
   const allCards=typeof rankCardList==='function'?rankCardList():[];
   const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():allCards;
@@ -17982,25 +18541,31 @@ function rkSquadTabHTML(st){
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
       </div>
     </div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${RANKED_SLOTS.map((sl,i)=>{
-        const c=slotCards[i];
-        if(!c){
-          return`<div class="rk-slot empty" style="border:1px dashed var(--line2);border-radius:14px;padding:16px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:190px;background:var(--bg2)">
-            <span class="pill" style="align-self:center">${sl}</span>
-            <div class="muted" style="font-size:.82rem">Empty Slot</div>
-            <button class="ghost sm" onclick="rkOpenPicker(${i})" ${!goatCards.length?'disabled':''}>+ Assign</button>
+    ${rkLoadoutBarHTML(full,byId)}
+    <div class="rk-court-stage">
+      ${rkCourtBackdropHTML()}
+      <div class="rk-court-formation">
+        ${RK_COURT_ORDER.map(({idx,sl,cls})=>{
+          const c=slotCards[idx];
+          if(!c){
+            return`<div class="rk-court-slot empty ${cls}">
+              <div class="rk-slot-empty" style="border:1px dashed var(--line2);border-radius:12px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:142px;background:rgba(12,15,22,.72)">
+                <span class="pill" style="margin:0">${sl}</span>
+                <div class="muted" style="font-size:.7rem">Empty</div>
+                <button class="ghost sm rk-swap-btn" onclick="rkOpenPicker(${idx})" ${!goatCards.length?'disabled':''}>+ Add</button>
+              </div>
+            </div>`;
+          }
+          const sf=rated?rated.players[idx]:(typeof slotFit==='function'?slotFit(c,idx):{fit:90});
+          return`<div class="rk-court-slot filled ${cls}">
+            ${rkRenderCard(c,{id:'rk-sq-card-'+idx,compact:true,flippable:true,showFlipBtn:false,slotLabel:sl})}
+            <div class="rk-slot-bar">
+              <span class="rk-fit-tag ${sf.fit<75?'bad':'good'}">${sl} ${sf.fit}%</span>
+              <button class="ghost sm rk-swap-btn" onclick="rkOpenPicker(${idx})">Swap</button>
+            </div>
           </div>`;
-        }
-        const sf=rated?rated.players[i]:(typeof slotFit==='function'?slotFit(c,i):{fit:90});
-        return`<div class="rk-slot filled" style="display:flex;flex-direction:column;gap:6px">
-          ${rkRenderCard(c,{id:'rk-sq-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:sl})}
-          <div class="row" style="justify-content:space-between;gap:4px;flex-wrap:nowrap;padding:0 2px">
-            <span class="pill ${sf.fit<75?'bad':'gold'}" style="margin:0;font-size:.72rem">${sl} Fit ${sf.fit}%</span>
-            <button class="ghost sm" style="padding:4px 8px;min-width:0;min-height:30px;font-size:.76rem" onclick="rkOpenPicker(${i})">Swap</button>
-          </div>
-        </div>`;
-      }).join('')}
+        }).join('')}
+      </div>
     </div>
     <div class="note" style="margin-top:10px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>`;
@@ -18260,16 +18825,12 @@ function rkMatchTabHTML(st){
 
   <div class="card">
     <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:28px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${rkCourtCardsStageHTML(oppCards,'rk-opp-card-',{readOnly:true})}
   </div>
 
   ${myCards.length?`<div class="card">
-    <div class="sh">🔥 <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
-    <div class="rk-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    <div class="sh">${icon('court')} <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
+    ${rkCourtCardsStageHTML(myCards,'rk-my-card-')}
   </div>`:''}
 
   ${myRated?rkChemBlock(myRated,oppRated):''}
@@ -23103,6 +23664,7 @@ const RANKED=(()=>{
     const squad=cloneCards(bot.cards,false);
     const mmr=bot.mmr||1000;
     const styleId=bot.styleKey||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
+    const chem=bot.chem!=null?bot.chem:(bot.band==='l'?5:bot.band==='a'?3:bot.band==='c'?2:0);
     return{
       player_id:null,
       bot_id:bot.id,
@@ -23110,13 +23672,13 @@ const RANKED=(()=>{
       identity:bot.identity||bot.name,
       style:bot.style||'Curated AI Starting 5',
       style_id:styleId,
-      chemistry:bot.band==='l'?4:bot.band==='a'?1:0,
+      chemistry:chem,
       mmr,
       division:divisionOf(mmr),
       isAi:true,
       squad,
-      team_ovr:teamOvrOf(squad),
-      equipped_frame:bot.band==='l'?'foil':bot.band==='a'?'allstar':'hardwood',
+      team_ovr:bot.teamOvr!=null?bot.teamOvr:teamOvrOf(squad),
+      equipped_frame:bot.band==='l'?'foil':bot.band==='a'?'allstar':bot.band==='c'?'varsity':'hardwood',
       equipped_title:bot.band==='l'?'champ':bot.band==='a'?'floor':'',
       equipped_cosmetics:[]
     };
@@ -23148,7 +23710,7 @@ const RANKED=(()=>{
 
   function rememberOpp(id){
     if(!id)return;
-    state.recentOppIds=[id,...state.recentOppIds.filter(x=>x!==id)].slice(0,6);
+    state.recentOppIds=[id,...state.recentOppIds.filter(x=>x!==id)].slice(0,12);
   }
 
   // Builds a legal 5-man Exhibition squad from owned cards + loaner starters from RANKED_BOTS
@@ -23280,7 +23842,7 @@ const RANKED=(()=>{
       const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
       let opp=null;
       if(isExhibition){
-        opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+        opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
       }else if(!isMock()){
         try{
           const res=await rpc('find_ranked_opponent',{
@@ -23292,22 +23854,23 @@ const RANKED=(()=>{
             p_engine_version:engineV
           });
           if(res&&res.found&&res.opponent&&Array.isArray(res.opponent.squad)&&res.opponent.squad.length===5){
-            opp=formatHumanOpponent(res.opponent);
+            const cand=formatHumanOpponent(res.opponent);
+            if(myOvr==null||Math.abs((cand.team_ovr||85)-myOvr)<=12)opp=cand;
           }
         }catch(e){
           // Offline / cold-start fallback below
         }
-        if(!opp)opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+        if(!opp)opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
       }else{
         const rivals=buildSeedRivals();
         const rec=new Set(state.recentOppIds);
         const candidates=rivals
-          .filter(rv=>!rec.has(rv.player_id)&&Math.abs(rv.mmr-r.mmr)<=260)
+          .filter(rv=>!rec.has(rv.player_id)&&Math.abs(rv.mmr-r.mmr)<=260&&(myOvr==null||Math.abs((rv.team_ovr||85)-myOvr)<=12))
           .sort((a,b)=>Math.abs(a.mmr-r.mmr)-Math.abs(b.mmr-r.mmr));
         if(candidates.length){
           opp=formatHumanOpponent(candidates[0]);
         }else{
-          opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds));
+          opp=formatBotOpponent(pickRankedBot(r.mmr,state.recentOppIds,myOvr));
         }
       }
       rememberOpp(opp.player_id||opp.bot_id);
@@ -23828,6 +24391,30 @@ const RANKED=(()=>{
     }
   }
 
+  async function applyLoadout(slotIdx){
+    if(typeof loadRankedLoadout!=='function')return{ok:false,error:'Loadouts unavailable'};
+    const res=loadRankedLoadout(slotIdx);
+    if(!res||!res.ok){
+      state.err=(res&&res.error)||'Could not load Starting 5 preset.';
+      safeRender();
+      return res||{ok:false,error:state.err};
+    }
+    state.err='';
+    state.draftIds=res.ids.slice();
+    state.slotPickIdx=null;
+    const myCards=rankedSquadCards();
+    if(state.opponent&&myCards.length===5&&typeof rateRankedSquad==='function'&&typeof matchupSummary==='function'){
+      state.matchup=matchupSummary(
+        rateRankedSquad(myCards).style,
+        state.opponent.style_id||rateRankedSquad(state.opponent.squad).style
+      );
+    }
+    state.notice=`Loaded "${res.name}" Starting 5!`;
+    safeRender();
+    try{await syncSquad();}catch(e){}
+    return{...res,matchup:state.matchup};
+  }
+
   function doubleActiveMatchPP(){
     const m=state.activeMatch;
     if(!m||m.mode==='exhibition'||m.ppDoubled)return{ok:false};
@@ -23864,7 +24451,7 @@ const RANKED=(()=>{
   return{
     state,configured,isMock,boot,open,refresh,
     syncSquad,findOpponent,startSeries,loadLadder,loadDefenseLog,exhibitionSquad,
-    checkDefenses,markDefensesSeen,defenseAlert,shieldInfo,doubleActiveMatchPP
+    checkDefenses,markDefensesSeen,defenseAlert,shieldInfo,doubleActiveMatchPP,applyLoadout
   };
 })();
 // ================= WEEKLY FEATURED CHALLENGE PLATFORM CLIENT (WEEKLY) =================

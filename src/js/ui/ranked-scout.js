@@ -87,6 +87,28 @@ function rkScoutCatRow(label,aVal,bVal){
   </div>`;
 }
 
+function rkScoutLoadoutSwitcherHTML(){
+  if(typeof rankedLoadouts!=='function')return'';
+  const all=rankedLoadouts();
+  const valid=all.filter(l=>l&&l.valid&&Array.isArray(l.ids)&&l.ids.length===5);
+  if(valid.length<2)return'';
+  const goatCards=typeof eligibleGoatCards==='function'?eligibleGoatCards():(typeof rankCardList==='function'?rankCardList():[]);
+  const byId=new Map(goatCards.map(c=>[c.id,c]));
+  const actIdx=typeof activeLoadoutIndex==='function'?activeLoadoutIndex():-1;
+  return`<div class="rk-scout-loadouts" aria-label="Quick switch loadout">
+    <span class="muted" style="font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;width:100%">Quick Counter-Switch</span>
+    ${valid.map(lo=>{
+      const cards=lo.ids.map(id=>byId.get(id)).filter(Boolean);
+      const rated=cards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(cards):null;
+      const stId=(rated&&rated.style)||'hybrid';
+      const stIc=typeof styleIcon==='function'?styleIcon(stId,'ici ic-style'):icon('star','ici');
+      const ovr=Math.round((rated&&rated.O)||85);
+      const isAct=lo.index===actIdx;
+      return`<button class="${isAct?'':'ghost '}sm rk-scout-lo-pill${isAct?' on':''}" onclick="rkUseLoadout(${lo.index})">${stIc}<span>${esc(lo.name)}</span><b>${ovr}</b></button>`;
+    }).join('')}
+  </div>`;
+}
+
 function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   const opp=oppObj||{};
   const oppCards=Array.isArray(opp.squad)?opp.squad:(Array.isArray(opp.cards)?opp.cards:[]);
@@ -132,6 +154,8 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
       </div>
     </div>
 
+    ${rkScoutLoadoutSwitcherHTML()}
+
     <div class="rk-edge ${edgeCls}" style="margin-top:12px">
       <div class="rk-edge-head">
         <b>${edgeBadge}</b>
@@ -157,17 +181,17 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
 
   <div class="card">
     <div class="sh">${icon('defense')} <span class="grow">Opponent Starting 5</span><button class="ghost sm" style="min-height:32px;padding:4px 10px;font-size:.76rem" onclick="rkFlipAllOpp()">Flip All 5</button></div>
-    <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:true,readOnly:true,oppIdx:i,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${typeof rkCourtCardsStageHTML==='function'
+      ?rkCourtCardsStageHTML(oppCards,'rk-opp-card-',{readOnly:true})
+      :`<div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">${oppCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-opp-card-'+i,compact:true,flippable:true,showFlipBtn:false,readOnly:true,oppIdx:i,slotLabel:RANKED_SLOTS[i]})).join('')}</div>`}
     <div class="note" style="margin-top:8px">Tap to flip · Double-tap to enlarge any card in the full-screen Collector Lightbox.</div>
   </div>
 
   ${myCards.length?`<div class="card">
     <div class="sh">${icon('court')} <span class="grow">Your Starting 5${myCards.length<5?' (+ Loaners on Tip-Off)':''}</span></div>
-    <div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      ${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:true,slotLabel:RANKED_SLOTS[i]})).join('')}
-    </div>
+    ${typeof rkCourtCardsStageHTML==='function'
+      ?rkCourtCardsStageHTML(myCards,'rk-my-card-')
+      :`<div class="rk-slots rk-scout-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">${myCards.slice(0,5).map((c,i)=>rkRenderCard(c,{id:'rk-my-card-'+i,compact:true,flippable:true,showFlipBtn:false,slotLabel:RANKED_SLOTS[i]})).join('')}</div>`}
   </div>`:''}
 
   <div class="dock rk-dock"><div class="in">

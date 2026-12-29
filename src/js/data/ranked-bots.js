@@ -1,11 +1,15 @@
-// ---------- Ranked Starting 5: 18 curated AI GOAT squads (6 tactical identities x 3 MMR bands) ----------
+// ---------- Ranked Starting 5: 49 curated AI GOAT squads (7 tactical identities x 7 OVR tiers: 58-96 OVR) ----------
 // Every bot card is a legal GOAT peak snapshot (all 25 skills in 35..99, legal height/frame/badges/traits, diff:'goat', isAi:true).
-// Covers all 6 specialized Engine v2 playstyles: showtime, space, grind, motion, towers, iso.
+// Covers all 7 Engine v2 playstyles: showtime, space, grind, motion, towers, iso, hybrid.
 const RANKED_BOTS=(()=>{
   const BANDS=[
-    {key:'c',label:'Contender',mmr:920,delta:-4,bdgCap:3,parallel:0},
-    {key:'a',label:'All-Star',mmr:1060,delta:0,bdgCap:4,parallel:1},
-    {key:'l',label:'Legend',mmr:1180,delta:4,bdgCap:4,parallel:2}
+    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:-2},
+    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:-1},
+    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:0},
+    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:1},
+    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:2},
+    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:3},
+    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:5}
   ];
   const ARCH_BASE={
     floor:  {close:76,mid:82,three:82,ft:84,fade:66,layup:82,dunk:62,post:52,hook:48,pass:94,handle:93,perD:78,intD:54,stl:80,blk:44,lat:82,oreb:46,dreb:62,speed:86,vert:74,str:66,stam:88,iq:93,cons:82,offb:88},
@@ -76,10 +80,19 @@ const RANKED_BOTS=(()=>{
       ['Kevon Durant-Jr','SF',80,'Lean','creator',{handle:92,mid:96,fade:95,cons:94,three:86},5],
       ['Dirk Richter','PF',82,'Balanced','creator',{handle:88,mid:95,fade:95,cons:94,dreb:84},5],
       ['Joel King','C',84,'Strong','creator',{handle:86,mid:94,fade:94,cons:92,post:88,intD:88,blk:86,dreb:86},5]
+    ]},
+    {id:'metro',name:'Metro All-Around',styleKey:'hybrid',style:'Balanced Hybrid · Versatile two-way balance at every spot',team:'Atlanta Talons',roster:[
+      ['Jalen Brooks','PG',74,'Balanced','twoway',{pass:84,handle:82,perD:82,three:80,iq:82},3],
+      ['Devon Tate','SG',77,'Balanced','twoway',{three:82,mid:82,perD:84,layup:82,offb:82},4],
+      ['Marcus Grant','SF',79,'Balanced','twoway',{three:80,layup:84,perD:84,dreb:80,speed:82},4],
+      ['Caleb Ortiz','PF',81,'Balanced','twoway',{dreb:84,oreb:78,intD:82,mid:82,str:82},3],
+      ['Andre Foster','C',83,'Strong','twoway',{intD:84,blk:82,dreb:86,oreb:82,post:82,close:84},3]
     ]}
   ];
 
-  function makeBotCard(ident,band,r,idx,seedIdx){
+  const ROLE_SPREAD=[-1,0,1,0,0];
+
+  function makeBotCard(ident,band,r,idx,seedIdx,si){
     const[name,pos,height,frame,archId,bump,clutchTr]=r;
     const base=ARCH_BASE[archId]||ARCH_BASE.twoway;
     const attrs={};
@@ -88,10 +101,17 @@ const RANKED_BOTS=(()=>{
       attrs[k]=clamp(Math.round(raw),35,99);
     }
     const bdg={};
-    for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
-    const traits={work:4,dur:4,clutch:clutchTr,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
+    if(band.bdgCap>0){
+      for(const bid of ARCH_BDG[archId]||[])bdg[bid]=clamp(band.bdgCap,1,4);
+    }
+    const adjClutch=band.delta<=-15?Math.max(2,clutchTr-1):clutchTr;
+    const traits={work:4,dur:4,clutch:adjClutch,coach:4,star:4,motor:4,lead:4,killer:3,late:3,lock:archId==='lock'||archId==='rim'||archId==='threeD'?5:3,touch:archId==='sniper'||archId==='stretch'?5:4,ageless:3,lucky:3};
     const archName=ARCH_NAMES[archId]||'Two-Way Wing';
-    const ovrDisplay=clamp(88+band.delta+Math.round((clutchTr-3)*.5),82,97);
+    const identShift=(si%3)-1;
+    const ovrDisplay=clamp(band.targetOvr+identShift+ROLE_SPREAD[idx],55,97);
+    const tierLbl=band.key==='l'?'Top 10 All-Time':band.key==='a'||band.key==='c'?'Hall of Famer':band.key==='s'?'All-Star':band.key==='p'?'Solid Starter':'Role Player';
+    const legacyScore=Math.max(20,Math.round((band.targetOvr-50)*4.8));
+    const careerPts=Math.max(3200,Math.round((band.targetOvr-48)*520));
     return{
       v:1,
       id:`bot_${ident.id}_${band.key}_${idx}`,
@@ -99,7 +119,7 @@ const RANKED_BOTS=(()=>{
       diff:'goat',
       name,
       retired:'Retires',
-      pick:clamp(1+((seedIdx*3+idx*2)%18),1,30),
+      pick:clamp(1+((seedIdx*3+idx*2)%28),1,30),
       eraStart:'20s',
       clean:true,
       parallel:band.parallel,
@@ -107,10 +127,10 @@ const RANKED_BOTS=(()=>{
       peak:{
         year:7+(idx%4),age:27+(idx%3),gp:76+(idx%5),team:ident.team,
         height,frame,pos,archId,archName,
-        ovrRaw:ovrDisplay-6,ovrDisplay,
-        attrs,bdg,traits,storyBadges:clutchTr>=5?['Big Shot Maker']:[]
+        ovrRaw:Math.max(40,ovrDisplay-6),ovrDisplay,
+        attrs,bdg,traits,storyBadges:adjClutch>=5?['Big Shot Maker']:[]
       },
-      legacy:{score:160+band.delta*18,tier:band.key==='l'?'Top 10 All-Time':'Hall of Famer',seasons:15,gp:1140,pts:21000+band.delta*1200,reb:6800,ast:4800,cnt:{Champion:band.key==='l'?3:1,'All-Star':8+band.delta}},
+      legacy:{score:legacyScore,tier:tierLbl,seasons:Math.max(6,Math.min(18,Math.round((band.targetOvr-42)/3))),gp:Math.max(360,Math.round((band.targetOvr-42)*24)),pts:careerPts,reb:Math.round(careerPts*0.31),ast:Math.round(careerPts*0.22),cnt:{Champion:band.key==='l'?3:band.key==='a'?1:0,'All-Star':Math.max(0,Math.round((band.targetOvr-74)/2))}},
       look:{num:[1,3,7,11,13,21,23,24,30,34][(seedIdx+idx)%10],skin:(seedIdx+idx*2)%7,hair:(seedIdx*3+idx)%10,hc:(idx===3?1:0),jer:(seedIdx%9)+1,fh:(idx%4)}
     };
   }
@@ -118,6 +138,8 @@ const RANKED_BOTS=(()=>{
   const out=[];
   IDENTITIES.forEach((ident,si)=>{
     BANDS.forEach((band,bi)=>{
+      const cards=ident.roster.map((r,idx)=>makeBotCard(ident,band,r,idx,si*BANDS.length+bi,si));
+      const teamOvr=Math.round(cards.reduce((s,c)=>s+c.peak.ovrDisplay,0)/cards.length);
       out.push({
         id:`bot_${ident.id}_${band.key}`,
         name:`${ident.name} · ${band.label}`,
@@ -126,19 +148,26 @@ const RANKED_BOTS=(()=>{
         style:ident.style,
         band:band.key,
         mmr:band.mmr,
+        teamOvr,
+        chem:band.chem,
         isAi:true,
-        cards:ident.roster.map((r,idx)=>makeBotCard(ident,band,r,idx,si*3+bi))
+        cards
       });
     });
   });
   return out;
 })();
 
-function pickRankedBot(targetMmr,recentIds){
+function pickRankedBot(targetMmr,recentIds,targetOvr){
   const m=+targetMmr||1000;
+  const hasOvr=targetOvr!=null&&Number.isFinite(+targetOvr);
+  const ovrT=hasOvr?+targetOvr:null;
   const rec=new Set(Array.isArray(recentIds)?recentIds:[]);
   const pool=RANKED_BOTS.filter(b=>!rec.has(b.id));
   const list=pool.length?pool:RANKED_BOTS;
-  const ranked=list.slice().sort((a,b)=>Math.abs(a.mmr-m)-Math.abs(b.mmr-m)||a.id.localeCompare(b.id));
+  const score=b=>hasOvr
+    ?(Math.abs((b.teamOvr!=null?b.teamOvr:85)-ovrT)*18+Math.abs((b.mmr||1000)-m)*0.2)
+    :Math.abs((b.mmr||1000)-m);
+  const ranked=list.slice().sort((a,b)=>score(a)-score(b)||a.id.localeCompare(b.id));
   return ranked[0];
 }
