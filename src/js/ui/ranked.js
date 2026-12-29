@@ -210,13 +210,14 @@ function rkAvatarMini(look,frameId,cosmetics,size){
 }
 
 function rkChemBar(label,val,oppVal){
-  const v=Math.round(clamp(+val||0,0,99));
+  const v=Math.round(clamp(+val||0,0,104));
+  const vW=Math.min(100,Math.round(v/104*100));
   const cls=v>=75?'good':v<60?'bad':'gold';
   const fill=v>=75?'linear-gradient(90deg,#2da866,#5fd68a)':v<60?'linear-gradient(90deg,#c0392b,#ff6b6b)':'linear-gradient(90deg,#f27a0c,#ffc84a)';
   const diffHtml=oppVal!=null?(()=>{const d=v-Math.round(+oppVal||0);return`<span class="${d>0?'good':d<0?'bad':'muted'}" style="font-size:.74rem;min-width:34px;text-align:right">${d>0?'+'+d:d}</span>`;})():'';
-  return`<div class="rk-chem-row" style="display:grid;grid-template-columns:92px 1fr 32px${oppVal!=null?' 36px':''};gap:8px;align-items:center;padding:4px 0;font-size:.84rem">
+  return`<div class="rk-chem-row" style="display:grid;grid-template-columns:92px 1fr 34px${oppVal!=null?' 36px':''};gap:8px;align-items:center;padding:4px 0;font-size:.84rem">
     <span class="muted" style="font-weight:600">${label}</span>
-    <div class="bar"><i style="width:${v}%;background:${fill}"></i></div>
+    <div class="bar"><i style="width:${vW}%;background:${fill}"></i></div>
     <b class="${cls}" style="text-align:right">${v}</b>${diffHtml}
   </div>`;
 }

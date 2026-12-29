@@ -68,7 +68,7 @@ const CARD_RENDER = (() => {
     const entry=core[i],key=Array.isArray(entry)?entry[0]:entry;
     const label=clean(skillLabels?.[key]||key);
     if(!key||!finite(attrs[key]))return {label,base:'--',gain:null,ranked:'--'};
-    const base=Math.min(99,count(attrs[key])),ranked=Math.min(99,base+(i<3?first:rest));
+    const base=Math.min(99,count(attrs[key])),ranked=Math.min(104,base+(i<3?first:rest));
     return {label,base,gain:ranked-base,ranked};
    });
   }
@@ -94,7 +94,7 @@ const CARD_RENDER = (() => {
    const era=typeof ERAS!=='undefined'&&ERAS.find(e=>e.id===eraId);
    const baseOvr=count(pk.ovrDisplay)||count(pk.ovrRaw)||85;
    const ovr=typeof cardDisplayedOvr==='function'?cardDisplayedOvr({...card,parallel:t})
-    :clamp(baseOvr+(t>0?Math.round((parallel.first*3+parallel.rest*4)/7):0),35,99);
+    :clamp(baseOvr+(t>0?Math.round((parallel.first*3+parallel.rest*4)/7):0),35,104);
    const ovrGain=Math.max(0,ovr-baseOvr);
    const avgs=['pts','reb','ast'].map(k=>finite(legacy.gp)&&legacy.gp>0&&finite(legacy[k])?(legacy[k]/legacy.gp).toFixed(1):'--');
    const honors=[['Champion','RING'],['MVP','MVP'],['DPOY','DPOY'],['All-Star','AS'],['Finals MVP','FMVP']]
@@ -538,10 +538,14 @@ const CARD_RENDER = (() => {
      display(3,28,brand,21,accent,43)+letters(4,37,labels[t],8.5,lit,42,'letter-spacing=".95"'))
     +rect(x-29,44+dy,58,16,ink,`rx="${[0,4,6,7].includes(t)?8:1}" stroke="${lit}" stroke-width="1"`)
     +letters(x,56+dy,p.pos+' · '+heightOf(p),12.3,'#fff9ea',46);
-   const hot=t===9||t===7;
+   const hot=t===9||t===7,beyond=p.ovr>=100;
    const ovrTag=p.ovrGain>0?'OVR +'+p.ovrGain:'OVR';
-   const ovrTagColor=p.ovrGain>0?(hot?'#fff4be':'#ffe27a'):lit;
-   const value=display(213,44,p.ovr,32,hot?'#ffdf82':'#fff',p.ovr>99?40:34)
+   const ovrTagColor=beyond?'#fff6c4':p.ovrGain>0?(hot?'#fff4be':'#ffe27a'):lit;
+   const beyondGlow=beyond?oval(213,34,21,17,g.glow('beyond-ovr','#fff1a6',.34))
+    +star(194,18,3.2,'#fff6c4')+star(232,18,3.2,'#fff6c4'):'';
+   const ovrFill=beyond?'#fff8cf':hot?'#ffdf82':'#fff';
+   const ovrAttrs=beyond?'stroke="#d98b16" stroke-width=".9" paint-order="stroke"':'';
+   const value=beyondGlow+display(213,beyond?43:44,p.ovr,beyond?27:32,ovrFill,beyond?37:34,ovrAttrs)
     +letters(213,54.5,ovrTag,p.ovrGain>0?8.4:9.2,ovrTagColor,p.ovrGain>0?28:18,p.ovrGain>0?'letter-spacing=".25"':'letter-spacing=".6"');
    return cap+crest()+(t===3?group('rotate(-8 212 35)',value):value);
   }
@@ -1051,9 +1055,9 @@ const CARD_RENDER = (() => {
    const statNames=['YRS','GP','PPG','RPG','APG','PEAK','TIER'];
    const ledger=rect(13,79,226,30,wash,'opacity=".12"')+line(79,1)
     +statNames.map((s,i)=>{
-     const x=30+i*32;
+     const x=30+i*32,val=r.career[i],mythicPeak=i===5&&p.ovr>=100;
      return text(x,90,s,10.5,accent,s.length*5.6,'letter-spacing=".4"')
-      +text(x,105,r.career[i],14.3,fg,Math.min(29,String(r.career[i]).length*5.95))
+      +text(x,105,val,14.3,mythicPeak?(light?'#8f4200':'#fff1a8'):fg,Math.min(29,String(val).length*5.95))
       +(i?path(`M${x-16} 82V106`,'none',rule,.56,'opacity=".65"'):'');
     }).join('')
     +rect(13,109,226,16,matte?'#542c19':ice?'#213954':shade(page,-.38))
@@ -1061,22 +1065,25 @@ const CARD_RENDER = (() => {
     +right(235,120.5,r.legacy,11.5,'#fff',Math.min(171,r.legacy.length*4.8))+line(125);
    const barBase=g.grad('base-rating',light?['#7a93a7','#193348','#284761']:['#c4daee','#667f9c','#3e516d'],g.v);
    const boost=t===8?stock:fullMatch(t)?team.glow:t===4?'#f6b2ff':t===5?'#94f9ff':'#ffdc70';
+   const over99=p.core.some(s=>typeof s.ranked==='number'&&s.ranked>99);
+   const maxScale=over99?104:99;
    const core=left(16,138,'CORE SKILLS',10.6,accent,63,'letter-spacing=".7"')
-    +text(116,138,'0 — 99',9,accent,31)
+    +text(116,138,over99?'0 — 104':'0 — 99',9,accent,33)
     +text(161,138,'BASE',9,accent,19)+text(184,138,'GAIN',9,accent,18)
     +text(218,138,'RANKED',9.6,accent,34)+line(141)
     +p.core.map(({label,base,gain,ranked},i)=>{
-     const y=153+14.4*i,max=ranked===99;
-     // Anchor the illuminated tip at the ranked value. Widen it back into
-     // the base metal so even a +1 is visible without overshooting 99.
-     const x=86,unit=62/99,tipW=gain?4.5+(gain-1)*unit:0;
-     const baseW=gain==null?0:Math.max(0,ranked*unit-tipW);
-     const meter=rect(x-1,y-7.8,64,7,'#07101d',`rx="1.6" stroke="${rule}" stroke-width=".5"`)
+     const y=153+14.4*i,mythic=typeof ranked==='number'&&ranked>=100,max=ranked===99;
+     // Anchor the illuminated tip at the ranked value on the 0..99 (or 0..104) track.
+     const x=86,unit=62/maxScale,barEnd=gain==null?0:Math.min(62,ranked*unit);
+     const tipW=gain?Math.min(barEnd,4.5+(gain-1)*unit):0;
+     const baseW=Math.max(0,barEnd-tipW);
+     const tipFill=mythic?gold:boost;
+     const meter=rect(x-1,y-7.8,64,7,'#07101d',`rx="1.6" stroke="${mythic?'#ffd86b':rule}" stroke-width="${mythic?.7:.5}"`)
       +(baseW?rect(x,y-6.75,baseW,4.9,barBase):'')
       +path(`M${x+15.5} ${y-7}v5m15.5 -5v5m15.5 -5v5`,'none','#081526',.57,'opacity=".55"')
-      +(gain?rect(x+baseW-1,y-8,tipW+2,7.5,boost,'rx="2" opacity=".28"')
-       +rect(x+baseW,y-7,tipW,5.5,boost)
-       +rect(x+baseW,y-6.7,tipW,1,'#fff','opacity=".62"')
+      +(gain?rect(x+baseW-1,y-8,tipW+2,7.5,tipFill,'rx="2" opacity=".32"')
+       +rect(x+baseW,y-7,tipW,5.5,tipFill)
+       +rect(x+baseW,y-6.7,tipW,1,'#fff','opacity=".68"')
        +rect(x+baseW+tipW-1,y-7.3,1,6,'#fff'):'');
      const chip=light?(ice?'#17436a':'#ceaf84'):boost;
      return `<g class="tc-back-skill">${i%2===0?rect(14,y-10.9,224,14.4,wash,'opacity=".08"'):''}
@@ -1085,9 +1092,11 @@ const CARD_RENDER = (() => {
       ${rect(174,y-10.2,20,12.3,chip,'rx="2"')}
       ${text(184,y,gain==null?'--':'+'+gain,11.5,ice?'#fff':'#150e0a',12)}
       ${path(`M196 ${y-4}h6l-2.5 -2.5m2.5 2.5l-2.5 2.5`,'none',accent,1)}
-      ${max?rect(204,y-10.8,34,13,'#301d04','rx="2" stroke="#ffc84d" stroke-width=".65"'):''}
-      ${text(212,y,ranked,13,max?'#ffe88c':fg,13)}
-      ${max?text(228,y-.7,'MAX',8.8,'#ffe88c',15):''}</g>`;
+      ${mythic?rect(203,y-10.8,35,13,'#3b2203','rx="2" stroke="#ffe175" stroke-width=".85"')
+       +text(217,y,ranked,12.8,'#fff6bf',20)+star(233,y-4.5,3.2,'#ffe485')
+       :(max?rect(204,y-10.8,34,13,'#301d04','rx="2" stroke="#ffc84d" stroke-width=".65"'):'')
+        +text(212,y,ranked,13,max?'#ffe88c':fg,13)
+        +(max?text(228,y-.7,'MAX',8.8,'#ffe88c',15):'')}</g>`;
     }).join('');
    const plaque=(x,y,w)=>rect(x,y,w,13.3,light?'#ffffff60':'#ffffff0e',`stroke="${rule}" stroke-width=".6" rx="2"`)
     +path(`M${x+3} ${y+.8}h${w-6}`,'none',fg,.5,'opacity=".26"');

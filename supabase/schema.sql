@@ -2027,3 +2027,65 @@ $$;
 grant execute on function public.find_ranked_opponent(text, date, integer, text[], integer, integer) to anon, authenticated;
 grant execute on function public.submit_ranked_match(text, date, text, text, boolean, integer, integer, integer, jsonb, integer, text, integer, integer, text) to anon, authenticated;
 grant execute on function public.get_ranked_defense_status(text) to anon, authenticated;
+
+-- ============================================================================
+-- v1.2.2 Over-99 OVR Parallel Upgrades Migration (idempotent)
+-- Raises ranked_squads.team_ovr ceiling from 99 -> 104 (99 base + 5 max parallel)
+-- and updates save_ranked_squad() clamp to match live Supabase 1:1.
+-- ============================================================================
+alter table public.ranked_squads
+  drop constraint if exists ranked_squads_team_ovr_check;
+
+alter table public.ranked_squads
+  add constraint ranked_squads_team_ovr_check check (team_ovr between 40 and 104);
+
+create or replace function public.save_ranked_squad(
+  p_player_id text,
+  p_squad jsonb,
+  p_team_ovr integer default 85,
+  p_engine_version integer default 2,
+  p_style_id text default 'hybrid',
+  p_chemistry integer default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  clean_style text := left(coalesce(nullif(trim(p_style_id), ''), 'hybrid'), 24);
+  clean_chem integer := greatest(-10, least(10, coalesce(p_chemistry, 0)));
+  clean_ev integer := greatest(1, least(99, coalesce(p_engine_version, 2)));
+  rev integer;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if jsonb_typeof(p_squad) <> 'array' or jsonb_array_length(p_squad) <> 5 then
+    return jsonb_build_object('ok', false, 'error', 'squad must be a 5-card array');
+  end if;
+
+  insert into public.ranked_squads (
+    player_id, revision, squad, team_ovr, active, engine_version, style_id, chemistry, updated_at
+  )
+  values (
+    pid, 1, p_squad, greatest(40, least(104, coalesce(p_team_ovr, 85))), true,
+    clean_ev, clean_style, clean_chem, now()
+  )
+  on conflict (player_id) do update
+    set revision = public.ranked_squads.revision + 1,
+        squad = excluded.squad,
+        team_ovr = excluded.team_ovr,
+        active = true,
+        engine_version = excluded.engine_version,
+        style_id = excluded.style_id,
+        chemistry = excluded.chemistry,
+        updated_at = now()
+  returning revision into rev;
+
+  return jsonb_build_object('ok', true, 'revision', rev, 'engine_version', clean_ev, 'style_id', clean_style, 'chemistry', clean_chem);
+end;
+$$;
+
+grant execute on function public.save_ranked_squad(text, jsonb, integer, integer, text, integer) to anon, authenticated;

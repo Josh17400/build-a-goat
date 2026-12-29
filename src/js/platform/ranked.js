@@ -99,7 +99,7 @@ const RANKED=(()=>{
       const ov=pk.ovrDisplay!=null?pk.ovrDisplay:(typeof dsp==='function'?Math.round(dsp(pk.ovrRaw||75)):85);
       return sum+ov;
     },0)/cards.length;
-    return clamp(Math.round(avg),40,99);
+    return clamp(Math.round(avg),40,104);
   }
 
   function refreshLocalRating(){

@@ -75,14 +75,16 @@ function rankedTeamIdentityHTML(rated,chemObj){
 }
 
 function rkScoutCatRow(label,aVal,bVal){
-  const a=Math.round(clamp(+aVal||0,0,99));
-  const b=Math.round(clamp(+bVal||0,0,99));
+  const a=Math.round(clamp(+aVal||0,0,104));
+  const b=Math.round(clamp(+bVal||0,0,104));
+  const aW=Math.min(100,Math.round(a/104*100));
+  const bW=Math.min(100,Math.round(b/104*100));
   const diff=a-b;
   return`<div class="rk-cat-row">
     <b class="${diff>=0?'good':'muted'}" style="text-align:right">${a}</b>
-    <div class="bar" style="transform:scaleX(-1)"><i style="width:${a}%;background:${diff>=0?'linear-gradient(90deg,#2da866,#5fd68a)':'linear-gradient(90deg,#60677a,#8f97ad)'}"></i></div>
+    <div class="bar" style="transform:scaleX(-1)"><i style="width:${aW}%;background:${diff>=0?'linear-gradient(90deg,#2da866,#5fd68a)':'linear-gradient(90deg,#60677a,#8f97ad)'}"></i></div>
     <span class="muted" style="text-align:center;font-weight:700;font-size:.74rem">${label}</span>
-    <div class="bar"><i style="width:${b}%;background:${diff<0?'linear-gradient(90deg,#c0392b,#ff6b6b)':'linear-gradient(90deg,#60677a,#8f97ad)'}"></i></div>
+    <div class="bar"><i style="width:${bW}%;background:${diff<0?'linear-gradient(90deg,#c0392b,#ff6b6b)':'linear-gradient(90deg,#60677a,#8f97ad)'}"></i></div>
     <b class="${diff<0?'bad':'muted'}" style="text-align:left">${b}</b>
   </div>`;
 }

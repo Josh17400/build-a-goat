@@ -1,6 +1,7 @@
 // ---------- Ranked Starting 5 Engine v2: player ratings, 25-skill composites, style synergy & 120-perm Auto-Fit ----------
 // Pure math only: explicit card inputs, never reads or mutates global S or R.
 const RANKED_ENGINE_V=2;
+const RANKED_MAX_OVR=104;
 const RANKED_SLOTS=['PG','SG','SF','PF','C'];
 const RANKED_SLOT_H=[74,77,79,81,83];
 
@@ -19,8 +20,9 @@ function cardCoreBoost(card,k){
 
 function cardBoostedAttr(card,k){
   const pk=cardPeak(card);
-  const base=pk&&pk.attrs&&pk.attrs[k]!=null?pk.attrs[k]:START_A;
-  return Math.min(99,base+cardCoreBoost(card,k));
+  const base=Math.min(99,pk&&pk.attrs&&pk.attrs[k]!=null?pk.attrs[k]:START_A);
+  const boost=cardCoreBoost(card,k);
+  return Math.min(boost>0?RANKED_MAX_OVR:99,base+boost);
 }
 
 // Pure equivalent of esD(k, d) for an explicit retired card snapshot (never touches global S)
@@ -34,7 +36,8 @@ function esDPlayer(card,k,refHeight){
     const vert=cardBoostedAttr(card,'vert')+(fr.vert||0)+(h-78)*HMOD.vert;
     v=Math.min(v+(vert-60)*.15,52+(h-70)*3.5+(vert-50)*.8);
   }
-  return clamp(v,1,99);
+  const cap=cardCoreBoost(card,k)>0?RANKED_MAX_OVR:99;
+  return clamp(v,1,cap);
 }
 
 function cardParallelOvrGain(card){
@@ -46,9 +49,9 @@ function cardParallelOvrGain(card){
     let gainSum=0,wSum=0;
     for(let i=0;i<arch.core.length;i++){
       const[k,w]=arch.core[i];
-      const base=pk.attrs[k]!=null?pk.attrs[k]:START_A;
+      const base=Math.min(99,pk.attrs[k]!=null?pk.attrs[k]:START_A);
       const boost=i<3?PARALLEL_TOP3[p]:PARALLEL_NEXT4[p];
-      const actual=Math.min(99,base+boost)-base;
+      const actual=Math.min(RANKED_MAX_OVR,base+boost)-base;
       const wt=Number.isFinite(w)&&w>0?w:1;
       gainSum+=actual*wt;
       wSum+=wt;
@@ -70,7 +73,7 @@ function cardBaseOvr(card,sk){
 }
 
 function cardDisplayedOvr(card,sk){
-  return clamp(cardBaseOvr(card,sk)+cardParallelOvrGain(card),35,99);
+  return clamp(cardBaseOvr(card,sk)+cardParallelOvrGain(card),35,RANKED_MAX_OVR);
 }
 
 function rateRankedPlayer(card){
@@ -82,13 +85,13 @@ function rateRankedPlayer(card){
   const finVals=['close','layup','dunk','post','hook','fade'].map(k=>sk[k]).sort((a,b)=>b-a);
   const bestFin=finVals[0],secFin=finVals[1];
   const clutchTr=pk.traits&&pk.traits.clutch!=null?pk.traits.clutch:3;
-  const S_=clamp(.65*sk.three+.20*sk.offb+.15*sk.mid+bBon(['rain','cash']),1,99);
-  const P_=clamp(.48*sk.pass+.32*sk.handle+.20*sk.iq+bBon(['table','yoyo']),1,99);
-  const R_=clamp(.50*sk.intD+.30*sk.blk+.20*sk.vert+bBon(['nofly','swat']),1,99);
-  const D_=clamp(.42*sk.perD+.28*sk.lat+.15*sk.speed+.15*sk.stl+bBon(['velcro','pirate']),1,99);
-  const B_=clamp(.42*sk.dreb+.32*sk.oreb+.16*sk.str+.10*sk.vert+bBon(['vacuum','mgoat']),1,99);
-  const F_=clamp(.45*bestFin+.35*secFin+.20*sk.str+bBon(['air','hook','contort','surgeon']),1,99);
-  const Q_=clamp(.40*sk.cons+.30*sk.iq+.30*sk.ft+2*(clutchTr-3)+bBon(['metro','money']),1,99);
+  const S_=clamp(.65*sk.three+.20*sk.offb+.15*sk.mid+bBon(['rain','cash']),1,RANKED_MAX_OVR);
+  const P_=clamp(.48*sk.pass+.32*sk.handle+.20*sk.iq+bBon(['table','yoyo']),1,RANKED_MAX_OVR);
+  const R_=clamp(.50*sk.intD+.30*sk.blk+.20*sk.vert+bBon(['nofly','swat']),1,RANKED_MAX_OVR);
+  const D_=clamp(.42*sk.perD+.28*sk.lat+.15*sk.speed+.15*sk.stl+bBon(['velcro','pirate']),1,RANKED_MAX_OVR);
+  const B_=clamp(.42*sk.dreb+.32*sk.oreb+.16*sk.str+.10*sk.vert+bBon(['vacuum','mgoat']),1,RANKED_MAX_OVR);
+  const F_=clamp(.45*bestFin+.35*secFin+.20*sk.str+bBon(['air','hook','contort','surgeon']),1,RANKED_MAX_OVR);
+  const Q_=clamp(.40*sk.cons+.30*sk.iq+.30*sk.ft+2*(clutchTr-3)+bBon(['metro','money']),1,RANKED_MAX_OVR);
 
   // Engine v2 direct 25-skill composites
   const rim=(sk.close+sk.layup+sk.dunk+sk.vert)/4;

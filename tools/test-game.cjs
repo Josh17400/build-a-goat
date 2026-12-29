@@ -1777,9 +1777,10 @@ test('Prism Points & 10-Tier Parallels: Win Gates, +99 cap core boosts, 50% salv
   g.recordCardRankedWins(['hof_test_0']);
   eq(g.upgradeCardParallel('hof_test_0').tier.tier, 9, 'Tier 9 unlocked at 25 wins');
 
-  // Core stat boosts capped at 99, peak badges frozen
+  // Core stat boosts break past 99 up to 104 on parallels (base T0 stays capped at 99), peak badges frozen
   const card0 = g.rankCardList().find((c) => c.id === 'hof_test_0');
-  eq(g.cardBoostedAttr(card0, core0[0][0]), 99, 'Top-3 core skill capped at 99 (97+5 -> 99)');
+  eq(g.cardBoostedAttr({ ...card0, parallel: 0 }, core0[0][0]), 97, 'Base T0 core skill stays unboosted (97)');
+  eq(g.cardBoostedAttr(card0, core0[0][0]), 102, 'Top-3 core skill breaks past 99 at Tier 9 (97+5 -> 102)');
   eq(g.cardBoostedAttr(card0, core0[3][0]), 93, 'Next-4 core skill boosted by +5 at Tier 9 (88+5 -> 93)');
   eq(JSON.stringify(card0.peak.bdg), origBdg, 'peak badges remain frozen across parallel upgrades');
 
@@ -2806,11 +2807,11 @@ test('Live Parallel OVR Boost, Center-in-Middle Court Order & Clickable Store Re
   const dev = device();
   const pg = page([], { storage: dev });
   pg.win.location = { search: '?dev=1' };
-  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED,RANKED_BOTS,RK_COURT_ORDER,cardBaseOvr,cardParallelOvrGain,cardDisplayedOvr,CARD_RENDER,homeHTML,menuHTML,rankedHTML,openMenu,endIntro,saveHofCard,saveRankedSquad,recordGoatRetirement};';
+  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED,RANKED_BOTS,RK_COURT_ORDER,cardBaseOvr,cardParallelOvrGain,cardDisplayedOvr,rateRankedPlayer,CARD_RENDER,rkScoutCatRow,rkChemBar,homeHTML,menuHTML,rankedHTML,openMenu,endIntro,saveHofCard,saveRankedSquad,recordGoatRetirement};';
   const win = runGame(gameScript(HTML), exports, pg);
   const g = win.__g;
 
-  // 1. Live boosted OVR from T0->T9 (60 -> 65 monotonic; 96 caps at 99) + CARD_RENDER front OVR & OVR +N tag
+  // 1. Live boosted OVR from T0->T9 (60 -> 65; Beyond-99: 96->101, 97->102, 99->104; T0 base caps at 99) + CARD_RENDER front/back + rateRankedPlayer + UI bars
   const mkCard = (base) => ({
     id: 'ovr_' + base, name: 'Test Star', diff: 'goat', legacyHof: false, parallel: 0, rankedWins: 25,
     peak: { pos: 'PG', height: 75, archId: 'floor', archName: 'Floor General', ovrDisplay: base, ovrRaw: base - 4, attrs: Object.fromEntries(g.SUBKEYS.map((k) => [k, base])), bdg: {} },
@@ -2826,15 +2827,30 @@ test('Live Parallel OVR Boost, Center-in-Middle Court Order & Clickable Store Re
   }
   eq([ovrs60[0], ovrs60[9]], [60, 65], '60 OVR climbs 60 -> 65 across T0..T9');
   eq([g.cardParallelOvrGain({ ...c60, parallel: 0 }), g.cardParallelOvrGain({ ...c60, parallel: 9 })], [0, 5], 'cardParallelOvrGain 0 at T0 and +5 at T9');
-  const c96 = mkCard(96);
-  c96.parallel = 9;
-  eq(g.cardDisplayedOvr(c96), 99, '96 OVR caps cleanly at 99 at T9');
+  const c96 = mkCard(96); c96.parallel = 9;
+  const c97 = mkCard(97); c97.parallel = 9;
+  const c99 = mkCard(99);
+  eq(g.cardDisplayedOvr(c99), 99, 'T0 base 99 caps at 99');
+  eq(g.cardDisplayedOvr(c96), 101, '96 OVR breaks past 99 -> 101 at T9');
+  eq(g.cardDisplayedOvr(c97), 102, '97 OVR breaks past 99 -> 102 at T9');
+  eq(g.cardDisplayedOvr({ ...c99, parallel: 9 }), 104, '99 OVR breaks past 99 -> 104 at T9');
+
+  const rated104 = g.rateRankedPlayer({ ...c99, parallel: 9 });
+  ok(rated104.P > 99 && rated104.P <= 104, 'rateRankedPlayer playmaking breaks past 99 up to 104 (got ' + rated104.P.toFixed(1) + ')');
+  ok(rated104.S <= 104 && rated104.Q <= 104, 'rateRankedPlayer composites cap cleanly at 104');
 
   const htmlT0 = g.CARD_RENDER.render({ ...c60, parallel: 0 }, { id: 'ovr-t0' });
   const htmlT9 = g.CARD_RENDER.render({ ...c60, parallel: 9 }, { id: 'ovr-t9' });
+  const html102 = g.CARD_RENDER.render(c97, { id: 'ovr-102' });
   ok(htmlT0.includes('>60<') && !htmlT0.includes('OVR +'), 'T0 card renders unboosted 60 OVR without OVR + tag');
   ok(htmlT9.includes('>65<') && htmlT9.includes('OVR +5'), 'T9 card renders live boosted 65 OVR and OVR +5 badge');
-  ok(!/NaN|undefined|Infinity/.test(htmlT9), 'T9 rendered card has zero NaN/undefined/Infinity');
+  ok(html102.includes('>102<') && html102.includes('OVR +5') && html102.includes('102'), '97 OVR T9 card renders 102 front OVR, OVR +5 & 102 back skills');
+  ok(!/NaN|undefined|Infinity/.test(htmlT9) && !/NaN|undefined|Infinity/.test(html102), 'Rendered T9 & Beyond-99 cards have zero NaN/undefined/Infinity');
+
+  const scoutRow = g.rkScoutCatRow('Spacing', 102, 104);
+  ok(scoutRow.includes('>102<') && scoutRow.includes('>104<') && scoutRow.includes('width:98%') && scoutRow.includes('width:100%'), 'rkScoutCatRow displays 102/104 without bar overflow');
+  const chemRow = g.rkChemBar('Spacing', 102);
+  ok(chemRow.includes('>102<') && chemRow.includes('width:98%'), 'rkChemBar displays 102 without bar overflow');
 
   // 2. Center (C) dead-center between SF and PF in RK_COURT_ORDER & rankedHTML()
   eq(g.RK_COURT_ORDER.map((x) => x.cls), ['rk-f-sf', 'rk-f-c', 'rk-f-pf', 'rk-f-pg', 'rk-f-sg'], 'RK_COURT_ORDER places Center in the middle');
