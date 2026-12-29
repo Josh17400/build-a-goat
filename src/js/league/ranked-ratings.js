@@ -37,7 +37,28 @@ function esDPlayer(card,k,refHeight){
   return clamp(v,1,99);
 }
 
-function cardDisplayedOvr(card,sk){
+function cardParallelOvrGain(card){
+  const p=clamp((card&&card.parallel)|0,0,PARALLEL_TOP3.length-1);
+  if(p<=0)return 0;
+  const pk=cardPeak(card)||{};
+  const arch=pk.archId&&ARCHS[pk.archId]?ARCHS[pk.archId]:null;
+  if(arch&&Array.isArray(arch.core)&&arch.core.length&&pk.attrs){
+    let gainSum=0,wSum=0;
+    for(let i=0;i<arch.core.length;i++){
+      const[k,w]=arch.core[i];
+      const base=pk.attrs[k]!=null?pk.attrs[k]:START_A;
+      const boost=i<3?PARALLEL_TOP3[p]:PARALLEL_NEXT4[p];
+      const actual=Math.min(99,base+boost)-base;
+      const wt=Number.isFinite(w)&&w>0?w:1;
+      gainSum+=actual*wt;
+      wSum+=wt;
+    }
+    if(wSum>0)return Math.round(gainSum/wSum);
+  }
+  return Math.round((PARALLEL_TOP3[p]*3+PARALLEL_NEXT4[p]*4)/7);
+}
+
+function cardBaseOvr(card,sk){
   const pk=cardPeak(card)||{};
   if(pk.ovrDisplay!=null&&Number.isFinite(+pk.ovrDisplay))return clamp(Math.round(+pk.ovrDisplay),35,99);
   if(pk.ovrRaw!=null&&Number.isFinite(+pk.ovrRaw)&&typeof dsp==='function')return clamp(Math.round(dsp(+pk.ovrRaw)),35,99);
@@ -46,6 +67,10 @@ function cardDisplayedOvr(card,sk){
     return clamp(Math.round(vals.slice(0,10).reduce((a,b)=>a+b,0)/10),35,99);
   }
   return 80;
+}
+
+function cardDisplayedOvr(card,sk){
+  return clamp(cardBaseOvr(card,sk)+cardParallelOvrGain(card),35,99);
 }
 
 function rateRankedPlayer(card){

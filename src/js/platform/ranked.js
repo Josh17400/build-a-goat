@@ -94,6 +94,7 @@ const RANKED=(()=>{
   function teamOvrOf(cards){
     if(!Array.isArray(cards)||!cards.length)return 85;
     const avg=cards.reduce((sum,c)=>{
+      if(typeof cardDisplayedOvr==='function')return sum+cardDisplayedOvr(c);
       const pk=cardPeak(c)||{};
       const ov=pk.ovrDisplay!=null?pk.ovrDisplay:(typeof dsp==='function'?Math.round(dsp(pk.ovrRaw||75)):85);
       return sum+ov;

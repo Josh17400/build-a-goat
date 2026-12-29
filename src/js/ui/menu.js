@@ -24,11 +24,22 @@ function drawerHTML(){const hofN=hallList().length,achN=Object.keys(achHave()).l
   const cosGot=typeof cosmeticHave==='function'?Object.keys(cosmeticHave()).filter(k=>typeof COSMETIC_BY_ID!=='undefined'&&COSMETIC_BY_ID[k]).length:0,cosTot=typeof COSMETICS!=='undefined'?COSMETICS.length:30;
   const sub={home:'Career, Ranked Starting 5, Arcade & Settings',daily:dReady?`Day ${dInfo?dInfo.cycleDay:1} chest ready to claim`:`Day ${dInfo?dInfo.cycleDay:1}/7 · ${tokN}/5 GOAT Tokens`,ranked:rkS?`${rkS.division.name} (${rkS.mmr} MMR) · ${rkCards} card${rkCards===1?'':'s'}`:'5-man GOAT squad & Ranked Series',weekly:wkCur?`${wkCur.challenge.name} · 3 scored attempts`:'Rotating rules, leaderboard & trophies',arcade:arcS?`Shootout ${arcS.shootout.left}/3 · Combine ${arcS.combine.left}/3 left`:'3-Point Shootout & Draft Combine',cosmetics:`${cosGot}/${cosTot} milestone cosmetics unlocked`,settings:diff().name.replace(/^\S+\s/,'')+' · difficulty, sound, reset',gtp:(gtpBank()-cartCost())+' GTP available · perks for this player',hof:hofN+(hofN===1?' career':' careers')+' · your best builds',lb:'Global, friends & private leagues',ach:achN+'/'+ACH.length+' unlocked'};
   const ic={home:icon('home'),daily:icon('gift'),ranked:icon('trophy'),weekly:icon('target'),arcade:icon('ball'),cosmetics:icon('crown'),gtpnext:icon('gtp'),bbook:icon('medal'),settings:icon('sliders'),gtp:icon('gtp'),gear:icon('shirt'),gems:icon('gem'),how:icon('book'),hof:'🏛️',lb:icon('globe'),ach:icon('trophy'),quit:icon('home'),abandon:icon('refresh'),prof:icon('user')};sub.abandon='Delete this run and start a new player';sub.prof='Skills, badges, stats and timeline';sub.gear=gems()+' gems · permanent gear';sub.gems=gems()+' gems · buy gems, Remove Ads';sub.how='The basics, any time';sub.gtpnext=gtpBank()+' GTP · starts your next player (leaves this recap)';sub.bbook=bookCount()+'/'+BADGES.length+' badges discovered';sub.quit='Your run is saved. Continue it any time';if(S.stage!=='build')sub.settings='Sound and reset';
+  let hasGemStore=false;try{hasGemStore=typeof storeOn==='function'&&storeOn();}catch{}
+  const gemDest=hasGemStore?'gems':'gear';
   return`<div class="drawer ${cls}" role="dialog" aria-label="Menu"><div class="bd" onclick="closeMenu()"></div><div class="pn">
   <div class="row" style="flex-wrap:nowrap"><div class="logo">${BALL}<div>BUILD A <span>GOAT</span></div></div><button class="x" aria-label="Close menu" onclick="closeMenu()"><i></i><i></i></button></div>
-  <div class="curchips"><div class="gtpchip">🪙 ${gtpBank()-cartCost()} GTP${cartCost()?` · ${cartCost()} in cart`:''}</div><div class="gtpchip gemchip">${icon('gem','ici')}${gems()} gems</div>${typeof tokens==='function'?`<div class="gtpchip tokchip">🐐 ${tokN} Token${tokN===1?'':'s'}</div>`:''}${typeof prismPoints==='function'?`<div class="gtpchip ppchip">${icon('prism','ici')}${ppN} PP</div>`:''}</div>
+  <div class="curchips"><button type="button" class="gtpchip" onclick="openMenu('gtp')">${icon('gtp','ici')}${gtpBank()-cartCost()} GTP${cartCost()?` · ${cartCost()} in cart`:''}</button><button type="button" class="gtpchip gemchip" onclick="openMenu('${gemDest}')">${icon('gem','ici')}${gems()} gems</button>${typeof tokens==='function'?`<button type="button" class="gtpchip tokchip" onclick="openMenu('gear')">${icon('token','ici')}${tokN} Token${tokN===1?'':'s'}</button>`:''}${typeof prismPoints==='function'?`<button type="button" class="gtpchip ppchip" onclick="openMenu('gear')">${icon('prism','ici')}${ppN} PP</button>`:''}</div>
   ${menuItems().map(([k,,l])=>`<button class="mi" onclick="${k==='quit'?'quitRun()':k==='gtpnext'?'nextGtp()':`openMenu('${k}')`}"><span class="bub">${ic[k]}</span><span class="grow"><span class="t">${l}${k==='daily'&&dReady?' <span class="pill gold mready">Ready</span>':''}</span><small>${sub[k]}</small></span><span class="chev">›</span></button>`).join('')}
   </div></div>`;}
+function storeTabsHTML(cur){
+  let hasGem=false;try{hasGem=typeof storeOn==='function'&&storeOn();}catch{}
+  const canGtp=S.stage==='build'||cur==='gtp';
+  const tabs=[['gear','Equipment & PP']];
+  if(hasGem)tabs.push(['gems','Gem Packs']);
+  if(canGtp)tabs.push(['gtp','GTP Perks']);
+  if(tabs.length<2)return'';
+  return`<div class="seg store-tabs" style="margin-bottom:10px">${tabs.map(([id,lbl])=>`<button type="button" class="${cur===id?'on':''}" onclick="openMenu('${id}')">${lbl}</button>`).join('')}</div>`;
+}
 function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>x[0]===k),hofN=hallList().length,achN=Object.keys(achHave()).length;
   const title=m?m[2]:'Menu';
   const top=typeof modeTopBar==='function'?modeTopBar(title):`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1>${title}</h1><button class="ghost sm" onclick="openMenu('open')">◀ Menu</button></div>`;
@@ -40,9 +51,9 @@ function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>
   if(k==='arcade')b=typeof arcadeHTML==='function'?arcadeHTML():'';
   if(k==='cosmetics')b=typeof cosmeticsHTML==='function'?cosmeticsHTML():'';
   if(k==='settings')b=settingsCard()+soundCard();
-  if(k==='gtp')b=gtpCard(true)+gemTradeCard();
-  if(k==='gear')b=gearCard()+(typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
-  if(k==='gems')b=shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
+  if(k==='gtp')b=storeTabsHTML('gtp')+gtpCard(true)+gemTradeCard();
+  if(k==='gear')b=storeTabsHTML('gear')+gearCard()+(typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
+  if(k==='gems')b=storeTabsHTML('gems')+shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
   if(k==='hof')b=hofHTML(true)||'<div class="card"><div class="sub">No careers yet. Finish a career and it lands here.</div></div>';
   if(k==='lb')b=lbHTML();
   if(k==='ach')b=achHTML([],true);

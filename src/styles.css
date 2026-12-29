@@ -2430,7 +2430,8 @@ button:enabled:not(:where(
   .ghost,.iconbtn,.opt,.chip,.th,.sw,.home-dock-btn,.home-tile,.mode-back,.tc-flip-btn,.tc-inspect-btn,
   .clb-close,.clb-nav-btn,.fr-skip,.seg button,.tabs button,.acch,.mi,.x,.ham,.home-daily,.danger,.sel,
   .arc-move,.arc-practice,.clb-flip,.rk-def-banner,
-  .rk-lo-btn,.rk-swap-btn,.rk-scout-lo-btn,.rk-scout-lo-pill,.rk-lo-actions button,.rk-lo-rename button
+  .rk-lo-btn,.rk-swap-btn,.rk-scout-lo-btn,.rk-scout-lo-pill,.rk-lo-actions button,.rk-lo-rename button,
+  .home-chip,.gtpchip,.rk-pp
 )),
 .arc-actions button:not(.arc-practice):enabled,.home-hero-cta:enabled,.home-daily-cta:enabled,.home-ranked > button.wide:enabled{
   --icon-rim:drop-shadow(0 0 1px #3016009c);
@@ -2850,7 +2851,7 @@ html.wt .sc-tug *{transition:none!important}
 .rk-court:has(> .rk-court-stage){background:var(--panel-face)}
 .rk-court:has(> .rk-court-stage)::before,.rk-court:has(> .rk-court-stage)::after{content:none}
 .rk-court-stage{
-  position:relative;border-radius:16px;overflow:hidden;padding:38px 8px 10px;
+  position:relative;border-radius:16px;overflow:hidden;padding:58px 8px 10px;
   border:1px solid rgba(255,214,140,.26);background:#1d120a;
   box-shadow:inset 0 1px 0 rgba(255,235,190,.18),0 12px 28px rgba(0,0,0,.48)
 }
@@ -2861,8 +2862,8 @@ html.wt .sc-tug *{transition:none!important}
   gap:10px 6px;align-items:end
 }
 .rk-f-sf{grid-column:1/span 2;grid-row:1}
-.rk-f-pf{grid-column:3/span 2;grid-row:1}
-.rk-f-c{grid-column:5/span 2;grid-row:1}
+.rk-f-c{grid-column:3/span 2;grid-row:1}
+.rk-f-pf{grid-column:5/span 2;grid-row:1}
 .rk-f-pg{grid-column:2/span 2;grid-row:2}
 .rk-f-sg{grid-column:4/span 2;grid-row:2}
 .rk-court-slot{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch}
@@ -2936,3 +2937,22 @@ html.wt .sc-tug *{transition:none!important}
   .rk-slot-bar{--fc:"Barlow Condensed","Arial Narrow",Impact,sans-serif;padding-inline:2px}
   .rk-slot-bar :is(.rk-fit-tag,.rk-swap-btn){letter-spacing:0}
 }
+
+/* Clickable resource pills (.home-chip, .gtpchip, .rk-pp) keep sleek dark-metal styling. */
+button.home-chip,button.gtpchip,button.rk-pp{
+  cursor:pointer;min-height:0;font-family:inherit;
+  transition:border-color .14s ease,box-shadow .14s ease,transform .12s ease
+}
+button.home-chip:enabled,button.gtpchip:enabled{
+  box-shadow:var(--well)
+}
+button.home-chip:enabled:is(:hover,:focus-visible),
+button.gtpchip:enabled:is(:hover,:focus-visible),
+button.rk-pp:enabled:is(:hover,:focus-visible){
+  border-color:rgba(255,204,78,.72);
+  box-shadow:0 0 12px rgba(255,196,64,.22),inset 0 1px 0 rgba(255,244,200,.24)
+}
+@media (prefers-reduced-motion:reduce){
+  button.home-chip,button.gtpchip,button.rk-pp{transition:none}
+}
+html.wt button.home-chip,html.wt button.gtpchip,html.wt button.rk-pp{transition:none}

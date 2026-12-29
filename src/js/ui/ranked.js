@@ -75,10 +75,15 @@ function rkPickSlotCard(slotIdx,cardId){
   render();
 }
 
+function rkCardOvr(c){
+  if(!c)return 85;
+  return typeof cardDisplayedOvr==='function'?cardDisplayedOvr(c):(c.peak?.ovrDisplay||85);
+}
+
 function rkAutoFill5(){
   const cards=typeof eligibleGoatCards==='function'?eligibleGoatCards():rankCardList();
   if(cards.length<5)return;
-  const top5=cards.slice().sort((a,b)=>(b.peak?.ovrDisplay||0)-(a.peak?.ovrDisplay||0)||(b.parallel||0)-(a.parallel||0)).slice(0,5);
+  const top5=cards.slice().sort((a,b)=>rkCardOvr(b)-rkCardOvr(a)||(b.parallel||0)-(a.parallel||0)).slice(0,5);
   const fit=typeof autoFitSquad==='function'?autoFitSquad(top5):{cards:top5};
   saveRankedSquad(fit.cards.map(c=>c.id));
   if(typeof RANKED!=='undefined'&&typeof RANKED.syncSquad==='function')RANKED.syncSquad();
@@ -175,7 +180,7 @@ function rkCardFallback(card,opts){
   const pk=card&&card.peak?card.peak:{};
   const p=clamp((card&&card.parallel)|0,0,CARD_PARALLELS.length-1);
   const par=CARD_PARALLELS[p]||CARD_PARALLELS[0];
-  const ovrD=pk.ovrDisplay||85;
+  const ovrD=rkCardOvr(card);
   return`<div class="card rk-card-fb" ${opts.id?`id="${esc(opts.id)}"`:''} style="margin:0;padding:10px">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:4px">
       <span class="pill gold">${esc(opts.slotLabel||pk.pos||'SF')}</span>
@@ -252,7 +257,7 @@ function rkHeaderHTML(st){
         <div class="sub" style="margin-top:3px">Record <b>${wins}-${losses}</b>${season.streak>=2?` · <span class="gold">🔥 ${season.streak}W streak</span>`:''}${season.provisional?' · <span class="muted">Provisional</span>':''}</div>
       </div>
       <div style="text-align:right">
-        <div class="pill gold rk-pp" style="margin:0;font-weight:800">${icon('prism','ici')}${pp.toLocaleString()} PP</div>
+        <button type="button" class="pill gold rk-pp" style="margin:0;font-weight:800" onclick="typeof enterMode==='function'?enterMode('gear'):openMenu('gear')" aria-label="Open Shop &amp; Prism Press">${icon('prism','ici')}${pp.toLocaleString()} PP</button>
         <div class="sub" style="margin-top:4px;font-size:.78rem">Energy: <b>${en.freeLeft}/${en.freeCap}</b> free${en.bonusTickets?` + <b class="gold">${en.bonusTickets}</b> ticket`:''}</div>
       </div>
     </div>
@@ -269,7 +274,7 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
   const sorted=allCards.slice().sort((a,b)=>{
     const fa=typeof slotFit==='function'?slotFit(a,slotIdx).fit:80;
     const fb=typeof slotFit==='function'?slotFit(b,slotIdx).fit:80;
-    return fb-fa||(b.peak?.ovrDisplay||0)-(a.peak?.ovrDisplay||0);
+    return fb-fa||rkCardOvr(b)-rkCardOvr(a);
   });
   return`<div class="card deal rk-picker">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:8px">
@@ -278,13 +283,14 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
     </div>
     ${sorted.length?`<div class="rk-pick-list">${sorted.map(c=>{
       const pk=c.peak||{};
+      const ovrD=rkCardOvr(c);
       const sf=typeof slotFit==='function'?slotFit(c,slotIdx):{fit:85};
       const atIdx=sqIds.indexOf(c.id);
       const isHere=c.id===curId;
       const par=CARD_PARALLELS[clamp(c.parallel|0,0,CARD_PARALLELS.length-1)]||CARD_PARALLELS[0];
       return`<button class="opt ${isHere?'sel':''}" onclick="rkPickSlotCard(${slotIdx},'${esc(c.id)}')" style="align-items:center">
         <div class="grow">
-          <div class="t">${esc(c.name)} <span class="gold">${pk.ovrDisplay||85} OVR</span>${atIdx>=0?` <span class="pill">${isHere?'Current '+slotName:'In '+RANKED_SLOTS[atIdx]}</span>`:''}</div>
+          <div class="t">${esc(c.name)} <span class="gold">${ovrD} OVR</span>${atIdx>=0?` <span class="pill">${isHere?'Current '+slotName:'In '+RANKED_SLOTS[atIdx]}</span>`:''}</div>
           <small>${esc(pk.archName||'Wing')} · ${ht(pk.height||78)} · ${esc(pk.frame||'Balanced')} · ${esc(par.name)}</small>
         </div>
         <div style="text-align:right;flex:none"><b class="${sf.fit>=88?'good':sf.fit<70?'bad':'gold'}">${sf.fit}%</b><small>Fit</small></div>
@@ -295,8 +301,8 @@ function rkSlotPickerHTML(slotIdx,allCards,sqIds){
 
 const RK_COURT_ORDER=[
   {idx:2,sl:'SF',cls:'rk-f-sf'},
-  {idx:3,sl:'PF',cls:'rk-f-pf'},
   {idx:4,sl:'C',cls:'rk-f-c'},
+  {idx:3,sl:'PF',cls:'rk-f-pf'},
   {idx:0,sl:'PG',cls:'rk-f-pg'},
   {idx:1,sl:'SG',cls:'rk-f-sg'}
 ];
@@ -566,17 +572,20 @@ function rkVaultTabHTML(st){
       const winOk=!next||wins>=next.winGate;
       const ppOk=!next||bal>=next.cost;
       const refund=typeof salvagePrismRefund==='function'?salvagePrismRefund(p):5;
+      const curOvr=rkCardOvr(c);
+      const nextOvr=next?rkCardOvr({...c,parallel:p+1}):curOvr;
+      const ovrJump=next&&nextOvr>curOvr?` · OVR ${curOvr} → ${nextOvr}`:'';
       const armed=meltId===c.id;
       const vaultLock=p>=7;
       return`<div class="card rk-vault-item" style="margin:0;display:flex;flex-direction:column;gap:8px;align-items:center">
         ${rkRenderCard(c,{id:'rk-vault-tc-'+c.id,compact:false,flippable:true,showFlipBtn:true,badgeText:inSq?'STARTING 5':null})}
         <div style="width:100%;display:flex;flex-direction:column;gap:6px">
           <div class="row" style="justify-content:space-between;font-size:.78rem">
-            <span class="muted">Tier ${p}/9 · ${esc(cur.name)}</span>
+            <span class="muted">Tier ${p}/9 · ${esc(cur.name)} · <b class="gold">${curOvr} OVR</b></span>
             <b class="gold">${wins} W</b>
           </div>
           ${next?`${next.winGate>0?`<div class="sub" style="font-size:.76rem;color:${winOk?'var(--green)':'var(--gold)'}">${winOk?'✅':'🔒'} Win Gate: ${wins}/${next.winGate} human Ranked wins</div>`:''}
-            <button class="sm wide" onclick="typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal('${esc(c.id)}'):rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)} · ${icon('prism','ici')}${next.cost} PP</button>`
+            <button class="sm wide" onclick="typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal('${esc(c.id)}'):rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)}${ovrJump} · ${icon('prism','ici')}${next.cost} PP</button>`
             :`<div class="pill gold" style="justify-content:center;width:100%;margin:0">👑 MAX 1-of-1 GOAT 10 SLAB</div>`}
           ${inSq
             ?`<div class="note" style="text-align:center;margin:0;font-size:.74rem">In active Starting 5 (swap out to melt)</div>`

@@ -158,7 +158,8 @@ function homeHTML(){
   const arc=typeof arcadeStatus==='function'?arcadeStatus():{shootout:{left:3},combine:{left:3}};
   const av=p.look?(typeof myFramedAvatar==='function'?myFramedAvatar(p.look,p.age,68,1,true):avatar(p.look,p.age,68,1)):'';
   const pt=typeof myPrestigeTitle==='function'?myPrestigeTitle():'';
-  let isTest=false;try{isTest=typeof Plat!=='undefined'&&typeof Plat.testBuild==='function'&&Plat.testBuild();}catch{}
+  let isTest=false,hasGemStore=false;try{isTest=typeof Plat!=='undefined'&&typeof Plat.testBuild==='function'&&Plat.testBuild();}catch{}try{hasGemStore=typeof storeOn==='function'&&storeOn();}catch{}
+  const gemDest=hasGemStore?'gems':'gear';
 
   const primaryCta=p.isLive
     ?`<button class="wide home-hero-cta" onclick="enterMode('career',{continueRun:true})">${icon('play','ici')} Continue Career</button>`
@@ -170,10 +171,10 @@ function homeHTML(){
     <header class="home-topbar">
       <div class="home-brand">${BALL}<div>BUILD A <span>GOAT</span></div></div>
       <div class="home-chips">
-        <span class="home-chip">${icon('gtp','ici')}${gtp}</span>
-        <span class="home-chip gemchip">${icon('gem','ici')}${g}</span>
-        <span class="home-chip tokchip">${icon('token','ici')}${tok}</span>
-        <span class="home-chip ppchip">${icon('prism','ici')}${pp}</span>
+        <button type="button" class="home-chip" onclick="enterMode('gtp')" aria-label="Open GTP Store · ${gtp} GTP">${icon('gtp','ici')}${gtp}</button>
+        <button type="button" class="home-chip gemchip" onclick="enterMode('${gemDest}')" aria-label="Open Gem Store · ${g} Gems">${icon('gem','ici')}${g}</button>
+        <button type="button" class="home-chip tokchip" onclick="enterMode('gear')" aria-label="Open Store · ${tok} GOAT Tokens">${icon('token','ici')}${tok}</button>
+        <button type="button" class="home-chip ppchip" onclick="enterMode('gear')" aria-label="Open Shop &amp; Prism Press · ${pp} PP">${icon('prism','ici')}${pp}</button>
       </div>
     </header>
 

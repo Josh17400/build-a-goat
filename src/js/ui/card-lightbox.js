@@ -6,6 +6,14 @@
   const slots=()=>typeof RANKED_SLOTS!=='undefined'?RANKED_SLOTS:['PG','SG','SF','PF','C'];
   const slotOf=card=>typeof rankedSquad==='function'?rankedSquad().ids.indexOf(card.id):-1;
   const eligible=card=>typeof isCardRankedEligible==='function'?isCardRankedEligible(card):card.diff==='goat'&&!card.legacyHof;
+  const ovrOf=card=>typeof cardDisplayedOvr==='function'?cardDisplayedOvr(card):(card?.peak?.ovrDisplay||85);
+  const ovrGainOf=card=>{
+    if(typeof cardParallelOvrGain==='function')return cardParallelOvrGain(card);
+    const t=tierOf(card);
+    if(t<=0)return 0;
+    const p=CARD_RENDER.parallelInfo(card,t);
+    return Math.round(((p.first||0)*3+(p.rest||0)*4)/7);
+  };
   const refundOf=card=>salvagePrismRefund(tierOf(card));
   const editable=()=>!!(CLB&&!CLB.readOnly&&!CLB.revealing&&CLB.card.id);
   const paths={
@@ -112,12 +120,15 @@
 
   function metaHTML(card,{next,wins}){
     const tier=tierOf(card),p=CARD_RENDER.parallelInfo(card,tier);
+    const curOvr=ovrOf(card),gain=ovrGainOf(card);
+    const nextOvr=next?ovrOf({...card,parallel:tier+1}):curOvr;
+    const ovrStep=next&&nextOvr>curOvr?` · <strong>OVR ${curOvr} → ${nextOvr}</strong>`:'';
     const gate=next?.winGate?` · ${next.winGate}W gate (${wins}/${next.winGate} W)`:'';
     return `<div class="clb-meta">
-      <div class="clb-kicker">${glyph('prism')}Tier ${String(tier).padStart(2,'0')}<span>+${p.first} / +${p.rest} CORE</span></div>
+      <div class="clb-kicker">${glyph('prism')}Tier ${String(tier).padStart(2,'0')}<span>${curOvr} OVR${gain>0?` (+${gain} PARALLEL)`:''} · +${p.first}/+${p.rest} CORE</span></div>
       <div class="clb-finish">${esc(p.tierName)} <span>· ${esc(p.serial)}</span></div>
       ${playstyleHTML(card)}
-      ${next?`<div class="clb-next">Next: <strong>${esc(next.name)}</strong> · ${next.cost} PP${gate}</div>`:''}
+      ${next?`<div class="clb-next">Next: <strong>${esc(next.name)}</strong>${ovrStep} · ${next.cost} PP${gate}</div>`:''}
     </div>`;
   }
 
@@ -126,8 +137,10 @@
   function ownedActions(card,{next,blocked}){
     const slot=slotOf(card);
     const slotLabel=slot>=0?'Slotted · '+slots()[slot]:eligible(card)?'Slot in S5':'Legacy HOF';
+    const curOvr=ovrOf(card),nextOvr=next?ovrOf({...card,parallel:tierOf(card)+1}):curOvr;
+    const ovrTag=next&&nextOvr>curOvr?` · OVR ${curOvr} → ${nextOvr}`:'';
     return `<button type="button" class="clb-upgrade" onclick="lightboxUpgrade()"${blocked?' disabled':''}>
-      ${blocked?(next?glyph('lock'):'')+blocked:glyph('upgrade')+`Upgrade Parallel (${next.cost} PP)`}
+      ${blocked?(next?glyph('lock'):'')+blocked:glyph('upgrade')+`Upgrade Parallel${ovrTag} (${next.cost} PP)`}
     </button>
     <div class="clb-pair">
       <button type="button" class="clb-slot" onclick="lightboxSlot()">${esc(slotLabel)}</button>

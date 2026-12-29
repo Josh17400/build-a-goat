@@ -2802,6 +2802,62 @@ test('Card Loadouts, 3-over-2 Half-Court Lineup, 49 AI Squads (58-96 OVR) & OVR 
   eq([g.rankedLoadouts()[2].ids.length, g.rankedLoadouts()[2].valid], [0, false], 'cleared loadout is empty');
 });
 
+test('Live Parallel OVR Boost, Center-in-Middle Court Order & Clickable Store Resource Chips', () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED,RANKED_BOTS,RK_COURT_ORDER,cardBaseOvr,cardParallelOvrGain,cardDisplayedOvr,CARD_RENDER,homeHTML,menuHTML,rankedHTML,openMenu,endIntro,saveHofCard,saveRankedSquad,recordGoatRetirement};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+
+  // 1. Live boosted OVR from T0->T9 (60 -> 65 monotonic; 96 caps at 99) + CARD_RENDER front OVR & OVR +N tag
+  const mkCard = (base) => ({
+    id: 'ovr_' + base, name: 'Test Star', diff: 'goat', legacyHof: false, parallel: 0, rankedWins: 25,
+    peak: { pos: 'PG', height: 75, archId: 'floor', archName: 'Floor General', ovrDisplay: base, ovrRaw: base - 4, attrs: Object.fromEntries(g.SUBKEYS.map((k) => [k, base])), bdg: {} },
+    legacy: { gp: 80, pts: 1800, reb: 400, ast: 720, cnt: { Champion: 2 } },
+    look: { num: 7, skin: 2, hair: 3, hc: 0, jer: 2, fh: 0 }
+  });
+  const c60 = mkCard(60);
+  const ovrs60 = [];
+  for (let t = 0; t <= 9; t++) {
+    c60.parallel = t;
+    ovrs60.push(g.cardDisplayedOvr(c60));
+    if (t > 0) ok(ovrs60[t] >= ovrs60[t - 1], 'T' + t + ' OVR monotonic (' + ovrs60[t - 1] + ' -> ' + ovrs60[t] + ')');
+  }
+  eq([ovrs60[0], ovrs60[9]], [60, 65], '60 OVR climbs 60 -> 65 across T0..T9');
+  eq([g.cardParallelOvrGain({ ...c60, parallel: 0 }), g.cardParallelOvrGain({ ...c60, parallel: 9 })], [0, 5], 'cardParallelOvrGain 0 at T0 and +5 at T9');
+  const c96 = mkCard(96);
+  c96.parallel = 9;
+  eq(g.cardDisplayedOvr(c96), 99, '96 OVR caps cleanly at 99 at T9');
+
+  const htmlT0 = g.CARD_RENDER.render({ ...c60, parallel: 0 }, { id: 'ovr-t0' });
+  const htmlT9 = g.CARD_RENDER.render({ ...c60, parallel: 9 }, { id: 'ovr-t9' });
+  ok(htmlT0.includes('>60<') && !htmlT0.includes('OVR +'), 'T0 card renders unboosted 60 OVR without OVR + tag');
+  ok(htmlT9.includes('>65<') && htmlT9.includes('OVR +5'), 'T9 card renders live boosted 65 OVR and OVR +5 badge');
+  ok(!/NaN|undefined|Infinity/.test(htmlT9), 'T9 rendered card has zero NaN/undefined/Infinity');
+
+  // 2. Center (C) dead-center between SF and PF in RK_COURT_ORDER & rankedHTML()
+  eq(g.RK_COURT_ORDER.map((x) => x.cls), ['rk-f-sf', 'rk-f-c', 'rk-f-pf', 'rk-f-pg', 'rk-f-sg'], 'RK_COURT_ORDER places Center in the middle');
+  for (let i = 0; i < 5; i++) g.recordGoatRetirement('ctr_' + i);
+  const sq = g.RANKED_BOTS.find((b) => b.id === 'bot_fiveout_a').cards.map((c, i) => ({ ...JSON.parse(JSON.stringify(c)), id: 'ctr_c_' + i, diff: 'goat', legacyHof: false }));
+  for (const c of sq) g.saveHofCard(c);
+  eq(g.saveRankedSquad(sq.map((c) => c.id)).ok, true);
+  g.RANKED.state.tab = 'squad';
+  const rkHtml = g.rankedHTML();
+  const iSf = rkHtml.indexOf('rk-f-sf'), iC = rkHtml.indexOf('rk-f-c'), iPf = rkHtml.indexOf('rk-f-pf');
+  ok(iSf > 0 && iSf < iC && iC < iPf, 'rankedHTML renders SF -> C -> PF frontcourt order');
+
+  // 3. Clickable Store resource chips on Home + Store tabs in menu.js
+  const hHtml = g.homeHTML();
+  const chipBtns = hHtml.match(/<button type="button" class="home-chip/g) || [];
+  eq(chipBtns.length, 4, 'homeHTML renders 4 clickable home-chip resource buttons');
+  ok(hHtml.includes("enterMode('gtp')") && hHtml.includes("enterMode('gear')"), 'home-chip buttons route to Store pages');
+  g.endIntro();
+  g.openMenu('gear');
+  const mHtml = g.menuHTML();
+  ok(mHtml.includes('store-tabs') && mHtml.includes('Equipment') && mHtml.includes('Prism Press'), 'Shop page renders store-tabs alongside Equipment & Prism Press');
+});
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of tests) {
