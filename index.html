@@ -11295,13 +11295,51 @@ const CARD_RENDER = (() => {
    }
   }
 
+  // Calligraphic script numerals in a 42 x 64 pen box for the Nebula backdrop.
+  const scriptDigits={
+   '0':'M29 10C13 6 4 28 8 49C12 64 33 61 38 39C42 18 33 4 19 12',
+   '1':'M11 20C18 14 25 8 28 4L18 57M8 58Q20 55 32 58',
+   '2':'M10 19C13 4 38 2 36 19C34 34 12 44 6 57C16 54 27 59 38 54',
+   '3':'M10 15C16 3 38 4 34 19C31 28 21 31 15 31C30 30 41 42 32 54C24 63 9 61 6 50',
+   '4':'M31 6L7 38Q21 36 39 35M32 6L22 59',
+   '5':'M36 8Q23 9 14 8L10 29C22 21 39 27 36 44C33 59 14 63 6 52',
+   '6':'M34 9C21 4 8 22 7 42C6 60 28 63 35 48C40 34 22 25 9 37',
+   '7':'M8 11C18 8 29 11 39 7C29 24 21 41 16 59M13 33Q23 31 32 32',
+   '8':'M26 29C38 22 36 5 22 6C10 7 9 22 21 29C37 36 39 58 21 59C6 60 4 41 21 29',
+   '9':'M34 23C36 7 15 4 9 18C4 31 20 38 33 25C30 41 22 57 9 59',
+   '#':'M13 14L6 50M27 14L20 50M5 26L33 24M3 39L31 37'
+  };
+
+  function nebulaScriptNumber(number,g){
+   const holo=g.grad('nebula-script',['#69faff','#a88cff','#ff78c6','#ffe49a','#71ffd5'],'x1="0" y1="0" x2="1" y2="1"');
+   const stroke=(d,scale=1.22)=>
+     path(d,'none','#ff66d4',6.6/scale,'opacity=".18" stroke-linecap="round" stroke-linejoin="round"')
+    +path(d,'none',holo,3.1/scale,'opacity=".78" stroke-linecap="round" stroke-linejoin="round"')
+    +path(d,'none','#ffffff',1/scale,'opacity=".58" stroke-linecap="round" stroke-linejoin="round"');
+   const glyph=(ch,x,y,s=1.22)=>scriptDigits[ch]?group(`translate(${x} ${y}) skewX(-11) scale(${s})`,stroke(scriptDigits[ch],s)):'';
+   if(number.length===2){
+    const swoosh='M24 156C72 170 180 170 228 152';
+    return `<g class="tc-nebula-num" opacity=".82">${glyph(number[0],33,78,1.22)}${glyph(number[1],180,78,1.22)}
+     ${path(swoosh,'none','#79e8ff',4.4,'opacity=".16" stroke-linecap="round"')}
+     ${path(swoosh,'none',holo,1.7,'opacity=".62" stroke-linecap="round"')}
+     ${star(26,156,3.6,'#84f5ff')}${star(227,151,4.2,'#ffe49a')}</g>`;
+   }
+   const swoosh='M148 156Q188 164 228 148';
+   return `<g class="tc-nebula-num" opacity=".82">${glyph('#',156,92,.72)}${glyph(number[0],181,78,1.24)}
+    ${path(swoosh,'none','#79e8ff',4,'opacity=".16" stroke-linecap="round"')}
+    ${path(swoosh,'none',holo,1.6,'opacity=".62" stroke-linecap="round"')}
+    ${star(227,148,4,'#ffe49a')}</g>`;
+  }
+
   function studioArt(t,p,g,top,bottom,scale){
    const {lit,ink,metal,halo}=g;
    const print=t===0,number=String(p.look.num);
-   // Pairs flank the portrait. Keep the number sign and a single digit on one side.
-   const digit=(x,n)=>display(x,159,n,n.length===1?118:104,print?'#8a4521':lit,62,
-    `stroke="${print?'#633118':metal}" stroke-width="2.8" fill-opacity=".19" stroke-opacity=".72"`);
-   const ghost=number.length===2?digit(59,number[0])+digit(193,number[1]):digit(188,'#'+number);
+   // Keep vintage ghost numbers on Base Hardwood (T0) and flowing holographic script on Nebula (T8) only.
+   const digit=(x,n)=>display(x,159,n,n.length===1?118:104,'#8a4521',62,
+    'stroke="#633118" stroke-width="2.8" fill-opacity=".19" stroke-opacity=".72"');
+   const ghost=print
+    ?`<g opacity=".8">${number.length===2?digit(59,number[0])+digit(193,number[1]):digit(188,'#'+number)}</g>`
+    :t===8?nebulaScriptNumber(number,g):'';
    const light=t===4?'#df7fff':t===9?'#ffab27':g.team.glow;
    const cone=g.grad('overhead',['#fff9e6aa','#fffde62a','#ffffff00'],g.v);
    const shadow=g.glow('soft-shadow','#060510',.75);
@@ -11314,7 +11352,7 @@ const CARD_RENDER = (() => {
     +oval(126,100,109,117,g.glow('key',light,t===4?.95:t>=8?.32:.54))
     +path('M111 7H141L214 189H41Z',cone)+oval(126,108,79,96,halo,`opacity="${t>=8?.34:.63}"`)
     +(print?rect(0,0,252,225,dots,'opacity=".32"'):'')
-    +`<g opacity="${(print||t===5||t===7||t===9) ? .8 : .9}">${ghost}</g>`
+    +ghost
     +oval(133,113,76,97,shadow,'opacity=".72"')+oval(133,184,110,60,shadow,'opacity=".82"')
     +oval(126,top+24*scale,46*scale,39*scale,rim)
     +both(oval(126-28*scale,bottom-36*scale,27*scale,17*scale,rim,'opacity=".68"'))
