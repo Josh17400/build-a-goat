@@ -198,7 +198,7 @@ function makeEnv(opts = {}) {
   }
   plugins.App = { addListener: on('App') };
   plugins.SplashScreen = { hide: (o) => { rec('splash.hide', o); return Promise.resolve(); } };
-  const gk = Object.assign({ signedIn: true, review: 'ok', cloud: new Map(), cloudFail: false }, P.GameKit || {});
+  const gk = Object.assign({ signedIn: true, review: 'ok', cloud: new Map(), cloudFail: false, notifStatus: 'notDetermined', notifGrant: true, notifFail: false, shareShared: true, shareFail: false }, P.GameKit || {});
   plugins.GameKit = {
     signIn: () => { rec('gc.signIn'); return gk.signedIn ? Promise.resolve({ playerId: 'G:1', displayName: 'Cmdr' }) : Promise.reject({ code: 'NOT_AUTHENTICATED', message: 'Not signed in' }); },
     submitScore: (o) => { rec('gc.submitScore', o); return Promise.resolve(); },
@@ -207,7 +207,12 @@ function makeEnv(opts = {}) {
     showAchievements: () => { rec('gc.showAchievements'); return Promise.resolve(); },
     requestReview: () => { rec('review'); return gk.review === 'ok' ? Promise.resolve() : Promise.reject({ code: 'NO_VIEW_CONTROLLER', message: 'No active window scene' }); },
     cloudGet: (o) => { rec('cloud.get', o.key); return gk.cloudFail ? Promise.reject(new Error('no entitlement')) : Promise.resolve({ value: gk.cloud.has(o.key) ? gk.cloud.get(o.key) : null }); },
-    cloudPut: (o) => { rec('cloud.put', o.key); if (gk.cloudFail) return Promise.reject(new Error('no entitlement')); gk.cloud.set(o.key, o.value); return Promise.resolve({ synced: true }); }
+    cloudPut: (o) => { rec('cloud.put', o.key); if (gk.cloudFail) return Promise.reject(new Error('no entitlement')); gk.cloud.set(o.key, o.value); return Promise.resolve({ synced: true }); },
+    notifStatus: () => { rec('notif.status'); return gk.notifFail ? Promise.reject(new Error('notif fail')) : Promise.resolve({ status: gk.notifStatus }); },
+    notifRequest: () => { rec('notif.request'); if (gk.notifFail) return Promise.reject(new Error('notif fail')); gk.notifStatus = gk.notifGrant ? 'authorized' : 'denied'; return Promise.resolve({ granted: gk.notifGrant, status: gk.notifStatus }); },
+    notifSchedule: (o) => { rec('notif.schedule', o); return gk.notifFail ? Promise.reject(new Error('schedule fail')) : Promise.resolve({ ok: true }); },
+    notifCancel: (o) => { rec('notif.cancel', o); return gk.notifFail ? Promise.reject(new Error('cancel fail')) : Promise.resolve({ ok: true }); },
+    shareContent: (o) => { rec('share', o); return gk.shareFail ? Promise.reject(new Error('no vc')) : Promise.resolve({ shared: gk.shareShared }); }
   };
 
   const window = {
@@ -653,6 +658,49 @@ async function review() {
   check('review: failure logged', env.Shell.log().some((l) => /review prompt failed/.test(l)));
 }
 
+async function notif() {
+  let env = makeEnv();
+  env.Shell.configure(cfg());
+  await env.advance(100);
+  check('notif: available on iOS', env.Shell.notif.available() === true);
+  check('notif: initial status', (await env.Shell.notif.status()).status === 'notDetermined');
+  const req = await env.Shell.notif.request();
+  check('notif: request resolves granted/authorized', req.granted === true && req.status === 'authorized', req);
+  const sch = await env.Shell.notif.schedule({ id: 'bag_daily_nudge', title: 'Build a GOAT', body: 'Chest ready', delaySec: 15 });
+  check('notif: schedule clamps delaySec >= 60', sch.ok === true && env.args('notif.schedule')[0].delaySec === 60, env.args('notif.schedule'));
+  check('notif: invalid id rejected cleanly', (await env.Shell.notif.schedule({ id: '', delaySec: 120 })).ok === false);
+  const can1 = await env.Shell.notif.cancel(['bag_daily_nudge']);
+  check('notif: cancel passes ids array', can1.ok === true && JSON.stringify(env.args('notif.cancel')[0]) === '{"ids":["bag_daily_nudge"]}', env.args('notif.cancel'));
+  const can2 = await env.Shell.notif.cancel();
+  check('notif: cancel all passes empty object', can2.ok === true && JSON.stringify(env.args('notif.cancel')[1]) === '{}', env.args('notif.cancel'));
+
+  const denied = makeEnv({ plugins: { GameKit: { notifGrant: false } } });
+  denied.Shell.configure(cfg());
+  await denied.advance(100);
+  const dReq = await denied.Shell.notif.request();
+  check('notif: denied returns granted false', dReq.granted === false && dReq.status === 'denied', dReq);
+
+  const webEnv = makeEnv({ native: false });
+  check('notif: web degrades safely', webEnv.Shell.notif.available() === false && (await webEnv.Shell.notif.status()).status === 'unavailable' &&
+    (await webEnv.Shell.notif.request()).granted === false && (await webEnv.Shell.notif.schedule({ id: 'x', delaySec: 60 })).ok === false &&
+    (await webEnv.Shell.notif.cancel()).ok === false);
+}
+
+async function share() {
+  let env = makeEnv();
+  env.Shell.configure(cfg());
+  const ok = await env.Shell.share({ title: 'My GOAT', text: 'Check out my card!', imageBase64: 'AAAA' });
+  check('share: forwards text/title/imageBase64 and resolves shared:true', ok.shared === true && env.count('share') === 1 &&
+    env.args('share')[0].imageBase64 === 'AAAA' && env.args('share')[0].text === 'Check out my card!', env.args('share'));
+  check('share: empty payload ignored', (await env.Shell.share({})).shared === false && env.count('share') === 1);
+
+  env = makeEnv({ plugins: { GameKit: { shareFail: true } } });
+  check('share: failure degrades to shared:false', (await env.Shell.share({ text: 'hi' })).shared === false);
+
+  const webEnv = makeEnv({ native: false });
+  check('share: web degrades to shared:false', (await webEnv.Shell.share({ text: 'hi' })).shared === false);
+}
+
 async function cloud() {
   let env = makeEnv();
   env.Shell.configure(cfg());
@@ -732,7 +780,7 @@ async function banner() {
 }
 
 (async () => {
-  for (const s of [web, att, rewarded, inter, banner, iap, notify, haptic, store, gc, review, cloud, splash]) {
+  for (const s of [web, att, rewarded, inter, banner, iap, notify, haptic, store, gc, review, notif, share, cloud, splash]) {
     try { await s(); } catch (e) { failures.push(s.name + ' threw: ' + (e && e.stack || e)); }
   }
   console.log('test_shell: ' + pass + ' passed, ' + failures.length + ' failed');

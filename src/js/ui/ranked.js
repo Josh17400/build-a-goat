@@ -103,6 +103,18 @@ function rkTipOffSeries(mode,revengeRow){
   }
 }
 
+function rkVaultUpgrade(cardId){
+  const listBefore=typeof rankCardList==='function'?rankCardList():[];
+  const before=listBefore.find(c=>c&&c.id===cardId);
+  const beforeTier=before?clamp(before.parallel|0,0,9):0;
+  const res=typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal(cardId):(typeof rkUpgradeCard==='function'?rkUpgradeCard(cardId):null);
+  const listAfter=typeof rankCardList==='function'?rankCardList():[];
+  const after=listAfter.find(c=>c&&c.id===cardId);
+  const afterTier=after?clamp(after.parallel|0,0,9):beforeTier;
+  if(afterTier>beforeTier&&afterTier>=3&&typeof rvTry==='function'&&!REPLAY&&!globalThis.__io)rvTry('parallel');
+  return res;
+}
+
 function rkArmMelt(cardId){
   UI().rkMeltId=UI().rkMeltId===cardId?null:cardId;
   render();
@@ -466,7 +478,7 @@ function rkSquadTabHTML(st){
   const byId=new Map(goatCards.map(c=>[c.id,c]));
   const slotCards=[0,1,2,3,4].map(i=>activeIds[i]?byId.get(activeIds[i])||null:null);
   const full=slotCards.every(Boolean);
-  const chemObj=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable',streak:0,bonus:0};
+  const chemObj=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable',streak:0,bonus:0};
   const rated=full&&typeof rateRankedSquad==='function'?rateRankedSquad(slotCards,{chemistry:chemObj.value}):null;
   const en=typeof rankedEnergyInfo==='function'?rankedEnergyInfo():{totalAvailable:5};
   const pickerSlot=UI().rkPickerSlot!=null?UI().rkPickerSlot:st.slotPickIdx;
@@ -483,6 +495,7 @@ function rkSquadTabHTML(st){
       <div class="sh" style="margin:0">${icon('court')} <span>All-Time Starting 5</span></div>
       <div class="row" style="gap:6px">
         ${!full&&goatCards.length>=5?`<button class="sm" onclick="rkAutoFill5()">✨ Auto-Fill Best 5</button>`:''}
+        ${full&&typeof shareStartingFive==='function'?`<button class="ghost sm share-btn" onclick="shareStartingFive()">${typeof shareIconSVG==='function'?shareIconSVG():''} Share 5</button>`:''}
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
       </div>
     </div>
@@ -526,7 +539,8 @@ function rkPrismPressHTML(st){
   st=st||{};
   const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:300,remaining:300,bundles:[]};
   const g=typeof gems==='function'?gems():0;
-  let canBuyGems=false;try{canBuyGems=typeof storeOn==='function'&&storeOn()&&UI().menu!=='gems';}catch{}
+  let hasStore=false,canBuyGems=false;
+  try{hasStore=typeof storeOn==='function'&&storeOn();canBuyGems=hasStore&&UI().menu!=='gems';}catch{}
   return`<div class="card rk-press">
     <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
@@ -536,11 +550,15 @@ function rkPrismPressHTML(st){
         ${st.pressMsg?`<div class="ev good" style="margin-bottom:8px">${esc(st.pressMsg)}</div>`:''}
         <div class="rk-press-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
           ${(info.bundles||[]).map((b,i)=>{
-            const cant=g<b.gems||b.pp>info.remaining;
+            const overCap=b.pp>info.remaining;
+            const shortGems=g<b.gems;
+            const shortfall=b.gems-g;
             return`<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">
               <b>${esc(b.name)}</b>
               <div class="gold" style="font-weight:800;font-size:1.05rem">${icon('prism','ici')}+${b.pp} PP</div>
-              <button class="sm wide" onclick="rkPressGems(${i})" ${cant?'disabled':''}>${icon('gem','ici')}${b.gems} Gems</button>
+              ${shortGems&&!overCap&&hasStore
+                ?`<button class="sm wide shortfall-btn" onclick="${canBuyGems?"openMenu('gems')":'scrollTo(0,0)'}">${icon('gem','ici')}Need ${shortfall} Gems</button>`
+                :`<button class="sm wide" onclick="rkPressGems(${i})" ${shortGems||overCap?'disabled':''}>${icon('gem','ici')}${b.gems} Gems</button>`}
             </div>`;
           }).join('')}
         </div>`}
@@ -586,7 +604,7 @@ function rkVaultTabHTML(st){
             <b class="gold">${wins} W</b>
           </div>
           ${next?`${next.winGate>0?`<div class="sub" style="font-size:.76rem;color:${winOk?'var(--green)':'var(--gold)'}">${winOk?'✅':'🔒'} Win Gate: ${wins}/${next.winGate} human Ranked wins</div>`:''}
-            <button class="sm wide" onclick="typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal('${esc(c.id)}'):rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)}${ovrJump} · ${icon('prism','ici')}${next.cost} PP</button>`
+            <button class="sm wide" onclick="rkVaultUpgrade('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)}${ovrJump} · ${icon('prism','ici')}${next.cost} PP</button>`
             :`<div class="pill gold" style="justify-content:center;width:100%;margin:0">👑 MAX 1-of-1 GOAT 10 SLAB</div>`}
           ${inSq
             ?`<div class="note" style="text-align:center;margin:0;font-size:.74rem">In active Starting 5 (swap out to melt)</div>`
@@ -747,8 +765,10 @@ function rkMatchTabHTML(st){
   const opp=st.opponent;
   const oppCards=Array.isArray(opp.squad)?opp.squad:(Array.isArray(opp.cards)?opp.cards:[]);
   const myCards=full?rankedSquadCards():(Array.isArray(st.exhibitionMySquad)&&st.exhibitionMySquad.length===5?st.exhibitionMySquad:allCards.slice(0,5));
-  const myChem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
-  const oppChem={value:clamp(parseInt(opp.chemistry,10)||0,-10,10),label:typeof chemStateLabel==='function'?chemStateLabel(opp.chemistry||0):'Stable'};
+  const myChem=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable'};
+  const rawOppChem=opp.chemistry!=null&&Number.isFinite(+opp.chemistry)?+opp.chemistry:50;
+  const oppChemVal=clamp(Math.round(rawOppChem),0,100);
+  const oppChem={value:oppChemVal,label:typeof chemStateLabel==='function'?chemStateLabel(oppChemVal):'Stable'};
   const myRated=myCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(myCards,{chemistry:myChem.value}):null;
   const oppRated=oppCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(oppCards,{chemistry:oppChem.value}):null;
   if(typeof rankedMatchupScoutHTML==='function')return rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,opp);

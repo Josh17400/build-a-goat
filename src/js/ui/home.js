@@ -110,7 +110,7 @@ function homeRankedPillarHTML(){
 
   const season=typeof rankedSeasonInfo==='function'?rankedSeasonInfo():{mmr:1000,wins:0,losses:0,division:{name:'Bronze'}};
   const sqCards=typeof rankedSquadCards==='function'?rankedSquadCards():[];
-  const chem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
+  const chem=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable'};
   const styleInfo=sqCards.length===5&&typeof rateRankedSquad==='function'&&typeof classifyTeamStyle==='function'
     ?classifyTeamStyle(rateRankedSquad(sqCards).players):null;
   const showBanner=!prog.celebrated;
@@ -138,7 +138,7 @@ function homeRankedPillarHTML(){
     <div class="home-ranked-meta">
       <span class="pill">Record <b>${season.wins||0}-${season.losses||0}</b></span>
       ${styleInfo&&styleInfo.name?`<span class="pill gold">${styleIc} ${esc(styleInfo.name)}</span>`:''}
-      <span class="pill">Locker Room: <b>${esc(chem.label||'Stable')}</b></span>
+      <span class="pill">Locker Room: <b>${esc(chem.label||'Stable')} (${clamp(Math.round(chem.value!=null?+chem.value:50),0,100)})</b></span>
       <span class="pill">${elig.length} GOAT Card${elig.length===1?'':'s'}</span>
       ${defAlert.total>0?`<span class="pill bad" style="margin:0">${icon('shield','ici')} ${defAlert.losses?`${defAlert.losses} Defense Loss${defAlert.losses===1?'':'es'} · Revenge`:`${defAlert.total} New Defense${defAlert.total===1?'':'s'}`}</span>`:''}
     </div>
@@ -179,6 +179,8 @@ function homeHTML(){
     </header>
 
     ${homeDailyStripHTML()}
+    ${typeof notifOptInCardHTML==='function'?notifOptInCardHTML():''}
+    ${typeof monthlyClaimBannerHTML==='function'?monthlyClaimBannerHTML():''}
 
     <section class="home-hero" aria-label="Build a GOAT Career Mode">
       ${heroBg?`<div class="home-hero-art">${heroBg}</div>`:''}
@@ -220,6 +222,17 @@ function homeHTML(){
         </div>
       </button>
     </div>
+
+    <button type="button" class="home-invite-strip" onclick="typeof lbOpen==='function'?lbOpen('friends'):enterMode('${gemDest}')">
+      <span class="bub">${icon('users')}</span>
+      <div class="grow">
+        <div class="t">Invite Friends · <span class="gold">+50 Gems &amp; +50 PP</span></div>
+        <small>Friends get +25 free Gems when they enter your code</small>
+      </div>
+      <span class="chev">›</span>
+    </button>
+
+    ${typeof devBoardBannerHTML==='function'?devBoardBannerHTML():''}
 
     <nav class="home-dock" aria-label="Utility Navigation">
       <div class="home-dock-in">

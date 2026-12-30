@@ -4,18 +4,27 @@ const RANK_CARDS_MAX=60;
 
 function capturePeakCandidate(yr,age,gp,o){
   if(!S||!S.attrs)return null;
-  const rawO=o!=null?o:ovr();
   const games=gp!=null?gp:(S.cur&&S.cur.gp!=null?S.cur.gp:82);
   const seasonYr=yr!=null?yr:(S.nba?S.nba.length+1:1);
   const seasonAge=age!=null?age:S.age;
-  const ar=roleArch();
+  const ga=S.diff==='goat'&&S.gearApplied&&typeof S.gearApplied==='object'&&Object.keys(S.gearApplied).length?S.gearApplied:null;
   const attrs={};
-  for(const k of SUBKEYS)attrs[k]=S.attrs[k];
+  for(const k of SUBKEYS)attrs[k]=ga?Math.max(MIN_A,S.attrs[k]-(ga[k]||0)):S.attrs[k];
+  let rawO,ar;
+  if(ga){
+    const origAttrs=S.attrs;
+    S.attrs=attrs;
+    try{rawO=ovr();ar=roleArch();}
+    finally{S.attrs=origAttrs;}
+  }else{
+    rawO=o!=null?o:ovr();
+    ar=roleArch();
+  }
   const bdg={};
   for(const k in S.bdg||{})if(S.bdg[k]>0)bdg[k]=S.bdg[k];
   const traits={};
   for(const [k] of TRAITS)traits[k]=(S.traits&&S.traits[k]!=null)?S.traits[k]:3;
-  return{
+  const out={
     year:seasonYr,
     age:seasonAge,
     gp:games,
@@ -31,6 +40,8 @@ function capturePeakCandidate(yr,age,gp,o){
     bdg,
     traits
   };
+  if(ga)out.gearStripped=true;
+  return out;
 }
 
 function isBetterPeak(cand,cur){
@@ -56,7 +67,7 @@ function buildHofCardSnapshot(c,sc,tier){
   const t=tier||tierOf(score,car)[0];
   const pk=S.rankPeak&&S.rankPeak.gp>0?S.rankPeak:(car.gp>0?capturePeakCandidate(S.nba.length||1,S.age,S.nba.length?S.nba[S.nba.length-1].gp:car.gp,ovr()):null);
   if(!pk)return null;
-  const clean=isGoat?true:(!Object.values(S.perks||{}).some(Boolean)&&!Object.values(gear()).some(Boolean));
+  const clean=!Object.values(S.perks||{}).some(Boolean)&&!Object.values(S.gearApplied||gear()).some(Boolean);
   const attrs={};
   for(const k of SUBKEYS)attrs[k]=pk.attrs[k];
   const bdg={};
@@ -109,6 +120,7 @@ function buildHofCardSnapshot(c,sc,tier){
     },
     look
   };
+  if(pk.gearStripped){snap.gearStripped=true;snap.peak.gearStripped=true;}
   if(isGoat){snap.legacyHof=false;snap.runUid=typeof runUidOf==='function'?runUidOf(S):null;}
   return snap;
 }

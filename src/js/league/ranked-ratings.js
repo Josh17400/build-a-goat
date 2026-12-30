@@ -152,7 +152,9 @@ function rankedTopAvg(vals,n,w){
 function rateRankedSquad(cards5,opts){
   if(!Array.isArray(cards5)||cards5.length!==5)throw new Error('rateRankedSquad requires 5 cards');
   opts=opts||{};
-  const chemistry=clamp(Math.round(+(opts.chemistry!=null?opts.chemistry:opts.chem)||0),-10,10);
+  const chemDefault=typeof CHEM_START==='number'?CHEM_START:50;
+  const rawChem=opts.chemistry!=null?opts.chemistry:opts.chem;
+  const chemistry=clamp(Math.round(rawChem!=null?+rawChem:chemDefault),0,100);
   const players=cards5.map((c,i)=>{
     const r=rateRankedPlayer(c);
     const sf=slotFit(r,i);
@@ -175,7 +177,7 @@ function rateRankedSquad(cards5,opts){
     :{style:'hybrid',name:'Balanced Hybrid',short:'Hybrid',matchCount:0,majorityBonus:0,misfitCount:0,misfits:[],styleFit:0};
 
   const holes=[S_,P_,D_,R_,B_].reduce((s,x)=>s+Math.max(0,O-19-x),0);
-  const chemPower=typeof chemistryBonus==='function'?chemistryBonus(chemistry):+(0.03*chemistry).toFixed(4);
+  const chemPower=typeof chemistryBonus==='function'?chemistryBonus(chemistry):+(0.006*(chemistry-chemDefault)).toFixed(4);
   const power=+(teamStyle.styleFit-.85*X-.20*Math.min(30,holes)+chemPower).toFixed(4);
 
   const holeCut=Math.max(60,O-19);

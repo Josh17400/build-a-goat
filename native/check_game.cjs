@@ -66,7 +66,13 @@ const CONTRACT = {
   'gc.available': /\.gc\.available\(/,
   'gc.player': /\.gc\.player\(/,
   'gc.submitScore': /\.gc\.submitScore\(/,
-  'gc.showLeaderboard': /\.gc\.showLeaderboard\(/
+  'gc.showLeaderboard': /\.gc\.showLeaderboard\(/,
+  'review.request': /\.review\.request\(/,
+  'notif.available': /\.notif\.available\(/,
+  'notif.request': /\.notif\.request\(/,
+  'notif.schedule': /\.notif\.schedule\(/,
+  'notif.cancel': /\.notif\.cancel\(/,
+  share: /\.share\(/
 };
 
 // window.Shell as the web build sees it (no Capacitor): the object shape is the same everywhere.

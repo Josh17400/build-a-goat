@@ -10,7 +10,7 @@ function rankedDoublePPAmount(){
     return amt>0?amt:0;
   }catch{return 0;}
 }
-function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;if(p==='ranked_double_pp')return rankedDoublePPAmount()>0;return typeof canUseBonus==='function'?canUseBonus(p):true;}
+function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;if(p==='ranked_double_pp')return rankedDoublePPAmount()>0;if(p==='arcade_double'){const pend=typeof arcadeDoublePending==='function'&&!!arcadeDoublePending();if(!pend)return false;return typeof canDoubleArcade==='function'?canDoubleArcade():(typeof canUseBonus==='function'?canUseBonus(p):true);}return typeof canUseBonus==='function'?canUseBonus(p):true;}
 function bonusAvailable(p){if(!bonusCanUse(p))return false;return bonusTokReady()||bonusAdsReady(p);}
 function bonusViaLabel(p){const t=bonusTokReady(),a=bonusAdsReady(p);return t&&a?'Token or Ad':t?'GOAT Token':'Rewarded Ad';}
 function openBonusSheet(p){if(bonusBusy)return;if(!bonusCanUse(p))return;UI().bonusSheet=p;render();}
@@ -65,6 +65,15 @@ function bonusMeta(p){
     return{title:'Double Ranked Prism Points',sub:'Double the Prism Points you earned from this Rated Starting 5 series (works on wins and losses).',
       rows:[['Prism Points',`+${amt} PP`,`+${amt*2} PP`]]};
   }
+  if(p==='arcade_double'){
+    const r=typeof arcadeDoublePending==='function'?arcadeDoublePending():null;
+    const g=r?(r.gems||0):0,t=r?(r.gtp||0):0;
+    const rows=[];
+    if(g)rows.push(['Gems',`+${g}`,`+${g*2}`]);
+    if(t)rows.push(['GTP',`+${t}`,`+${t*2}`]);
+    if(!rows.length)rows.push(['Arcade Rewards','1×','2×']);
+    return{title:'Double Arcade Rewards',sub:'Double the Gems and GTP earned from this scored Arcade run (1×/day).',rows};
+  }
   return null;
 }
 function runBonusAction(p,method,run){
@@ -85,6 +94,7 @@ function runBonusAction(p,method,run){
     const res=typeof RANKED!=='undefined'&&typeof RANKED.doubleActiveMatchPP==='function'?RANKED.doubleActiveMatchPP():{ok:false};
     return!!(res&&res.ok);
   }
+  if(p==='arcade_double')return typeof applyArcadeDouble==='function'?applyArcadeDouble():false;
   return false;
 }
 async function redeemBonus(method){
@@ -120,6 +130,7 @@ function bonusSheetHTML(){
   const hasTok=bonusTokReady(),adsOn=typeof Plat!=='undefined'&&Plat.adsOn(),canAd=bonusAdsReady(p);
   const busy=bonusBusy||(typeof Plat!=='undefined'&&Plat.busy());
   const adCapHit=adsOn&&!canAd&&p!=='career_double'&&p!=='ranked_double_pp';
+  const adCap=typeof AD_DAILY_CAP==='number'?AD_DAILY_CAP:6;
   return`<div class="bsheet" role="dialog" aria-modal="true" aria-label="${esc(m.title)}">
     <div class="bd" onclick="closeBonusSheet()"></div>
     <div class="bcard">
@@ -133,7 +144,7 @@ function bonusSheetHTML(){
       <div class="bacts">
         <button class="wide btok" onclick="redeemBonus('token')" ${!hasTok||busy?'disabled':''}>${icon('goat','ici')}Use 1 GOAT Token · Own ${tok}</button>
         ${canAd?`<button class="wide ghost badbtn" onclick="redeemBonus('ad')" ${busy?'disabled':''}>${busy?'Loading ad…':'▶ Watch a Rewarded Ad'}</button>`:''}
-        ${adCapHit?'<div class="note" style="text-align:center;margin:2px 0">Daily voluntary ad limit reached (4/4 today). Use a GOAT Token or check back tomorrow.</div>':''}
+        ${adCapHit?`<div class="note" style="text-align:center;margin:2px 0">Daily voluntary ad limit reached (${adCap}/${adCap} today). Use a GOAT Token or check back tomorrow.</div>`:''}
         ${!hasTok&&!canAd?'<div class="note" style="text-align:center;margin:2px 0">Earn GOAT Tokens from Day 7 Daily Streak chests.</div>':''}
         <button class="ghost wide" onclick="closeBonusSheet()" ${busy?'disabled':''}>No thanks</button>
       </div>

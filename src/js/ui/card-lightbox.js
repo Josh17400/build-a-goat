@@ -20,6 +20,7 @@
     close:'M6 6l12 12M18 6 6 18',
     prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
     flip:'M4 8a9 9 0 0 1 16 0l1 2m0-5v5h-5M20 16a9 9 0 0 1-16 0l-1-2m0 5v-5h5',
+    share:'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13',
     upgrade:'M5 12 12 5l7 7M5 19l7-7 7 7',
     lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
     prism:'M2 9l5-5h10l5 5-10 12zM2 9h20M10 4 7 9l5 12 5-12-3-5'
@@ -67,9 +68,10 @@
 .clb-finish span{white-space:nowrap}
 .clb-play{border-block:1px solid var(--clb-line)}
 .clb-affinities{gap:4px 12px}
-.clb-actions .clb-flip{background:linear-gradient(#2d2e39,#21232d);color:#fff6e8;border:1px solid var(--clb-line);box-shadow:inset 0 1px #fff1}
+.clb-actions .clb-top-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.clb-actions .clb-flip,.clb-actions .clb-share{background:linear-gradient(#2d2e39,#21232d);color:#fff6e8;border:1px solid var(--clb-line);box-shadow:inset 0 1px #fff1}
 .clb-actions .clb-upgrade:enabled{background:linear-gradient(115deg,#e9ab46,#ffe3a0 55%,#f5b94e);color:#211400;border:1px solid #ffe4a9;box-shadow:inset 0 1px #fff7,0 5px 22px #f5ae371c}
-.clb-ov .clb-actions :is(.clb-flip,.clb-upgrade){padding-block:4px;font-size:16px;height:48px}
+.clb-ov .clb-actions :is(.clb-flip,.clb-share,.clb-upgrade){padding-block:4px;font-size:16px;height:48px}
 .clb-actions .clb-pair{grid-template-columns:2fr 3fr}
 .clb-ov .clb-actions .clb-pair button{padding-inline:5px}
 @media(hover:hover){.clb-ov button:enabled:hover{border-color:#ffda88;filter:brightness(1.12)}}
@@ -173,7 +175,10 @@
         <div class="clb-info">
           ${metaHTML(card,info)}
           <div class="clb-actions">
-            <button type="button" class="clb-flip" aria-controls="clb-hero-card" aria-pressed="${flipped}" onclick="lightboxFlip()">${glyph('flip')}<span>${flipLabel()}</span></button>
+            <div class="clb-top-acts">
+              <button type="button" class="clb-flip" aria-controls="clb-hero-card" aria-pressed="${flipped}" onclick="lightboxFlip()">${glyph('flip')}<span>${flipLabel()}</span></button>
+              <button type="button" class="clb-share" onclick="shareTradingCard('${esc(card.id)}')">${glyph('share')}<span>Share Card</span></button>
+            </div>
             ${readOnly?'<div class="clb-readonly">Opponent Scout Card · Read-Only</div>':ownedActions(card,info)}
           </div>
         </div>
@@ -321,6 +326,10 @@
   function lightboxUpgrade(){
     if(!editable())return;
     const {card}=CLB,oldSnap=JSON.parse(JSON.stringify(card));
+    if(typeof rkVaultUpgrade==='function'){
+      closeCardLightboxModal();
+      return rkVaultUpgrade(card.id);
+    }
     if(typeof rkUpgradeCardWithReveal==='function'){
       closeCardLightboxModal();
       return rkUpgradeCardWithReveal(card.id);
@@ -330,6 +339,7 @@
     // The press is presentation only. A skipped reveal must never affect the purchase.
     const res=upgradeCardParallel(card.id);
     if(!res.ok)return notice(res.error||'Could not upgrade card.');
+    if(tierOf(res.card)>=3&&typeof rvTry==='function'&&!globalThis.__io&&!(typeof REPLAY!=='undefined'&&REPLAY))rvTry('parallel');
     const view=CLB;
     view.card=view.list[view.index]=res.card;
     view.flipped=view.confirmMelt=false;

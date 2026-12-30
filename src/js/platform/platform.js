@@ -82,7 +82,7 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     banner(){const s=sh();if(s){if(noAds())s.ads.removeBanner();else s.ads.showBanner();return;}
       if(dev()){document.documentElement.classList.toggle('adsim',!noAds());setBanner(noAds()?0:50);}},
     boot(){if(booted)return booted;const s=sh();if(wt())return booted=Promise.resolve();if(!s){P.banner();return booted=Promise.resolve();}
-      watchStorage();s.app.onState(on=>{if(!on)mirrorNow();else if(booted)syncPurchases();});
+      watchStorage();s.app.onState(on=>{if(!on){mirrorNow();P.notif.refreshSchedule();}else if(booted)syncPurchases();});
       return booted=s.store.hydrate(NKEY).then(j=>{if(!j)return;let o=null;try{o=JSON.parse(j);}catch(e){}if(!o)return;
           for(const k in o)if(MIRROR(k))Store.set(k,o[k]);S=newPlayer();bootSave();render();})
         .catch(()=>{}).then(()=>{
@@ -108,7 +108,85 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     gcPlayer:()=>{const s=sh();if(s&&s.gc&&typeof s.gc.player==='function')return s.gc.player().catch(()=>null);return Promise.resolve(null);},
     gcBoard:d=>d==='hof'?PLAT_IDS.gcHof:PLAT_IDS.gcPro,
     gcSubmit:(d,sc)=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve({ok:false});return s.gc.submitScore(b,sc).catch(()=>({ok:false}));},
-    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);}};
+    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);},
+    review(){const s=sh();if(s&&s.review&&typeof s.review.request==='function')return s.review.request().catch(()=>false);return Promise.resolve(false);},
+    async share(opts){opts=opts||{};const s=sh();
+      if(s&&typeof s.share==='function'){return s.share(opts).catch(()=>({shared:false}));}
+      if(typeof navigator!=='undefined'&&typeof navigator.share==='function'){
+        try{
+          if(opts.imageBase64&&typeof File==='function'&&typeof atob==='function'){
+            const raw=String(opts.imageBase64).replace(/^data:image\/[a-z+.-]+;base64,/i,'');
+            const bin=atob(raw),bytes=new Uint8Array(bin.length);
+            for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+            const file=new File([bytes],'build-a-goat.png',{type:'image/png'});
+            if(typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+              await navigator.share({files:[file],title:opts.title||undefined,text:opts.text||undefined});
+              return{shared:true};
+            }
+          }else if(opts.text||opts.url){
+            await navigator.share({title:opts.title||undefined,text:opts.text||undefined,url:opts.url||undefined});
+            return{shared:true};
+          }
+        }catch(e){
+          if(e&&e.name==='AbortError')return{shared:false};
+        }
+      }
+      return{shared:false,fallback:true};
+    },
+    notif:{
+      available(){const s=sh();return!!(s&&s.notif&&s.notif.available());},
+      pref(){return Store.get('bag_notif_pref')||'ask';},
+      shouldPrompt(){
+        if(wt())return false;
+        if(!(P.notif.available()||P.dev()))return false;
+        if(P.notif.pref()!=='ask')return false;
+        const hasCareer=typeof hallList==='function'&&hallList().length>=1;
+        const hasStreak=typeof streakInfo==='function'&&!!streakInfo().claimedToday;
+        return hasCareer||hasStreak;
+      },
+      refreshSchedule(){
+        if(P.notif.pref()!=='on')return Promise.resolve({ok:false});
+        const s=sh();
+        const st=typeof streakInfo==='function'?streakInfo():null;
+        const nextDay=st?((st.cycleDay%7)+1):2;
+        const rk=typeof isRankedUnlocked==='function'&&isRankedUnlocked();
+        const body=rk
+          ?`Day ${nextDay} chest & 5 Ranked Tickets are ready — keep your streak rolling!`
+          :`Your Day ${nextDay} Daily Chest is waiting — keep your 7-Day Streak alive!`;
+        if(s&&s.notif&&typeof s.notif.schedule==='function'){
+          return s.notif.schedule({id:'bag_daily_nudge',title:'Build a GOAT',body,delaySec:22*3600}).catch(()=>({ok:false}));
+        }
+        return Promise.resolve({ok:P.dev(),dev:P.dev()});
+      },
+      async enable(){
+        const s=sh();
+        if(s&&s.notif&&typeof s.notif.request==='function'){
+          const r=await s.notif.request().catch(()=>({granted:false,status:'denied'}));
+          if(r&&r.granted){
+            Store.set('bag_notif_pref','on');
+            await P.notif.refreshSchedule();
+            return{granted:true,status:r.status||'authorized',pref:'on'};
+          }
+          Store.set('bag_notif_pref','off');
+          return{granted:false,status:(r&&r.status)||'denied',pref:'off'};
+        }
+        if(P.dev()){
+          const ok=await sim('Enable daily streak & Ranked reminders?');
+          Store.set('bag_notif_pref',ok?'on':'off');
+          if(ok)await P.notif.refreshSchedule();
+          return{granted:!!ok,status:ok?'authorized':'denied',pref:ok?'on':'off'};
+        }
+        Store.set('bag_notif_pref','off');
+        return{granted:false,status:'unavailable',pref:'off'};
+      },
+      disable(){
+        Store.set('bag_notif_pref','off');
+        const s=sh();
+        if(s&&s.notif&&typeof s.notif.cancel==='function')s.notif.cancel(['bag_daily_nudge']).catch(()=>{});
+        return true;
+      },
+      dismiss(){return P.notif.disable();}
+    }};
   return P;})();
 // hoisted so menu code can ask before Plat's const is initialized (render() runs once before the PLATFORM section loads)
 function storeOn(){try{return Plat.iapOn();}catch(e){return false;}}
@@ -163,12 +241,44 @@ function starterCard(b){const s=SHOP_STARTER;if(starterOwned()||!Plat.known(s.sk
 // the gem shop, under Equipment: only in the iOS app (or ?dev=1)
 function shopCard(){if(!Plat.iapOn())return'';const u=UI(),b=Plat.busy()?'disabled':'';
   if(SHOP_SKUS().some(k=>!Plat.known(k)))setTimeout(()=>Plat.loadProducts(),0);const note=Plat.storeNote();
-  return`${starterCard(b)}<div class="card"><div class="sh">${icon('gem')} <span class="grow">Gem shop</span><b class="gold">${gems()} gems</b></div><div class="sub">Gems buy permanent Equipment. 100 gems is one Gold item.</div>
+  return`${starterCard(b)}<div class="card"><div class="sh">${icon('gem')} <span class="grow">Gem shop</span><b class="gold">${gems()} gems</b></div><div class="sub">Gems buy permanent Equipment, GTP swaps, and Prism Press (pushing cards to 100–104 OVR). 100 gems is one Gold item.</div>
   ${SHOP_PACKS.map(p=>`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('sparkle')}</span><div class="grow"><b>${p.gems.toLocaleString()} gems</b>${p.tag?` <span class="gold">${p.tag}</span>`:''}</div><button class="sm" aria-label="Buy ${p.gems} gems" onclick="shopBuy('${p.sku}')" ${b}>${Plat.price(p.sku,p.usd)}</button></div>`).join('')}
   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('ban')}</span><div class="grow"><b>Remove Ads</b><div class="sub">Permanently removes banner ads. Rewarded videos remain completely optional.</div></div>${noAds()?'<b class="gold">Owned</b>':`<button class="sm" aria-label="Buy Remove Ads" onclick="shopBuy('${SHOP_NOADS.sku}')" ${b}>${Plat.price(SHOP_NOADS.sku,SHOP_NOADS.usd)}</button>`}</div>
   ${u.shopMsg?`<div class="ev good" style="margin-top:10px">${esc(u.shopMsg)}</div>`:''}
   <button class="ghost sm" style="margin-top:12px;width:100%" onclick="shopRestore()" ${b}>Restore purchases</button>
   ${note?`<div class="sub" style="margin-top:10px;font-size:.72rem;word-break:break-word">${esc(note)}</div>`:''}</div>`;}
+function dailySupplyDropCard(){
+  if(!Plat.adsOn())return'';
+  const can=typeof canClaimSupplyDrop==='function'?canClaimSupplyDrop():true;
+  const adOk=typeof canWatchBonusAd==='function'?canWatchBonusAd('shop_supply_drop'):true;
+  const busy=Plat.busy()?'disabled':'';
+  return`<div class="card supply-drop"><div class="sh">${icon('gift')} <span class="grow">Daily Supply Drop</span><span class="pill gold">1×/day</span></div><div class="row" style="margin-top:10px;flex-wrap:nowrap"><div class="grow"><b>+5 Gems &amp; +5 GTP</b><div class="sub">Free daily boost for watching one short rewarded ad.</div></div>${can&&adOk?`<button class="sm" onclick="claimDailySupplyDrop()" ${busy}>Watch Ad</button>`:!can?'<span class="pill good">Claimed today</span>':'<span class="sub">Ad cap reached</span>'}</div></div>`;
+}
+function claimDailySupplyDrop(){
+  if(Plat.busy()||!Plat.adsOn())return;
+  if(typeof canClaimSupplyDrop==='function'&&!canClaimSupplyDrop())return;
+  if(typeof canWatchBonusAd==='function'&&!canWatchBonusAd('shop_supply_drop'))return;
+  const go=Plat.ad();
+  render();
+  go.then(ok=>{
+    if(!ok){render();return;}
+    addGems(5);
+    setGtp(gtpBank()+5);
+    if(typeof markSupplyDropClaimed==='function')markSupplyDropClaimed();
+    if(typeof recordAdCompletion==='function')recordAdCompletion('shop_supply_drop');
+    platToast('Daily Supply Drop claimed: +5 Gems & +5 GTP!');
+    render();
+  });
+}
+function rvTry(reason){
+  if(Plat.busy()||globalThis.__witnessApi||globalThis.__io)return false;
+  if((typeof REPLAY!=='undefined'&&REPLAY)||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF))return false;
+  const last=+Store.get('bag_review_at')||0;
+  if(last&&Date.now()-last<45*86400000)return false;
+  Store.set('bag_review_at',String(Date.now()));
+  setTimeout(()=>{Plat.review();},800);
+  return true;
+}
 // end of a career: the gems card, with dual-choice Token or rewarded ad that doubles this career's gems and GTP (never Rookie or Daily Build)
 function applyCareerDouble(method,run){run=run||S;if(!run||run.dbl||run.stage!=='end'||run.daily||run.diff==='rookie'||!run.gemsRun)return false;
   const g=run.gemsRun,t=run.gtpRun||0,lbl=method==='token'?'GOAT Token bonus':'Ad bonus';
@@ -181,7 +291,7 @@ function rewardCard(){if(!S.gemsRun)return'';
   const ok=typeof canUseBonus==='function'?canUseBonus('career_double'):(!S.dbl&&!S.daily&&S.diff!=='rookie'&&S.stage==='end');
   const hasTok=typeof canSpendToken==='function'&&canSpendToken(),hasAd=Plat.adsOn()&&(typeof canWatchBonusAd==='function'?canWatchBonusAd('career_double'):true);
   const can=ok&&(hasTok||hasAd),via=hasAd?'Token or Ad':'GOAT Token';
-  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">+${S.gemsRun} gems${S.dbl?' <span class="gold">· doubled</span>':''}</span><b class="gold">${gems()} total</b></div><div class="sub">Spend them on permanent Equipment from the menu. Better careers pay more: ${[['Role Player'],['Solid Starter'],['All-Star'],['Hall of Famer'],['🐐 THE GOAT','THE GOAT']].map(([t,l])=>`${l||t} ${Math.round(GEM_TIER[t]*EARN)}`).join(' · ')}${S.diff==='hof'?' (×1.5 on Hall of Fame)':''}.</div>
+  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">+${S.gemsRun} gems${S.dbl?' <span class="gold">· doubled</span>':''}</span><b class="gold">${gems()} total</b></div><div class="sub">Spend them on permanent Equipment from the menu. Better careers pay more: ${[['Role Player'],['Solid Starter'],['All-Star'],['Hall of Famer'],['🐐 THE GOAT','THE GOAT']].map(([t,l])=>`${l||t} ${Math.round(GEM_TIER[t]*EARN)}`).join(' · ')}${S.diff==='goat'?' (×3 on GOAT)':S.diff==='hof'?' (×1.5 on Hall of Fame)':''}.</div>
   ${can?`<button class="wide" style="margin-top:12px" onclick="openBonusSheet('career_double')" ${Plat.busy()?'disabled':''}>${icon('sparkle','ici')}Double Rewards (${via}) · +${S.gemsRun*2} gems${S.gtpRun?` & +${S.gtpRun*2} GTP`:''}</button>`:''}</div>`;}
 function doubleRewards(){if(S.dbl||Plat.busy()||S.stage!=='end')return;const run=S;const go=Plat.ad();render();
   go.then(ok=>{if(!ok||run.dbl){render();return;}if(typeof recordAdCompletion==='function')recordAdCompletion('career_double');applyCareerDouble('ad',run);});}

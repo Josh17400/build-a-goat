@@ -3,13 +3,13 @@
 // Covers all 7 Engine v2 playstyles: showtime, space, grind, motion, towers, iso, hybrid.
 const RANKED_BOTS=(()=>{
   const BANDS=[
-    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:-2},
-    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:-1},
-    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:0},
-    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:1},
-    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:2},
-    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:3},
-    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:5}
+    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:42},
+    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:46},
+    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:50},
+    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:55},
+    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:60},
+    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:68},
+    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:78}
   ];
   const ARCH_BASE={
     floor:  {close:76,mid:82,three:82,ft:84,fade:66,layup:82,dunk:62,post:52,hook:48,pass:94,handle:93,perD:78,intD:54,stl:80,blk:44,lat:82,oreb:46,dreb:62,speed:86,vert:74,str:66,stam:88,iq:93,cons:82,offb:88},

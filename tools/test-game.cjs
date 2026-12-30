@@ -46,10 +46,13 @@ function fakeShell(saved) {
     ads: { available: () => false, showBanner() {}, removeBanner() {}, onBanner() {}, rewarded: () => Promise.resolve(false) },
     iap: { available: () => false, owned: () => Promise.resolve([]), getProducts: () => Promise.resolve([]), price: () => null },
     splash: { hide() {} },
+    notif: { available: () => false, status: () => Promise.resolve({ status: 'notDetermined' }), request: () => Promise.resolve({ granted: false, status: 'denied' }), schedule: () => Promise.resolve({ ok: false }), cancel: () => Promise.resolve({ ok: false }) },
+    share: () => Promise.resolve({ shared: false }),
+    review: () => Promise.resolve({ ok: false }),
   };
   // anything else the game asks of the shell is a harmless no-op
   const soft = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' || k === 'then' ? undefined : () => undefined) });
-  for (const k of ['store', 'app', 'ads', 'iap', 'splash']) shell[k] = soft(shell[k]);
+  for (const k of ['store', 'app', 'ads', 'iap', 'splash', 'notif']) shell[k] = soft(shell[k]);
   return { shell: soft(shell), calls };
 }
 
@@ -447,6 +450,7 @@ test('the double-rewards ad pays what it offered even if Build Another is tapped
   let settleAd = null;
   const { shell } = fakeShell();
   shell.ads.available = () => true;
+  shell.notif.available = () => true;
   shell.ads.showRewarded = () => new Promise((r) => { settleAd = r; });
   const { g } = launch(device(), { page: { shell }, withPage: true });
   ok(g.play(), 'the career ends');
@@ -1469,17 +1473,17 @@ test('Dual-choice bonus placements, 4/day ad cap, Extra Era Spin, Injury Rehab C
   ok(g.shopCard().includes('Permanently removes banner ads. Rewarded videos remain completely optional.'), 'Remove Ads copy updated');
   ok(g.dailyStripHTML().includes('Daily Streak') && g.dailyHubHTML().includes('GOAT Token Wallet') && g.drawerHTML().includes('Token'), 'Daily Strip, Hub & Drawer Token chip render');
 
-  // 2. Daily 4/day non-recap ad cap (career_double uncapped)
-  eq(g.adRemainingToday('2026-12-26'), 4);
-  for (let i = 0; i < 4; i++) {
+  // 2. Daily 6/day non-recap ad cap (career_double uncapped)
+  eq(g.adRemainingToday('2026-12-26'), 6);
+  for (let i = 0; i < 6; i++) {
     eq(g.canWatchBonusAd('era_spin', '2026-12-26'), true);
     g.recordAdCompletion('era_spin', '2026-12-26');
   }
-  eq(g.adRemainingToday('2026-12-26'), 0, '4 non-recap ads exhaust daily cap');
-  eq(g.canWatchBonusAd('secret_workout', '2026-12-26'), false, '5th non-recap ad blocked same day');
+  eq(g.adRemainingToday('2026-12-26'), 0, '6 non-recap ads exhaust daily cap');
+  eq(g.canWatchBonusAd('secret_workout', '2026-12-26'), false, '7th non-recap ad blocked same day');
   eq(g.canWatchBonusAd('career_double', '2026-12-26'), true, 'career_double remains uncapped');
-  eq(g.adRemainingToday('2026-12-27'), 4, 'next UTC day resets ad cap to 4/4');
-  // Clear bag_ad_day so today has 4/4 for interactive modal tests below
+  eq(g.adRemainingToday('2026-12-27'), 6, 'next UTC day resets ad cap to 6/6');
+  // Clear bag_ad_day so today has 6/6 for interactive modal tests below
   g.Store.remove('bag_ad_day');
 
   // 3. Extra Era Spin: requires spins <= 0, guaranteed different era, once/build, does NOT unlock GTP spin refund
@@ -1498,7 +1502,7 @@ test('Dual-choice bonus placements, 4/day ad cap, Extra Era Spin, Injury Rehab C
   ok(g.bonusSheetHTML().includes('Extra League Era Spin') && g.bonusSheetHTML().includes('Use 1 GOAT Token') && g.bonusSheetHTML().includes('Watch a Rewarded Ad'), 'dual-choice sheet shows both Token and Ad');
   adOutcome = false;
   await g.redeemBonus('ad');
-  eq([g.tokens(), g.adRemainingToday(), g.getS().era, g.getS().bonusSpinUsed, g.UI().bonusSheet], [2, 4, eraBefore, undefined, 'era_spin'], 'cancelled ad keeps token, ad cap, era and modal intact');
+  eq([g.tokens(), g.adRemainingToday(), g.getS().era, g.getS().bonusSpinUsed, g.UI().bonusSheet], [2, 6, eraBefore, undefined, 'era_spin'], 'cancelled ad keeps token, ad cap, era and modal intact');
 
   // Rewarded ad succeeds -> guaranteed different era, once/build, spins stays 0
   adOutcome = true;
@@ -1507,7 +1511,7 @@ test('Dual-choice bonus placements, 4/day ad cap, Extra Era Spin, Injury Rehab C
   eq(g.getS().bonusSpinUsed, true);
   eq(g.getS().spins, 0, 'S.spins untouched so paid GTP spin refund remains locked');
   ok(!g.setPerk('spin', -1) && g.getS().perks.spin === 1, 'paid GTP spin refund stays locked after bonus era spin');
-  eq(g.adRemainingToday(), 3, 'non-recap ad decremented daily cap to 3/4');
+  eq(g.adRemainingToday(), 5, 'non-recap ad decremented daily cap to 5/6');
   eq(g.canUseBonus('era_spin'), false, 'cannot use bonus era spin twice on same build');
 
   // 4. Transfer Portal Refresh + Secret Workout share S.extraDevUsed (1x/career)
@@ -2201,9 +2205,9 @@ test('Optical Prism icon & TestFlight Sandbox: strictly hidden/no-op on live bui
   eq(gTf.rankedProgress().qualifyingRetirements, 0, 'clearTestFlightSeed clears GOAT progress');
 });
 
-test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no perks/gear, 3x rewards, 5-build unlock & Legacy HOF preservation', () => {
+test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, GTP perks + career-only gear, 3x rewards, 5-build unlock & Legacy HOF preservation', () => {
   const dev = device();
-  const exports = EXPORTS.replace(/};$/, '') + ',DIFFS,GEM_MULT,EARN,GTP_EARN,RANKED_DIVISIONS,START_BUDGET_NOW:()=>START_BUDGET,chooseDiff,setPerk,traitLimit,wearGear,gearNote,startCareer,rankedProgress,recordGoatRetirement,isRankedUnlocked,markRankedCelebrated,isCardRankedEligible,eligibleGoatCards,legacyHofCards,rankCardList,saveHofCard,runUidOf,SUBKEYS,active,play:s=>globalThis.__play(s)};';
+  const exports = EXPORTS.replace(/};$/, '') + ',DIFFS,GEM_MULT,EARN,GTP_EARN,RANKED_DIVISIONS,START_BUDGET_NOW:()=>START_BUDGET,chooseDiff,setPerk,traitLimit,wearGear,gearNote,capturePeakCandidate,buildHofCardSnapshot,ovr,dsp,newPlayer,setS:s=>{S=s;},startCareer,rankedProgress,recordGoatRetirement,isRankedUnlocked,markRankedCelebrated,isCardRankedEligible,eligibleGoatCards,legacyHofCards,rankCardList,saveHofCard,runUidOf,SUBKEYS,active,play:s=>globalThis.__play(s)};';
   const win = runGame(gameScript(HTML), PLAY + exports, page([], { storage: dev }));
   const g = win.__g;
 
@@ -2215,13 +2219,13 @@ test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no 
   eq(g.RANKED_DIVISIONS.map((d) => d.gtp), [2, 3, 4, 6, 8, 10, 13], 'Ranked weekly division GTP payouts cut 2x');
   ok(g.DIFFS.goat.lg >= 5 && g.DIFFS.goat.devF < 1 && g.DIFFS.goat.aging > 1, 'GOAT league/dev/aging difficulty modifiers present');
 
-  // 2. Competitive GOAT Mode: GTP perks ENABLED on GOAT, Equipment boosts OFF on GOAT
+  // 2. Competitive GOAT Mode: GTP perks & Equipment ACTIVE in career; Equipment STRIPPED when minting 5v5 Ranked cards
   g.setGtp(500);
   g.chooseDiff('hof');
   ok(g.setPerk('pts', 2), 'can equip pts perk on HOF');
   ok(g.setPerk('trait3', 1), 'can equip trait3 perk on HOF');
   eq(g.traitLimit(), 3, 'HOF has 3 locked traits with perk');
-  g.Store.setJson('bag_gear', { shoes: 1 });
+  g.Store.setJson('bag_gear', { shoes: 3 });
   ok(g.gearNote() !== null, 'HOF sees equipment note');
 
   g.chooseDiff('goat');
@@ -2229,11 +2233,43 @@ test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no 
   eq(g.traitLimit(), 3, 'GOAT supports trait3 perk (traitLimit = 3)');
   ok(g.setPerk('pts', 1), 'setPerk enabled on GOAT');
   eq(g.START_BUDGET_NOW(), 135, 'GOAT budget updates to 135 after buying 3rd pts perk');
-  eq(g.gearNote(), null, 'equipment boosts remain disabled on GOAT (gearNote === null)');
+  const gNote = g.gearNote();
+  ok(gNote && gNote.ok && gNote.text.includes('not counted on 5v5 Ranked cards'), 'GOAT gearNote fires and clarifies 5v5 Ranked exclusion');
 
-  // Reset perks cleanly before simulating career
+  // Verify wearGear boosts GOAT in-career S.attrs (+6 speed, +6 vert) while 5v5 Ranked snapshot strips them cleanly
+  const sGear = g.getS();
+  for (const k of g.SUBKEYS) sGear.attrs[k] = 75;
+  const baseSpeed = sGear.attrs.speed, baseVert = sGear.attrs.vert;
+  const baseOvrDisp = g.dsp(g.ovr());
+  g.wearGear();
+  eq([sGear.attrs.speed, sGear.attrs.vert], [baseSpeed + 6, baseVert + 6], 'wearGear applies Gold Shoes +6 speed/+6 vert on GOAT career');
+  eq(sGear.gearApplied, { speed: 6, vert: 6 }, 'S.gearApplied records exact applied equipment boosts');
+  const peakStripped = g.capturePeakCandidate(5, 25, 82);
+  eq([peakStripped.attrs.speed, peakStripped.attrs.vert], [baseSpeed, baseVert], 'capturePeakCandidate strips +6 speed/+6 vert on GOAT');
+  eq(peakStripped.ovrDisplay, baseOvrDisp, 'capturePeakCandidate computes ovrDisplay from stripped attributes');
+  eq(peakStripped.gearStripped, true, 'capturePeakCandidate flags gearStripped=true');
+  sGear.rankPeak = peakStripped;
+  const mintedCard = g.buildHofCardSnapshot({ gp: 82, seasons: 1, pts: 1800, reb: 500, ast: 400, cnt: {} }, 120, 'All-Star');
+  eq([mintedCard.peak.attrs.speed, mintedCard.peak.attrs.vert], [baseSpeed, baseVert], 'minted 5v5 card strips Gold Shoes +6 speed/+6 vert');
+  eq(mintedCard.peak.ovrDisplay, baseOvrDisp, 'minted 5v5 card ovrDisplay excludes equipment boost');
+  eq([mintedCard.gearStripped, mintedCard.peak.gearStripped], [true, true], 'minted 5v5 card marks gearStripped=true');
+  eq(g.isCardRankedEligible(mintedCard), true, 'equipment-worn GOAT card remains 100% Ranked-eligible');
+  eq([sGear.attrs.speed, sGear.attrs.vert], [baseSpeed + 6, baseVert + 6], 'active GOAT career S.attrs stay boosted after peak snapshot');
+
+  // Daily Build keeps equipment completely disabled
+  sGear.daily = true;
+  eq(g.gearNote(), null, 'Daily Build keeps gearNote === null');
+  sGear.attrs.speed = 70; sGear.attrs.vert = 70;
+  g.wearGear();
+  eq([sGear.attrs.speed, sGear.attrs.vert, sGear.gearApplied], [70, 70, undefined], 'Daily Build keeps wearGear off');
+  sGear.daily = false;
+
+  // Reset perks, gear & fresh GOAT player cleanly before simulating career
+  g.Store.setJson('bag_gear', {});
   g.setPerk('pts', -3);
   g.setPerk('trait3', -1);
+  g.setS(g.newPlayer());
+  g.chooseDiff('goat');
   eq(g.START_BUDGET_NOW(), 60, 'GOAT base budget is 60 with 0 perks');
 
   // 3. Preserve an existing Legacy HOF card and complete a full GOAT career
@@ -2278,7 +2314,7 @@ test('GOAT Difficulty & Ranked Eligibility: lower budget, golden-age league, no 
 
 test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts, locker-room chemistry, zero-drift SimCast clock & boxFromEvents', () => {
   const dev = device();
-  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED_ENGINE_V,RANKED_STYLES,RANKED_STYLE_KEYS,RANKED_ALL_STYLES,STYLE_MATCHUP,styleMatchupEdge,matchupSummary,classifyPlayerStyle,classifyTeamStyle,RANKED_BOTS,rateRankedSquad,simRankedSeries,buildRankedSeriesBox,boxFromEvents,allocatePeriodClocks,formatClockDs,chemStateLabel,chemistryBonus,squadChemistry,applySeriesChemistry,isCardRankedEligible};';
+  const exports = EXPORTS.replace(/};$/, '') + ',SUBKEYS,RANKED_ENGINE_V,RANKED_STYLES,RANKED_STYLE_KEYS,RANKED_ALL_STYLES,STYLE_MATCHUP,styleMatchupEdge,matchupSummary,classifyPlayerStyle,classifyTeamStyle,RANKED_BOTS,rateRankedSquad,simRankedSeries,buildRankedSeriesBox,boxFromEvents,allocatePeriodClocks,formatClockDs,CHEM_MIN,CHEM_MAX,CHEM_START,chemStateLabel,chemistryBonus,chemStepOne,squadChemistry,applySeriesChemistry,rankedChemMeterHTML,isCardRankedEligible};';
   const g = runGame(gameScript(HTML), exports, page([], { storage: dev })).__g;
 
   eq(g.RANKED_ENGINE_V, 2, 'Ranked Engine is v2');
@@ -2369,25 +2405,61 @@ test('Ranked Engine v2: 7 styles, 12 antisymmetric counters, realistic blowouts,
     eq(fin.boxB.reduce((s, r) => s + r.pts, 0), fullBox.games[gi].scoreB, 'final boxFromEvents B reconciles with series box');
   }
 
-  // 5. Dynamic locker-room chemistry: slump/recovery sequence, guards, weekly soft reset
-  eq(g.squadChemistry('2026-12-28').value, 0, 'chemistry starts at 0');
+  // 5. Dynamic locker-room chemistry: 0-100 scale starting at 50, 1-3 pt/series curve, legacy migration, guards & weekly soft reset
+  eq([g.CHEM_MIN, g.CHEM_MAX, g.CHEM_START], [0, 100, 50], 'CHEM_MIN=0, CHEM_MAX=100, CHEM_START=50');
+  for (const bot of g.RANKED_BOTS) ok(bot.chem >= 40 && bot.chem <= 85, bot.id + ' chem in 40..85 (' + bot.chem + ')');
+  eq(g.squadChemistry('2026-12-28').value, 50, 'chemistry starts at 50 (Stable)');
+  eq(g.chemStateLabel(50), 'Stable', '50 is Stable');
+  eq([g.chemistryBonus(0), g.chemistryBonus(50), g.chemistryBonus(100)], [-0.3, 0, 0.3], 'chemistryBonus maps 0->-0.30, 50->0.00, 100->+0.30');
+  eq(g.chemStepOne(50, 0, true, false).delta, 1, '1st close win from 50 gives +1');
+  eq(g.chemStepOne(50, 0, true, true).delta, 2, '1st dominant sweep from 50 gives +2');
+  eq(g.chemStepOne(30, -2, true, true).delta, 3, 'slump rally (<50) + sweep strictly capped at +3');
+  eq(g.chemStepOne(50, 0, false, false).delta, -1, '1st close loss from 50 gives -1');
+  eq(g.chemStepOne(50, -3, false, true).delta, -3, 'loss skid + sweep strictly capped at -3');
+
+  const closeW = [true, false, true, true, false, true];
+  const sweepW = [true, true, true, true];
+  const closeL = [false, true, false, false, true, false];
+  const sweepL = [false, false, false, false];
   const seq = [
-    [false, -2], [false, -5], [false, -9], [false, -10],
-    [true, -5], [true, 1]
+    [true, sweepW, 52, 2],   // 4-0 sweep from 50 -> +2 (52)
+    [true, closeW, 54, 2],   // 2nd win in a row -> +2 (54)
+    [true, closeW, 57, 3],   // 3rd win in a row -> +3 (57)
+    [true, closeW, 60, 3],   // 4th win in a row -> +3 (60, not maxed in 4-6 games!)
+    [false, sweepL, 58, -2], // 0-4 swept loss -> -2 (58)
+    [false, closeL, 56, -2], // 2nd loss in a row -> -2 (56)
+    [false, closeL, 53, -3], // 3rd loss in a row -> -3 (53)
   ];
-  seq.forEach(([won, want], idx) => {
-    const r = g.applySeriesChemistry(won, [won], 'chem-m-' + idx, { day: '2026-12-28' });
-    eq(r.after, want, 'chemistry step ' + idx + ' -> ' + want);
+  seq.forEach(([won, games, want, wantDelta], idx) => {
+    const r = g.applySeriesChemistry(won, games, 'chem-m-' + idx, { day: '2026-12-28' });
+    eq([r.after, r.delta], [want, wantDelta], 'chemistry series ' + idx + ' -> ' + want + ' (delta ' + wantDelta + ')');
+    ok(Math.abs(r.delta) >= 1 && Math.abs(r.delta) <= 3, 'series delta strictly within 1..3');
   });
-  eq(g.applySeriesChemistry(false, [false], 'chem-m-0', { day: '2026-12-28' }).duplicate, true, 'duplicate matchId ignored');
-  eq(g.applySeriesChemistry(true, [true], 'chem-ex', { day: '2026-12-28', exhibition: true }).skipped, true, 'Exhibition cannot farm chemistry');
-  eq(g.applySeriesChemistry(false, [false], 'chem-def', { day: '2026-12-28', defense: true }).skipped, true, 'Offline defense cannot hurt chemistry');
-  g.applySeriesChemistry(true, [true, true], 'chem-boost', { day: '2026-12-28' }); // pushes chem positive (>= 8)
+  eq(g.applySeriesChemistry(true, sweepW, 'chem-m-0', { day: '2026-12-28' }).duplicate, true, 'duplicate matchId ignored');
+  eq(g.applySeriesChemistry(true, sweepW, 'chem-ex', { day: '2026-12-28', exhibition: true }).skipped, true, 'Exhibition cannot farm chemistry');
+  eq(g.applySeriesChemistry(false, sweepL, 'chem-def', { day: '2026-12-28', defense: true }).skipped, true, 'Offline defense cannot hurt chemistry');
+
+  // Sustained multi-series climb (~17 sweeps from 50) reaches 100 Unstoppable; weekly UTC reset pulls 25% toward 50 (90->80, 10->20)
+  for (let i = 0; i < 16; i++) g.applySeriesChemistry(true, sweepW, 'chem-climb-' + i, { day: '2026-12-28' });
   const beforeReset = g.squadChemistry('2026-12-28').value;
-  ok(beforeReset >= 8, 'chemistry climbed to Unstoppable (' + beforeReset + ')');
+  eq(beforeReset, 100, 'sustained win streak climbs to 100 Unstoppable');
   eq(g.chemStateLabel(beforeReset), 'Unstoppable');
-  const afterReset = g.squadChemistry('2027-01-05').value;
-  eq(afterReset, Math.floor(beforeReset * 0.5), 'weekly UTC boundary soft-resets chemistry halfway toward 0');
+  eq(g.squadChemistry('2027-01-05').value, 88, 'weekly UTC boundary pulls 100 -> 88');
+  g.Store.setJson('bag_rank_season', { chem: 90, chemScale: 2, chemWeek: '2026-W53' });
+  eq(g.squadChemistry('2027-01-05').value, 80, 'weekly UTC reset pulls 90 -> 80');
+  g.Store.setJson('bag_rank_season', { chem: 10, chemScale: 2, chemWeek: '2026-W53' });
+  eq(g.squadChemistry('2027-01-05').value, 20, 'weekly UTC reset pulls 10 -> 20');
+
+  // Legacy -10..+10 save auto-migrates cleanly to 0..100 (50 + raw*5), while explicit v2 0 stays 0
+  const wkNow = g.squadChemistry('2026-12-28').week;
+  g.Store.remove('bag_rank_squad');
+  g.Store.setJson('bag_rank_season', { chem: -4, chemStreak: -2, chemWeek: wkNow });
+  eq(g.squadChemistry('2026-12-28').value, 30, 'legacy -4 chemistry migrates to 30');
+  eq(g.Store.obj('bag_rank_season').chemScale, 2, 'legacy migration persists chemScale=2');
+  g.Store.setJson('bag_rank_season', { chem: 0, chemScale: 2, chemWeek: wkNow });
+  eq(g.squadChemistry('2026-12-28').value, 0, 'explicit v2 0 stays 0');
+  const meterHtml = g.rankedChemMeterHTML({ value: 50, label: 'Stable', streak: 0, bonus: 0 });
+  ok(meterHtml.includes('50/100') && meterHtml.includes('In Crisis (0)') && meterHtml.includes('Stable (50)') && meterHtml.includes('Unstoppable (100)'), 'rankedChemMeterHTML renders 0-100 scale labels');
 });
 
 test('Wave 1C Astra shared visuals: ArenaRenderer, AthleteRenderer, FoilRenderer & HomeArt load with zero runtime errors', () => {
@@ -2587,6 +2659,7 @@ test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double P
   const dev = device();
   const { shell } = fakeShell();
   shell.ads.available = () => true;
+  shell.notif.available = () => true;
   const pg = page([], { storage: dev, shell });
   pg.win.location = { search: '?dev=1' };
   const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,RANKED,RANKED_BOTS,SimCast,scStop,scSimSeries,rankedHTML,rankedTheaterHTML,saveHofCard,saveRankedSquad,recordGoatRetirement,prismPoints,canWatchBonusAd,recordAdCompletion,adRemainingToday,bonusCanUse,bonusAvailable,openBonusSheet,bonusMeta,runBonusAction,rkSetTab,setTokens};';
@@ -2594,12 +2667,12 @@ test('Defense Alerts, Cooldown Shield, Removed Sim Series & Post-Series Double P
   const g = win.__g;
   g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
 
-  // 1. ranked_double_pp ad-cap exemption (never burns or hits the 4/day Career ad cap)
+  // 1. ranked_double_pp ad-cap exemption (never burns or hits the 6/day Career ad cap)
   const day = '2026-12-28';
-  for (let i = 0; i < 4; i++) g.recordAdCompletion('era_spin', day);
-  eq(g.adRemainingToday(day), 0, '4/4 career ads used');
-  eq(g.canWatchBonusAd('era_spin', day), false, 'career ad blocked at 4/4');
-  eq(g.canWatchBonusAd('ranked_double_pp', day), true, 'ranked_double_pp exempt from 4/day career ad cap');
+  for (let i = 0; i < 6; i++) g.recordAdCompletion('era_spin', day);
+  eq(g.adRemainingToday(day), 0, '6/6 career ads used');
+  eq(g.canWatchBonusAd('era_spin', day), false, 'career ad blocked at 6/6');
+  eq(g.canWatchBonusAd('ranked_double_pp', day), true, 'ranked_double_pp exempt from 6/day career ad cap');
   g.recordAdCompletion('ranked_double_pp', day);
   eq(g.adRemainingToday(day), 0, 'ranked_double_pp completion does not distort career cap');
   eq(g.canWatchBonusAd('ranked_double_pp', day), true, 'ranked_double_pp stays available after completion');
@@ -2872,6 +2945,134 @@ test('Live Parallel OVR Boost, Center-in-Middle Court Order & Clickable Store Re
   g.openMenu('gear');
   const mHtml = g.menuHTML();
   ok(mHtml.includes('store-tabs') && mHtml.includes('Equipment') && mHtml.includes('Prism Press'), 'Shop page renders store-tabs alongside Equipment & Prism Press');
+});
+
+test('Growth & Monetization Wave: 6/day ad cap, Daily Supply Drop, Arcade 2x, rvTry 45d cooldown, Notif opt-in, Referrals & v1.2.0 What\'s New', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',AD_DAILY_CAP,PLAT_IDS,Plat,LB,WHATS_NEW_ITEMS,canClaimSupplyDrop,markSupplyDropClaimed,canDoubleArcade,markArcadeDoubled,canUseBonus,rvTry,dailySupplyDropCard,referralCardHTML,notifOptInCardHTML,rewardCard};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // 1. AD_DAILY_CAP === 6 + Daily Supply Drop (1x/day) + Arcade 2x (1x/day)
+  eq(g.AD_DAILY_CAP, 6, 'AD_DAILY_CAP === 6');
+  eq(g.canClaimSupplyDrop('2026-12-30'), true, 'Supply Drop available on fresh day');
+  eq(g.canUseBonus('shop_supply_drop', '2026-12-30'), true, 'canUseBonus(shop_supply_drop) true before claim');
+  g.markSupplyDropClaimed('2026-12-30');
+  eq(g.canClaimSupplyDrop('2026-12-30'), false, 'Supply Drop blocked after claiming same day');
+  eq(g.canUseBonus('shop_supply_drop', '2026-12-30'), false, 'canUseBonus(shop_supply_drop) false after claim');
+  eq(g.canClaimSupplyDrop('2026-12-31'), true, 'Supply Drop resets next UTC day');
+
+  eq(g.canDoubleArcade('2026-12-30'), true, 'Arcade 2x available on fresh day');
+  eq(g.canUseBonus('arcade_double', '2026-12-30'), false, 'canUseBonus(arcade_double) false with no pending reward');
+  win._arcLastReward = { mode: 'shootout', gems: 4, gtp: 10, doubled: false };
+  eq(g.canUseBonus('arcade_double', '2026-12-30'), true, 'canUseBonus(arcade_double) true when pending reward exists');
+  g.markArcadeDoubled('2026-12-30');
+  eq(g.canDoubleArcade('2026-12-30'), false, 'Arcade 2x blocked same day after doubling');
+  eq(g.canUseBonus('arcade_double', '2026-12-30'), false, 'canUseBonus(arcade_double) false after doubling');
+  eq(g.canDoubleArcade('2026-12-31'), true, 'Arcade 2x resets next UTC day');
+
+  // 2. rvTry 45-day cooldown on bag_review_at
+  eq(g.rvTry('retire'), true, 'first rvTry fires');
+  ok(Number(g.Store.get('bag_review_at')) > 0, 'bag_review_at persisted');
+  eq(g.rvTry('parallel'), false, 'rvTry blocked within 45-day cooldown');
+  g.Store.set('bag_review_at', String(win.Date.now() - 46 * 86400000));
+  eq(g.rvTry('ranked_win'), true, 'rvTry fires again after 45-day cooldown expires');
+
+  // 3. Plat.notif opt-in lifecycle (ask -> shouldPrompt after 1st career -> dismiss -> off)
+  eq(g.Plat.notif.pref(), 'ask', 'notif pref defaults to ask');
+  eq(g.Plat.notif.shouldPrompt(), false, 'notif prompt hidden before 1st career or streak');
+  g.hallAdd({ name: 'First GOAT', score: 210 });
+  eq(g.Plat.notif.shouldPrompt(), true, 'notif prompt activates after 1st career in dev/native');
+  const optHtml = g.notifOptInCardHTML();
+  ok(optHtml.includes('Enable Reminders') && !/NaN|undefined/.test(optHtml), 'notifOptInCardHTML renders cleanly');
+  g.Plat.notif.dismiss();
+  eq([g.Plat.notif.pref(), g.Plat.notif.shouldPrompt()], ['off', false], 'dismiss sets pref=off and hides prompt');
+
+  // 4. Referrals in ?dev=1 mock mode: self-redeem blocked, HOOP23 awards +25 Gems, double-redeem blocked
+  await g.LB.boot();
+  const myCode = g.LB.state.profile && g.LB.state.profile.friend_code;
+  ok(myCode && myCode.length >= 4, 'dev profile has friend_code (' + myCode + ')');
+  const selfRes = await g.LB.redeemReferral(myCode);
+  eq(selfRes.ok, false, 'self-referral rejected');
+  const gemsPre = g.gems();
+  const refRes = await g.LB.redeemReferral('HOOP23');
+  eq([refRes.ok, g.gems(), g.Store.get('bag_ref_redeemed')], [true, gemsPre + 25, '1'], 'HOOP23 awards +25 Gems and marks bag_ref_redeemed');
+  const dupRes = await g.LB.redeemReferral('HOOP23');
+  eq(dupRes.ok, false, 'double referral redeem rejected');
+
+  // 5. UI cards, rewardCard (x3 on GOAT) & refreshed v1.2.0 What's New
+  const refHtml = g.referralCardHTML('shop');
+  ok(refHtml.includes('Invite Friends') && refHtml.includes('+50 Gems') && !/NaN|undefined/.test(refHtml), 'referralCardHTML renders cleanly');
+  g.Store.remove('bag_supply_day');
+  const supHtml = g.dailySupplyDropCard();
+  ok(supHtml.includes('Daily Supply Drop') && supHtml.includes('+5 Gems') && !/NaN|undefined/.test(supHtml), 'dailySupplyDropCard renders cleanly');
+  const s = g.getS();
+  s.diff = 'goat'; s.gemsRun = 45; s.gtpRun = 60; s.stage = 'end';
+  const rewHtml = g.rewardCard();
+  ok(rewHtml.includes('×3 on GOAT') && !/NaN|undefined/.test(rewHtml), 'rewardCard shows ×3 on GOAT');
+  eq(g.WHATS_NEW_ITEMS.length, 6, 'WHATS_NEW_ITEMS has 6 v1.2.0 feature highlights');
+  const wnText = g.WHATS_NEW_ITEMS.map((x) => x[1] + ' ' + x[2]).join(' ');
+  ok(wnText.includes('GOAT Difficulty') && wnText.includes('100–104 OVR') && wnText.includes('0–100') && wnText.includes('Invite Friends'), 'WHATS_NEW_ITEMS covers all major v1.2.0 highlights');
+});
+
+test('Live Dev Message Board & Monthly Top-5 Leaderboard Rewards (Pro / HOF / GOAT)', async () => {
+  const dev = device();
+  const pg = page([], { storage: dev });
+  pg.win.location = { search: '?dev=1' };
+  const exports = EXPORTS.replace(/};$/, '') + ',PLAT_IDS,LB,prismPoints,tokens,setTokens,devBoardBannerHTML,devBoardModalHTML,monthlyClaimBannerHTML,monthlyRewardsCardHTML};';
+  const win = runGame(gameScript(HTML), exports, pg);
+  const g = win.__g;
+  g.PLAT_IDS.supabaseUrl = ''; g.PLAT_IDS.supabaseAnonKey = '';
+
+  // 1. MONTHLY_REWARDS Pro / HOF / GOAT escalation
+  const mr = g.LB.MONTHLY_REWARDS;
+  eq(mr.pro[0], { r: '1st', gems: 25, gtp: 25, pp: 0, tokens: 0 }, 'Pro #1 monthly payout');
+  eq(mr.hof[0], { r: '1st', gems: 50, gtp: 50, pp: 25, tokens: 0 }, 'HOF #1 monthly payout');
+  eq(mr.goat[0], { r: '1st', gems: 100, gtp: 100, pp: 75, tokens: 1 }, 'GOAT #1 monthly payout');
+  ok(mr.pro[0].gems < mr.hof[0].gems && mr.hof[0].gems < mr.goat[0].gems, 'Monthly rewards escalate Pro < HOF < GOAT');
+
+  // 2. Live Dev Message Board: load, unread badge, open -> bag_ann_seen persisted & unread cleared, modal renders Josh's Thank You post
+  await g.LB.loadAnnouncements();
+  ok(g.LB.state.announcements.items.length >= 1, 'at least 1 announcement loaded');
+  ok(g.LB.state.announcements.unread >= 1, 'unread starts >= 1 before opening');
+  const banHtml = g.devBoardBannerHTML();
+  const cleanHtml = (h) => h.replace(/typeof\s+[A-Za-z0-9_$.]+\s*!==?\s*'undefined'/g, '');
+  ok(banHtml.includes('Dev Message Board') && banHtml.includes('Thank You') && banHtml.includes('NEW') && !/NaN|undefined/.test(cleanHtml(banHtml)), 'devBoardBannerHTML renders unread Thank You post cleanly');
+
+  g.LB.openAnnouncements();
+  eq(g.LB.state.announcements.open, true, 'openAnnouncements opens modal');
+  eq(g.LB.state.announcements.unread, 0, 'openAnnouncements clears unread count');
+  ok(!!g.Store.get('bag_ann_seen'), 'bag_ann_seen persisted');
+  const modHtml = g.devBoardModalHTML();
+  ok(modHtml.includes('DEV MESSAGE BOARD') && modHtml.includes('PINNED') && modHtml.includes('Thank You') && !/NaN|undefined/.test(cleanHtml(modHtml)), 'devBoardModalHTML renders Josh pinned Thank You post cleanly');
+  g.LB.closeAnnouncements();
+  eq(g.LB.state.announcements.open, false, 'closeAnnouncements closes modal');
+
+  // 3. Monthly Top-5 Claim flow: credits Gems, GTP, PP, and GOAT Tokens (bypassing weekly token cap) + Prize Zone card
+  await g.LB.boot();
+  const mockObj = g.Store.obj('bag_lb_mock');
+  mockObj.monthly = {
+    pending: [{ id: 'p1', month: '2026-11', diff: 'goat', rank: 1, gems: 100, gtp: 100, pp: 75, tokens: 1 }],
+    recent_claimed: []
+  };
+  g.Store.setJson('bag_lb_mock', mockObj);
+  await g.LB.loadMonthlyRewards();
+  eq(g.LB.state.monthly.pending.length, 1, 'pending #1 GOAT payout loaded');
+  const claimBan = g.monthlyClaimBannerHTML();
+  ok(claimBan.includes('Claim Monthly Rewards') && claimBan.includes('#1') && !/NaN|undefined/.test(cleanHtml(claimBan)), 'monthlyClaimBannerHTML renders pending GOAT payout');
+
+  const gPre = g.gems(), gtpPre = g.gtpBank(), ppPre = g.prismPoints();
+  g.setTokens(2); // weekly skill cap is 2; monthly GOAT reward must still add +1 -> 3
+  const claimRes = await g.LB.claimMonthlyRewards();
+  eq(claimRes.ok, true, 'claimMonthlyRewards succeeds');
+  eq([g.gems(), g.gtpBank(), g.prismPoints(), g.tokens()], [gPre + 100, gtpPre + 100, ppPre + 75, 3], 'claim credits +100 Gems, +100 GTP, +75 PP, +1 Token');
+  eq(g.LB.state.monthly.pending.length, 0, 'pending cleared after claim');
+
+  const goatCardHtml = g.monthlyRewardsCardHTML('goat', 1);
+  ok(goatCardHtml.includes('Monthly Top-5 Rewards') && goatCardHtml.includes('Currently #1') && goatCardHtml.includes('Monthly Prize Zone') && goatCardHtml.includes('mlb-row mine') && !/NaN|undefined/.test(cleanHtml(goatCardHtml)), 'monthlyRewardsCardHTML highlights #1 GOAT Prize Zone');
 });
 
 (async () => {

@@ -2089,3 +2089,625 @@ end;
 $$;
 
 grant execute on function public.save_ranked_squad(text, jsonb, integer, integer, text, integer) to anon, authenticated;
+
+-- ============================================================================
+-- v1.2.2 Chemistry 0-100 Scale Migration (idempotent)
+-- Defaults chemistry / chem_a / chem_b to 50 (range 0..100), migrates any
+-- legacy -10..10 rows via 50 + val * 5, and updates save_ranked_squad +
+-- submit_ranked_match clamps to match live Supabase 1:1.
+-- ============================================================================
+alter table public.ranked_squads
+  alter column chemistry set default 50;
+
+alter table public.ranked_matches
+  alter column chem_a set default 50,
+  alter column chem_b set default 50;
+
+update public.ranked_squads
+  set chemistry = greatest(0, least(100, 50 + chemistry * 5))
+  where chemistry between -10 and 10;
+
+update public.ranked_matches
+  set chem_a = case when chem_a between -10 and 10 then greatest(0, least(100, 50 + chem_a * 5)) else greatest(0, least(100, chem_a)) end,
+      chem_b = case when chem_b between -10 and 10 then greatest(0, least(100, 50 + chem_b * 5)) else greatest(0, least(100, chem_b)) end
+  where chem_a between -10 and 10 or chem_b between -10 and 10;
+
+alter table public.ranked_squads
+  drop constraint if exists ranked_squads_chemistry_check;
+alter table public.ranked_squads
+  add constraint ranked_squads_chemistry_check check (chemistry between 0 and 100);
+
+create or replace function public.save_ranked_squad(
+  p_player_id text,
+  p_squad jsonb,
+  p_team_ovr integer default 85,
+  p_engine_version integer default 2,
+  p_style_id text default 'hybrid',
+  p_chemistry integer default 50
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  clean_style text := left(coalesce(nullif(trim(p_style_id), ''), 'hybrid'), 24);
+  clean_chem integer := greatest(0, least(100, coalesce(p_chemistry, 50)));
+  clean_ev integer := greatest(1, least(99, coalesce(p_engine_version, 2)));
+  rev integer;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if jsonb_typeof(p_squad) <> 'array' or jsonb_array_length(p_squad) <> 5 then
+    return jsonb_build_object('ok', false, 'error', 'squad must be a 5-card array');
+  end if;
+
+  insert into public.ranked_squads (
+    player_id, revision, squad, team_ovr, active, engine_version, style_id, chemistry, updated_at
+  )
+  values (
+    pid, 1, p_squad, greatest(40, least(104, coalesce(p_team_ovr, 85))), true,
+    clean_ev, clean_style, clean_chem, now()
+  )
+  on conflict (player_id) do update
+    set revision = public.ranked_squads.revision + 1,
+        squad = excluded.squad,
+        team_ovr = excluded.team_ovr,
+        active = true,
+        engine_version = excluded.engine_version,
+        style_id = excluded.style_id,
+        chemistry = excluded.chemistry,
+        updated_at = now()
+  returning revision into rev;
+
+  return jsonb_build_object('ok', true, 'revision', rev, 'engine_version', clean_ev, 'style_id', clean_style, 'chemistry', clean_chem);
+end;
+$$;
+
+create or replace function public.submit_ranked_match(
+  p_player_id text,
+  p_season_id date,
+  p_opponent_id text default null,
+  p_bot_id text default null,
+  p_challenger_won boolean default false,
+  p_wins_a integer default 0,
+  p_wins_b integer default 0,
+  p_mmr_delta integer default 0,
+  p_summary jsonb default '{}'::jsonb,
+  p_engine_version integer default 2,
+  p_match_seed text default null,
+  p_chem_a integer default 50,
+  p_chem_b integer default 50,
+  p_result_digest text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  opp text := nullif(trim(coalesce(p_opponent_id, '')), '');
+  bot text := nullif(trim(coalesce(p_bot_id, '')), '');
+  wa integer := greatest(0, least(4, coalesce(p_wins_a, 0)));
+  wb integer := greatest(0, least(4, coalesce(p_wins_b, 0)));
+  delta integer := greatest(-60, least(60, coalesce(p_mmr_delta, 0)));
+  clean_ev integer := greatest(1, least(99, coalesce(p_engine_version, 2)));
+  clean_ca integer := greatest(0, least(100, coalesce(p_chem_a, 50)));
+  clean_cb integer := greatest(0, least(100, coalesce(p_chem_b, 50)));
+  cur_mmr integer := 1000;
+  new_mmr integer;
+  mid uuid;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'player_id required');
+  end if;
+  if (opp is null and bot is null) or (opp is not null and bot is not null) then
+    return jsonb_build_object('ok', false, 'error', 'specify exactly one of opponent_id or bot_id');
+  end if;
+
+  insert into public.ranked_ratings (season_id, player_id, mmr, peak_mmr)
+  values (p_season_id, pid, 1000, 1000)
+  on conflict (season_id, player_id) do nothing;
+
+  select mmr into cur_mmr from public.ranked_ratings
+  where season_id = p_season_id and player_id = pid
+  for update;
+
+  -- Enforce AI 1150 MMR ceiling server-side
+  if bot is not null and delta > 0 then
+    if cur_mmr >= 1150 then delta := 0;
+    else delta := least(delta, 1150 - cur_mmr);
+    end if;
+  end if;
+
+  new_mmr := greatest(100, least(3500, cur_mmr + delta));
+
+  -- Challenger-only MMR update (defender never loses MMR while offline)
+  update public.ranked_ratings
+    set mmr = new_mmr,
+        peak_mmr = greatest(peak_mmr, new_mmr),
+        wins = wins + case when p_challenger_won then 1 else 0 end,
+        losses = losses + case when p_challenger_won then 0 else 1 end,
+        human_games = human_games + case when opp is not null then 1 else 0 end,
+        last_match_at = now()
+    where season_id = p_season_id and player_id = pid;
+
+  insert into public.ranked_matches (
+    season_id, challenger_id, opponent_id, bot_id,
+    challenger_won, wins_a, wins_b, mmr_before, mmr_delta, summary,
+    engine_version, match_seed, chem_a, chem_b, result_digest
+  ) values (
+    p_season_id, pid, opp, bot,
+    p_challenger_won, wa, wb, cur_mmr, new_mmr - cur_mmr, coalesce(p_summary, '{}'::jsonb),
+    clean_ev, left(coalesce(p_match_seed, ''), 64), clean_ca, clean_cb, left(coalesce(p_result_digest, ''), 64)
+  ) returning id into mid;
+
+  -- Defense Cooldown Shield: 4h after defense loss, 30m breather after defense win (skip seed_test_%)
+  if opp is not null and opp not like 'seed_test_%' then
+    update public.ranked_squads
+      set defense_shield_until = greatest(
+        coalesce(defense_shield_until, now()),
+        now() + case when p_challenger_won then interval '4 hours' else interval '30 minutes' end
+      )
+      where player_id = opp;
+  end if;
+
+  return jsonb_build_object('ok', true, 'match_id', mid, 'mmr', new_mmr, 'delta', new_mmr - cur_mmr, 'engine_version', clean_ev);
+end;
+$$;
+
+grant execute on function public.save_ranked_squad(text, jsonb, integer, integer, text, integer) to anon, authenticated;
+grant execute on function public.submit_ranked_match(text, date, text, text, boolean, integer, integer, integer, jsonb, integer, text, integer, integer, text) to anon, authenticated;
+
+-- ============================================================================
+-- v1.2.3 Referrals Migration (idempotent)
+-- Adds public.referrals (+50 Gems & +50 PP per friend up to 10 friends for the
+-- referrer, +25 free Gems for the invitee, auto-adds accepted friendship) plus
+-- redeem_referral_code, get_referral_status, and claim_referral_rewards RPCs.
+-- ============================================================================
+create table if not exists public.referrals (
+  id uuid primary key default gen_random_uuid(),
+  referrer_id text not null references public.profiles(player_id) on delete cascade,
+  invitee_id text not null unique references public.profiles(player_id) on delete cascade,
+  code_used text not null,
+  referrer_rewarded boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint referrals_no_self check (referrer_id <> invitee_id)
+);
+
+create index if not exists idx_referrals_referrer on public.referrals(referrer_id, referrer_rewarded);
+
+alter table public.referrals enable row level security;
+
+create or replace function public.redeem_referral_code(
+  p_player_id text,
+  p_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  clean text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  ref_id text;
+  ref_name text;
+begin
+  if pid = '' then
+    return jsonb_build_object('ok', false, 'error', 'Missing player profile');
+  end if;
+  if length(clean) < 4 then
+    return jsonb_build_object('ok', false, 'error', 'Invalid invite code');
+  end if;
+  if not exists (select 1 from public.profiles where player_id = pid) then
+    return jsonb_build_object('ok', false, 'error', 'Missing player profile');
+  end if;
+  if exists (select 1 from public.referrals where invitee_id = pid) then
+    return jsonb_build_object('ok', false, 'error', 'You have already redeemed an invite code');
+  end if;
+
+  select player_id, display_name into ref_id, ref_name
+  from public.profiles
+  where upper(friend_code) = clean
+  limit 1;
+
+  if ref_id is null then
+    return jsonb_build_object('ok', false, 'error', 'Invite code not found');
+  end if;
+  if ref_id = pid then
+    return jsonb_build_object('ok', false, 'error', 'You cannot redeem your own invite code');
+  end if;
+
+  insert into public.referrals (referrer_id, invitee_id, code_used)
+  values (ref_id, pid, clean);
+
+  -- Auto-connect referrer and invitee as friends if not already connected
+  insert into public.friendships (requester_id, addressee_id, status)
+  values (least(ref_id, pid), greatest(ref_id, pid), 'accepted')
+  on conflict do nothing;
+
+  return jsonb_build_object(
+    'ok', true,
+    'gems_awarded', 25,
+    'referrer_id', ref_id,
+    'referrer_name', ref_name
+  );
+end;
+$$;
+
+create or replace function public.get_referral_status(
+  p_player_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  inv_cnt integer := 0;
+  rew_cnt integer := 0;
+  unclaimed integer := 0;
+  cap integer := 10;
+  did_redeem boolean := false;
+  ref_name text := null;
+begin
+  if pid = '' then
+    return jsonb_build_object(
+      'invited_count', 0, 'rewarded_count', 0, 'reward_cap', cap,
+      'unclaimed_count', 0, 'redeemed', false, 'redeemed_by', null
+    );
+  end if;
+
+  select count(*)::integer,
+         count(*) filter (where referrer_rewarded)::integer
+    into inv_cnt, rew_cnt
+  from public.referrals
+  where referrer_id = pid;
+
+  unclaimed := greatest(0, least(inv_cnt, cap) - rew_cnt);
+
+  select true, p.display_name
+    into did_redeem, ref_name
+  from public.referrals r
+  join public.profiles p on p.player_id = r.referrer_id
+  where r.invitee_id = pid
+  limit 1;
+
+  return jsonb_build_object(
+    'invited_count', coalesce(inv_cnt, 0),
+    'rewarded_count', coalesce(rew_cnt, 0),
+    'reward_cap', cap,
+    'unclaimed_count', coalesce(unclaimed, 0),
+    'redeemed', coalesce(did_redeem, false),
+    'redeemed_by', ref_name
+  );
+end;
+$$;
+
+create or replace function public.claim_referral_rewards(
+  p_player_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  cap integer := 10;
+  already_rew integer := 0;
+  avail integer := 0;
+  claimed integer := 0;
+begin
+  if pid = '' then
+    return jsonb_build_object('claimed_count', 0, 'gems_awarded', 0, 'pp_awarded', 0, 'rewarded_total', 0, 'reward_cap', cap);
+  end if;
+
+  select count(*) filter (where referrer_rewarded)::integer into already_rew
+  from public.referrals
+  where referrer_id = pid;
+
+  avail := greatest(0, cap - coalesce(already_rew, 0));
+
+  if avail > 0 then
+    with to_claim as (
+      select id from public.referrals
+      where referrer_id = pid and not referrer_rewarded
+      order by created_at asc
+      limit avail
+      for update skip locked
+    )
+    update public.referrals r
+      set referrer_rewarded = true
+    from to_claim c
+    where r.id = c.id;
+
+    get diagnostics claimed = row_count;
+  end if;
+
+  return jsonb_build_object(
+    'claimed_count', claimed,
+    'gems_awarded', claimed * 50,
+    'pp_awarded', claimed * 50,
+    'rewarded_total', coalesce(already_rew, 0) + claimed,
+    'reward_cap', cap
+  );
+end;
+$$;
+
+grant execute on function public.redeem_referral_code(text, text) to anon, authenticated;
+grant execute on function public.get_referral_status(text) to anon, authenticated;
+grant execute on function public.claim_referral_rewards(text) to anon, authenticated;
+
+-- ============================================================================
+-- v1.2.4 Live Dev Message Board + Monthly Top-5 Leaderboard Rewards (idempotent)
+-- Adds dev_announcements (seeded with pinned Thank You post), monthly_lb_snapshots,
+-- monthly_lb_payouts, RLS, _ensure_monthly_lb_snapshot, get_dev_announcements,
+-- get_monthly_lb_rewards, and claim_monthly_lb_rewards.
+-- ============================================================================
+create table if not exists public.dev_announcements (
+  id uuid primary key default gen_random_uuid(),
+  tag text not null default 'Update',
+  title text not null,
+  body text not null,
+  author text not null default 'Unleashed Gaming',
+  pinned boolean not null default false,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_dev_announcements_order
+  on public.dev_announcements (active, pinned desc, created_at desc);
+
+alter table public.dev_announcements enable row level security;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'dev_announcements' and policyname = 'dev_announcements_public_read'
+  ) then
+    create policy dev_announcements_public_read on public.dev_announcements
+      for select to anon, authenticated using (active = true);
+  end if;
+end;
+$$;
+
+insert into public.dev_announcements (id, tag, title, body, author, pinned, active)
+values (
+  '9e18bdd4-7eef-4678-9ce1-319a76ff7067',
+  'Thank You',
+  'Thank You for Playing Build a GOAT!',
+  'A huge thank you to everyone who has been playing Build a GOAT — it has been amazing to see! I could not keep pushing out these updates without everyone''s support, and I hope you all enjoy everything in this new update!',
+  'Unleashed Gaming',
+  true,
+  true
+)
+on conflict (id) do nothing;
+
+create table if not exists public.monthly_lb_snapshots (
+  month_start date not null,
+  diff text not null check (diff in ('pro', 'hof', 'goat')),
+  snapshotted_at timestamptz not null default now(),
+  primary key (month_start, diff)
+);
+
+create table if not exists public.monthly_lb_payouts (
+  id uuid primary key default gen_random_uuid(),
+  month_start date not null,
+  diff text not null check (diff in ('pro', 'hof', 'goat')),
+  rank integer not null check (rank between 1 and 5),
+  player_id text not null references public.profiles(player_id) on delete cascade,
+  goat_score integer not null default 0,
+  gems integer not null default 0,
+  gtp integer not null default 0,
+  pp integer not null default 0,
+  tokens integer not null default 0,
+  claimed_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (month_start, diff, player_id)
+);
+
+create index if not exists idx_monthly_lb_payouts_player
+  on public.monthly_lb_payouts (player_id, claimed_at, month_start desc);
+
+alter table public.monthly_lb_snapshots enable row level security;
+alter table public.monthly_lb_payouts enable row level security;
+
+create or replace function public._ensure_monthly_lb_snapshot(
+  p_month date
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  m_start date := date_trunc('month', p_month)::date;
+  d text;
+begin
+  if m_start >= date_trunc('month', now() at time zone 'utc')::date then
+    return;
+  end if;
+
+  foreach d in array array['pro', 'hof', 'goat'] loop
+    if exists (select 1 from public.monthly_lb_snapshots where month_start = m_start and diff = d) then
+      continue;
+    end if;
+
+    insert into public.monthly_lb_snapshots (month_start, diff)
+    values (m_start, d)
+    on conflict (month_start, diff) do nothing;
+
+    with best_per_player as (
+      select distinct on (cs.player_id)
+        cs.player_id,
+        cs.goat_score,
+        cs.created_at
+      from public.career_scores cs
+      where cs.diff = d
+      order by cs.player_id, cs.goat_score desc, cs.created_at asc
+    ),
+    top5 as (
+      select
+        player_id,
+        goat_score,
+        row_number() over (order by goat_score desc, created_at asc)::integer as rk
+      from best_per_player
+      order by goat_score desc, created_at asc
+      limit 5
+    )
+    insert into public.monthly_lb_payouts (month_start, diff, rank, player_id, goat_score, gems, gtp, pp, tokens)
+    select
+      m_start,
+      d,
+      t.rk,
+      t.player_id,
+      t.goat_score,
+      case d
+        when 'pro'  then case t.rk when 1 then 25  when 2 then 18 when 3 then 15 else 10 end
+        when 'hof'  then case t.rk when 1 then 50  when 2 then 35 when 3 then 25 else 18 end
+        when 'goat' then case t.rk when 1 then 100 when 2 then 75 when 3 then 60 else 45 end
+      end,
+      case d
+        when 'pro'  then case t.rk when 1 then 25  when 2 then 20 when 3 then 15 else 10 end
+        when 'hof'  then case t.rk when 1 then 50  when 2 then 35 when 3 then 25 else 18 end
+        when 'goat' then case t.rk when 1 then 100 when 2 then 75 when 3 then 60 else 45 end
+      end,
+      case d
+        when 'pro'  then 0
+        when 'hof'  then case t.rk when 1 then 25  when 2 then 20 when 3 then 15 else 10 end
+        when 'goat' then case t.rk when 1 then 75  when 2 then 55 when 3 then 45 else 30 end
+      end,
+      case when d = 'goat' and t.rk in (1, 2) then 1 else 0 end
+    from top5 t
+    on conflict (month_start, diff, player_id) do nothing;
+  end loop;
+end;
+$$;
+
+create or replace function public.get_dev_announcements(
+  p_limit integer default 20
+)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb)
+  from (
+    select id, tag, title, body, author, pinned, created_at
+    from public.dev_announcements
+    where active = true
+    order by pinned desc, created_at desc
+    limit greatest(1, least(50, coalesce(p_limit, 20)))
+  ) a;
+$$;
+
+create or replace function public.get_monthly_lb_rewards(
+  p_player_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  cur_m date := date_trunc('month', now() at time zone 'utc')::date;
+  prev_m date := (cur_m - interval '1 month')::date;
+  next_payout timestamptz := ((cur_m + interval '1 month') at time zone 'utc');
+  pend jsonb := '[]'::jsonb;
+  rec jsonb := '[]'::jsonb;
+begin
+  perform public._ensure_monthly_lb_snapshot(prev_m);
+
+  if pid <> '' then
+    select coalesce(jsonb_agg(to_jsonb(p) order by p.month_start desc, p.diff, p.rank), '[]'::jsonb)
+      into pend
+    from (
+      select id, month_start, diff, rank, goat_score, gems, gtp, pp, tokens
+      from public.monthly_lb_payouts
+      where player_id = pid and claimed_at is null
+    ) p;
+
+    select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb)
+      into rec
+    from (
+      select id, month_start, diff, rank, goat_score, gems, gtp, pp, tokens, claimed_at
+      from public.monthly_lb_payouts
+      where player_id = pid and claimed_at is not null
+      order by claimed_at desc
+      limit 12
+    ) r;
+  end if;
+
+  return jsonb_build_object(
+    'current_month', cur_m,
+    'next_payout_at', next_payout,
+    'pending', pend,
+    'recent_claimed', rec
+  );
+end;
+$$;
+
+create or replace function public.claim_monthly_lb_rewards(
+  p_player_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  pid text := trim(coalesce(p_player_id, ''));
+  cur_m date := date_trunc('month', now() at time zone 'utc')::date;
+  prev_m date := (cur_m - interval '1 month')::date;
+  items jsonb := '[]'::jsonb;
+  cnt integer := 0;
+  tot_gems integer := 0;
+  tot_gtp integer := 0;
+  tot_pp integer := 0;
+  tot_tok integer := 0;
+begin
+  if pid = '' then
+    return jsonb_build_object('claimed_count', 0, 'gems', 0, 'gtp', 0, 'pp', 0, 'tokens', 0, 'items', '[]'::jsonb);
+  end if;
+
+  perform public._ensure_monthly_lb_snapshot(prev_m);
+
+  with claimed as (
+    update public.monthly_lb_payouts
+      set claimed_at = now()
+    where player_id = pid and claimed_at is null
+    returning id, month_start, diff, rank, goat_score, gems, gtp, pp, tokens
+  )
+  select
+    count(*)::integer,
+    coalesce(sum(gems), 0)::integer,
+    coalesce(sum(gtp), 0)::integer,
+    coalesce(sum(pp), 0)::integer,
+    coalesce(sum(tokens), 0)::integer,
+    coalesce(jsonb_agg(to_jsonb(claimed) order by month_start desc, diff, rank), '[]'::jsonb)
+  into cnt, tot_gems, tot_gtp, tot_pp, tot_tok, items
+  from claimed;
+
+  return jsonb_build_object(
+    'claimed_count', coalesce(cnt, 0),
+    'gems', coalesce(tot_gems, 0),
+    'gtp', coalesce(tot_gtp, 0),
+    'pp', coalesce(tot_pp, 0),
+    'tokens', coalesce(tot_tok, 0),
+    'items', coalesce(items, '[]'::jsonb)
+  );
+end;
+$$;
+
+grant execute on function public.get_dev_announcements(integer) to anon, authenticated;
+grant execute on function public.get_monthly_lb_rewards(text) to anon, authenticated;
+grant execute on function public.claim_monthly_lb_rewards(text) to anon, authenticated;

@@ -15,6 +15,11 @@ export interface GameKitPlugin {
   requestReview(): Promise<void>;
   cloudGet(options: { key: string }): Promise<{ value: string | null }>;
   cloudPut(options: { key: string; value: string }): Promise<{ synced: boolean }>;
+  notifStatus(): Promise<{ status: 'authorized' | 'denied' | 'notDetermined' | 'provisional' }>;
+  notifRequest(): Promise<{ granted: boolean; status: string }>;
+  notifSchedule(options: { id: string; title?: string; body?: string; delaySec: number }): Promise<{ ok: boolean }>;
+  notifCancel(options?: { ids?: string[] }): Promise<{ ok: boolean }>;
+  shareContent(options: { text?: string; title?: string; url?: string; imageBase64?: string }): Promise<{ shared: boolean }>;
 }
 
 export declare const GameKit: GameKitPlugin;

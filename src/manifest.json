@@ -74,6 +74,7 @@
   "ui/splash.js",
   "ui/home.js",
   "ui/card-lightbox.js",
+  "ui/share-card.js",
   "ui/menu.js",
   "ui/settings.js",
   "ui/gear-shop.js",

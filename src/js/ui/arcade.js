@@ -121,6 +121,14 @@ const ARCADE_UI = (() => {
       .filter(([,amount]) => amount > 0)
       .map(([name,amount,label]) => `<span>${glyph(name)} +${number(amount)} ${label}</span>`).join('');
     const left = status[mode].left;
+    const dblRec = globalThis._arcLastReward && globalThis._arcLastReward.mode === mode ? globalThis._arcLastReward : null;
+    const canDbl = !!(dblRec && !dblRec.doubled && typeof bonusAvailable === 'function' && bonusAvailable('arcade_double'));
+    const dblVia = typeof bonusViaLabel === 'function' ? bonusViaLabel('arcade_double') : 'Token or Ad';
+    const dblBlock = dblRec && dblRec.doubled
+      ? `<div class="ev good" style="margin:8px 0;justify-content:center">${glyph('check')} <b>Arcade Rewards Doubled!</b></div>`
+      : canDbl
+        ? `<button type="button" class="wide arc-dbl-btn" onclick="openBonusSheet('arcade_double')">${glyph('sparkle')} Double Arcade Rewards (${dblVia}) · 1×/day</button>`
+        : '';
     return `<section class="card arc-summary">
       <div class="arc-banner">
         <div class="sh">${glyph('trophy')} ${r.practice ? 'Practice' : r.ok ? 'Scored run' : 'Daily limit'} · Final</div>
@@ -130,6 +138,7 @@ const ARCADE_UI = (() => {
       </div>
       <div class="arc-records">${stats.map(([label,value]) => `<div><b>${number(value)}</b>${label}</div>`).join('')}</div>
       ${rewards ? `<div class="arc-badges">${rewards}</div>` : `<div class="arc-note">${r.practice ? 'Practice only. No tries used or rewards earned.' : !r.ok ? 'Daily limit reached. This run was unscored.' : 'No new rewards this run.'}</div>`}
+      ${dblBlock}
       <p class="arc-note">${number(left)} scored ${left === 1 ? 'try' : 'tries'} left today · All-Time Best ${number(status[mode].best)}</p>
       ${actions(mode,left,true)}
       <button type="button" class="ghost arc-back" onclick="stopArcadeGame();render()">Back to Arcade Hub</button>
@@ -218,6 +227,11 @@ const ARCADE_UI = (() => {
     const prior = arcadeStatus()[g.mode].best || 0;
     const result = g.shoot ? shootoutFinish(g.results,g.scored) : combineFinish(g.results,g.scored);
     const best = g.scored && result.ok && result.score > prior;
+    const totGems = (result.gems || 0) + (result.overflowGems || 0);
+    const totGtp = result.gtp || 0;
+    globalThis._arcLastReward = (g.scored && result.ok && (totGems > 0 || totGtp > 0))
+      ? { mode: g.mode, gems: totGems, gtp: totGtp, doubled: false }
+      : null;
     recap = {mode:g.mode,result,best};
     state = 'summary';
     playSfx('buzzer');
@@ -1952,3 +1966,23 @@ const ARCADE_UI = (() => {
 function arcadeHTML() { return ARCADE_UI.html(); }
 function startArcadeGame(mode, scored) { ARCADE_UI.start(mode, scored); }
 function stopArcadeGame() { ARCADE_UI.stop(); }
+function arcadeDoublePending() {
+  const r = globalThis._arcLastReward;
+  return r && !r.doubled && ((r.gems || 0) > 0 || (r.gtp || 0) > 0) ? r : null;
+}
+function applyArcadeDouble() {
+  const r = arcadeDoublePending();
+  if (!r) return false;
+  if ((r.gems || 0) > 0 && typeof addGems === 'function') addGems(r.gems);
+  if ((r.gtp || 0) > 0 && typeof setGtp === 'function' && typeof gtpBank === 'function') setGtp(gtpBank() + r.gtp);
+  r.doubled = true;
+  if (typeof markArcadeDoubled === 'function') markArcadeDoubled();
+  if (typeof platToast === 'function') {
+    const parts = [];
+    if (r.gems > 0) parts.push(`+${r.gems} Gem${r.gems === 1 ? '' : 's'}`);
+    if (r.gtp > 0) parts.push(`+${r.gtp} GTP`);
+    platToast(`Arcade rewards doubled! ${parts.join(' & ')}`);
+  }
+  if (typeof render === 'function') render();
+  return true;
+}

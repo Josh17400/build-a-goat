@@ -4,7 +4,7 @@ function render(){if(REPLAY)return;syncPos();{const u=UI(),pk=(S.pend?S.pend.tit
 // the creator's preview card shrinks once you scroll into the options, so it never hides the grid
 function miniStage(){const st=typeof document!=='undefined'&&document.querySelector('.lookcard .stage');if(!st)return;const pin=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top||'64')+1;const on=st.classList.contains('mini'),want=on?(pin&&(window.scrollY||0)>60):(pin&&(window.scrollY||0)>120);if(want===on)return;const h0=st.offsetHeight;st.classList.toggle('mini',want);st.style.marginBottom=want?(10+h0-st.offsetHeight)+'px':'';}
 if(typeof addEventListener==='function')addEventListener('scroll',miniStage,{passive:true});
-let wnBooted=false;
+let wnBooted=false,lastRvRetireKey=null;
 function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st)UI().seq=null;
   const atHome=typeof appMode==='function'&&appMode()==='home';
   if((st==='build'||atHome)&&UI().intro==null&&!UI().introSeen&&!document.documentElement.classList.contains('wt')){UI().introSeen=1;if(Store.ok()&&!introSeen())UI().intro=0;}
@@ -54,7 +54,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
     h+=rivalryCard()+allTimeCard()+leagueCard();if(S.nba.length>1)h+=`<details class="card"><summary>📊 Season log · ${S.nba.length} season${S.nba.length===1?'':'s'}</summary>${seasonTable(true)}</details>`;
     h+=dock(dk);}
-  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();if(!globalThis.__io&&!REPLAY&&S.weeklyResult&&!S.weeklyResult.practice&&!S._wkSubmitted&&typeof WEEKLY!=='undefined'&&typeof WEEKLY.submitResult==='function'){S._wkSubmitted=true;WEEKLY.submitResult(S.weeklyResult);}h=endHTML();}
+  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();if(!globalThis.__io&&!REPLAY&&S.weeklyResult&&!S.weeklyResult.practice&&!S._wkSubmitted&&typeof WEEKLY!=='undefined'&&typeof WEEKLY.submitResult==='function'){S._wkSubmitted=true;WEEKLY.submitResult(S.weeklyResult);}if(!globalThis.__io&&!REPLAY&&typeof rvTry==='function'){const rvKey=`${S.runUid||''}|${S.name||''}|${S.nba?S.nba.length:0}|${S.diff||''}`;if(rvKey!==lastRvRetireKey){const c0=career(),sc0=goatScore(c0),[t0]=tierOf(sc0,c0),r0=(c0.cnt&&c0.cnt.Champion)||0,m0=(c0.cnt&&c0.cnt.MVP)||0;if(t0==='🐐 THE GOAT'||t0==='Hall of Famer'||r0>0||m0>0){lastRvRetireKey=rvKey;rvTry('retire');}}}h=endHTML();}
   if(UI().menu==='open')h+=drawerHTML();
   if(typeof overlayHTML==='function')h+=overlayHTML();
   app.innerHTML=h;iconize(app);if(typeof initCardGestures==='function')try{initCardGestures(app);}catch(e){console.warn(e);}try{fxBefore();sndReact();fxAfter();}catch(e){console.warn(e);}if(!app.contains(document.activeElement))document.body.classList.remove('kb');const d=app.querySelector('.dock');document.documentElement.style.setProperty('--dockH',(d?d.offsetHeight:0)+'px');}
@@ -162,10 +162,13 @@ function starting5RecommenderCard(){
   }
   const goatMinted=S.diff==='goat'&&!S.daily&&!S.weekly;
   const hofMinted=S.diff==='hof'&&!S.daily&&!S.weekly;
+  const allVault=typeof rankCardList==='function'?rankCardList():[];
+  const mintedCard=(goatMinted||hofMinted)?(allVault.find(c=>c&&c.name===S.name&&c.diff===S.diff)||allVault[0]||null):null;
+  const shareMintedBtn=mintedCard&&typeof shareTradingCard==='function'?`<button type="button" class="ghost sm share-btn" style="flex:none" onclick="shareTradingCard('${esc(mintedCard.id)}')">${typeof shareIconSVG==='function'?shareIconSVG():''} Share Card</button>`:'';
   return`<div class="card rk-rec">
     <div class="sh">🏆 <span class="grow">Your Starting 5 Needs…</span><b class="gold">${esc(badge)}</b></div>
-    ${goatMinted?`<div class="ev good" style="margin:0 0 8px">🃏 <span><b>Ranked GOAT Card minted!</b> ${esc(S.name)} is now in your Card Vault${S.rankProgressUpdate&&S.rankProgressUpdate.justUnlocked?' · 🎉 Ranked Starting 5 UNLOCKED!':''}.</span></div>`:''}
-    ${hofMinted?`<div class="ev" style="margin:0 0 8px">🏛️ <span><b>Legacy HOF Collectible minted!</b> Retire 5 GOAT-difficulty builds to play Rated Ranked Starting 5.</span></div>`:''}
+    ${goatMinted?`<div class="ev good" style="margin:0 0 8px;align-items:center">🃏 <span class="grow"><b>Ranked GOAT Card minted!</b> ${esc(S.name)} is now in your Card Vault${S.rankProgressUpdate&&S.rankProgressUpdate.justUnlocked?' · 🎉 Ranked Starting 5 UNLOCKED!':''}.</span>${shareMintedBtn}</div>`:''}
+    ${hofMinted?`<div class="ev" style="margin:0 0 8px;align-items:center">🏛️ <span class="grow"><b>Legacy HOF Collectible minted!</b> Retire 5 GOAT-difficulty builds to play Rated Ranked Starting 5.</span>${shareMintedBtn}</div>`:''}
     <div style="font-weight:800;font-size:1.05rem;margin-bottom:3px">Draft ${esc(rec.title)}</div>
     <div class="sub">${detail}</div>
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">

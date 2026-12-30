@@ -27,7 +27,12 @@
     showAchievements: unavailable,
     requestReview: unavailable,
     cloudGet: unavailable,
-    cloudPut: unavailable
+    cloudPut: unavailable,
+    notifStatus: unavailable,
+    notifRequest: unavailable,
+    notifSchedule: unavailable,
+    notifCancel: unavailable,
+    shareContent: unavailable
   };
 
   return {

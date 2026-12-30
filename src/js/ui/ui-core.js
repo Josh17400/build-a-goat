@@ -27,5 +27,5 @@ function iconize(root){leagueize(root);if(typeof EMOJI_ICON==='undefined')return
 const pips=n=>`<span class="pip">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
 const starsHTML=n=>`<span class="stars" role="img" aria-label="${n} of 5 stars">${[0,1,2,3,4].map(i=>`<svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" fill="${i<n?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('')}</span>`;
 function dock(inner){return inner?`<div class="dock"><div class="in">${inner}</div></div>`:'';}
-function overlayHTML(){return(UI().bonusSheet&&typeof bonusSheetHTML==='function'?bonusSheetHTML():'')+(typeof cardLightboxHTML==='function'?cardLightboxHTML():'');}
+function overlayHTML(){return(UI().bonusSheet&&typeof bonusSheetHTML==='function'?bonusSheetHTML():'')+(typeof cardLightboxHTML==='function'?cardLightboxHTML():'')+(typeof shareModalHTML==='function'?shareModalHTML():'')+(typeof devBoardModalHTML==='function'?devBoardModalHTML():'');}
 

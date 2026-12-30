@@ -10,12 +10,12 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
 const WHATS_NEW_V='1.2.0';
 const WHATS_NEW_ITEMS=[
-  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, GTP perks enabled (equipment off), and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
-  ['bulb','Team Playstyles, Synergy & 12 Tactical Counters','All 25 skills matter, majority playstyle synergy boosts cohesive rosters & flags misfits, real-basketball Rock-Paper-Scissors matchup counters, and Win/Loss Locker-Room Chemistry!'],
+  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with Equipment & GTP perks active in career (5v5 Ranked cards stay pure), the Lucky trait, and 3× Gems & GTP — retire 5 GOAT builds to unlock Ranked Starting 5!'],
+  ['prism','10-Tier Collector Cards & Over-99 Overclock','Custom player autographs, stitched jersey patch relics, parallel upgrades pushing cards to 100–104 OVR, 3D Collector Lightbox, and 1-tap Share Card PNGs!'],
+  ['court','Half-Court Starting 5, 4-Slot Loadouts & 0–100 Chemistry','3-over-2 broadcast half-court, 7 Team Playstyles & 12 Tactical Counters, 49 AI squads, 4 saved Loadouts, and earned 0–100 Locker-Room Chemistry!'],
   ['tv','Live View Broadcast & Realistic Blowouts','Watch Ranked games in Live View at 1× / 2× / 4× speed with ticking quarter clock, Basketball Game Flow tracker, Play-by-Play, and live-updating 10-player Box Score!'],
-  ['home','Unleashed Gaming Splash & Home Hub','Brand-new 4-pillar Home Screen (Build a GOAT, Ranked Starting 5, Basketball Arcade, Settings) with clean standalone mode navigation!'],
-  ['prism','Double-Tap Collector Cards & Parallel Reveal','Double-tap any card to enlarge in a 3D-tilting Collector Lightbox, plus a 70-shard Parallel Evolution Reveal!'],
-  ['bolt','2.5D Draft Combine Overhaul','Brand-new 2.5D broadcast Combine arena with articulated players, double-team reads, and court SFX!']];
+  ['trophy','Monthly Top-5 Leaderboard Rewards & Dev Message Board','Finish Top 5 each month across Pro, Hall of Fame & GOAT Global Leaderboards for recurring Gems, GTP, PP & GOAT Tokens, plus live updates on the Dev Message Board!'],
+  ['users','Invite Friends, Daily Supply Drop & Home Hub','Invite Friends (+50 Gems & +50 PP per friend), daily free Gem Shop Supply Drop, Unleashed Gaming splash, 4-pillar Home Hub, and upgraded 2.5D Draft Combine & Shootout with 2× daily bonus!']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}

@@ -9,6 +9,53 @@
 //     end-to-end in any browser. Under Witness / REPLAY / SAVE_OFF, LB does nothing.
 const LB=(()=>{
   const MOCK_KEY='bag_lb_mock';
+  const MONTHLY_REWARDS={
+    pro:[
+      {r:'1st',gems:25,gtp:25,pp:0,tokens:0},
+      {r:'2nd',gems:18,gtp:20,pp:0,tokens:0},
+      {r:'3rd',gems:15,gtp:15,pp:0,tokens:0},
+      {r:'4th–5th',gems:10,gtp:10,pp:0,tokens:0}
+    ],
+    hof:[
+      {r:'1st',gems:50,gtp:50,pp:25,tokens:0},
+      {r:'2nd',gems:35,gtp:35,pp:20,tokens:0},
+      {r:'3rd',gems:25,gtp:25,pp:15,tokens:0},
+      {r:'4th–5th',gems:18,gtp:18,pp:10,tokens:0}
+    ],
+    goat:[
+      {r:'1st',gems:100,gtp:100,pp:75,tokens:1},
+      {r:'2nd',gems:75,gtp:75,pp:55,tokens:1},
+      {r:'3rd',gems:60,gtp:60,pp:45,tokens:0},
+      {r:'4th–5th',gems:45,gtp:45,pp:30,tokens:0}
+    ]
+  };
+  const DEFAULT_ANNOUNCEMENTS=[{
+    id:'9e18bdd4-7eef-4678-9ce1-319a76ff7067',
+    tag:'Thank You',
+    title:'Thank You for Playing Build a GOAT!',
+    body:'A huge thank you to everyone who has been playing Build a GOAT — it has been amazing to see! I could not keep pushing out these updates without everyone\'s support, and I hope you all enjoy everything in this new update!',
+    author:'Unleashed Gaming',
+    pinned:true,
+    created_at:'2026-12-30T16:34:36.969309+00:00'
+  }];
+  function computeAnnUnread(items){
+    const list=Array.isArray(items)?items:[];
+    if(!list.length)return 0;
+    const seen=Store.get('bag_ann_seen')||'';
+    if(!seen)return 1;
+    const idx=list.findIndex(a=>a&&String(a.id)===seen);
+    if(idx===0)return 0;
+    if(idx>0)return Math.min(list.length,idx);
+    return list.length;
+  }
+  function curMonthStartIso(){
+    const now=new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1,0,0,0)).toISOString().slice(0,10);
+  }
+  function nextMonthStartIso(){
+    const now=new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1,0,0,0)).toISOString();
+  }
   const state={
     ready:false,loading:false,err:'',notice:'',
     profile:null, // {player_id, display_name, friend_code, source:'gamecenter'|'web'|'mock'}
@@ -19,7 +66,26 @@ const LB=(()=>{
     boards:null,
     activeBoard:null, // {id,name,invite_code,owner_id}
     boardRows:null,
-    busyAction:false
+    busyAction:false,
+    referral:{
+      loaded:false,busy:false,
+      invited_count:0,rewarded_count:0,reward_cap:10,unclaimed_count:0,
+      redeemed:Store.get('bag_ref_redeemed')==='1',redeemed_by:null,
+      err:'',msg:''
+    },
+    announcements:{
+      loaded:false,loading:false,
+      items:DEFAULT_ANNOUNCEMENTS.slice(),
+      unread:computeAnnUnread(DEFAULT_ANNOUNCEMENTS),
+      latestId:DEFAULT_ANNOUNCEMENTS[0].id,
+      open:false,err:''
+    },
+    monthly:{
+      loaded:false,loading:false,claiming:false,
+      current_month:curMonthStartIso(),
+      next_payout_at:nextMonthStartIso(),
+      pending:[],recent_claimed:[],msg:'',err:''
+    }
   };
 
   const wt=()=>!!globalThis.__witnessApi||!!globalThis.__io||typeof document!=='undefined'&&document.documentElement.classList.contains('wt');
@@ -120,6 +186,8 @@ const LB=(()=>{
     if(!Array.isArray(m.incoming))m.incoming=[{id:'req_demo_1',player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:SEED_PLAYERS[3].avatar_look,equipped_frame:SEED_PLAYERS[3].equipped_frame,equipped_title:SEED_PLAYERS[3].equipped_title,equipped_cosmetics:SEED_PLAYERS[3].equipped_cosmetics}];
     if(!Array.isArray(m.outgoing))m.outgoing=[];
     if(!Array.isArray(m.boards))m.boards=[{id:'brd_demo_1',name:'Squad GOAT Race',invite_code:'SQUAD1',owner_id:'gc_demo_2',members:['gc_demo_2','gc_demo_5']}];
+    if(!m.referrals||typeof m.referrals!=='object')m.referrals={invited_count:0,rewarded_count:0,reward_cap:10,unclaimed_count:0,redeemed:Store.get('bag_ref_redeemed')==='1',redeemed_by:null};
+    if(!m.monthly||typeof m.monthly!=='object')m.monthly={pending:[],recent_claimed:[]};
     return m;
   }
   function saveMock(m){Store.setJson(MOCK_KEY,m);}
@@ -544,14 +612,310 @@ const LB=(()=>{
     setTimeout(()=>submitCareer(),0);
   }
 
+  // ---------- referrals (Invite Friends: +50 Gems & +50 PP referrer, +25 Gems invitee) ----------
+  async function claimReferrals(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return{ok:false,gems_awarded:0,pp_awarded:0};
+    if(state.referral.busy)return{ok:false,gems_awarded:0,pp_awarded:0};
+    state.referral.busy=true;state.referral.err='';
+    try{
+      const me=await ensureProfile();
+      let res=null;
+      if(configured()){
+        res=await rpc('claim_referral_rewards',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        const rf=m.referrals;
+        const cap=rf.reward_cap||10;
+        const canClaim=Math.max(0,Math.min(rf.unclaimed_count||0,cap-(rf.rewarded_count||0)));
+        rf.rewarded_count=(rf.rewarded_count||0)+canClaim;
+        rf.unclaimed_count=0;
+        saveMock(m);
+        res={claimed_count:canClaim,gems_awarded:canClaim*50,pp_awarded:canClaim*50,rewarded_total:rf.rewarded_count,reward_cap:cap};
+      }
+      const g=Math.max(0,parseInt(res&&res.gems_awarded,10)||0);
+      const pp=Math.max(0,parseInt(res&&res.pp_awarded,10)||0);
+      if(g>0&&typeof addGems==='function')addGems(g);
+      if(pp>0&&typeof addPrismPoints==='function')addPrismPoints(pp);
+      if(res){
+        if(res.rewarded_total!=null)state.referral.rewarded_count=parseInt(res.rewarded_total,10)||0;
+        if(res.reward_cap!=null)state.referral.reward_cap=parseInt(res.reward_cap,10)||10;
+        state.referral.unclaimed_count=0;
+      }
+      if(g>0||pp>0){
+        const msg=`Friend invite bonus: +${g} Gems & +${pp} PP!`;
+        state.referral.msg=msg;
+        if(typeof platToast==='function')platToast(msg);
+      }
+      return{ok:true,gems_awarded:g,pp_awarded:pp,claimed_count:parseInt(res&&res.claimed_count,10)||0};
+    }catch(e){
+      state.referral.err=String(e&&e.message||e||'Could not claim referral rewards');
+      return{ok:false,error:state.referral.err,gems_awarded:0,pp_awarded:0};
+    }finally{
+      state.referral.busy=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  async function loadReferrals(autoClaim=true){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return state.referral;
+    if(!enabled())return state.referral;
+    try{
+      const me=await ensureProfile();
+      let res=null;
+      if(configured()){
+        res=await rpc('get_referral_status',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        res={...m.referrals};
+      }
+      if(res&&typeof res==='object'){
+        state.referral.loaded=true;
+        state.referral.invited_count=Math.max(0,parseInt(res.invited_count,10)||0);
+        state.referral.rewarded_count=Math.max(0,parseInt(res.rewarded_count,10)||0);
+        state.referral.reward_cap=Math.max(1,parseInt(res.reward_cap,10)||10);
+        state.referral.unclaimed_count=Math.max(0,parseInt(res.unclaimed_count,10)||0);
+        state.referral.redeemed=!!res.redeemed||Store.get('bag_ref_redeemed')==='1';
+        state.referral.redeemed_by=res.redeemed_by||null;
+        if(state.referral.redeemed)Store.set('bag_ref_redeemed','1');
+      }
+      if(autoClaim&&state.referral.unclaimed_count>0){
+        await claimReferrals();
+      }else if(typeof render==='function'){
+        render();
+      }
+      return state.referral;
+    }catch(e){
+      return state.referral;
+    }
+  }
+
+  async function redeemReferral(code){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return{ok:false,error:'Unavailable'};
+    code=cleanCode(code);
+    state.referral.err='';state.referral.msg='';
+    if(code.length<4){
+      state.referral.err='Enter a valid friend invite code.';
+      if(typeof render==='function')render();
+      return{ok:false,error:state.referral.err};
+    }
+    if(state.referral.redeemed||Store.get('bag_ref_redeemed')==='1'){
+      state.referral.redeemed=true;
+      state.referral.err='You have already redeemed a friend invite code.';
+      if(typeof render==='function')render();
+      return{ok:false,error:state.referral.err};
+    }
+    if(state.referral.busy)return{ok:false,error:'Busy'};
+    state.referral.busy=true;
+    if(typeof render==='function')render();
+    try{
+      const me=await ensureProfile();
+      if(me.friend_code&&cleanCode(me.friend_code)===code){
+        throw new Error('You cannot redeem your own invite code.');
+      }
+      let res=null;
+      if(configured()){
+        res=await rpc('redeem_referral_code',{p_player_id:me.player_id,p_code:code});
+        if(!res||!res.ok)throw new Error((res&&res.error)||'Invite code not found');
+      }else if(isMock()){
+        const m=loadMock();
+        const hit=SEED_PLAYERS.find(p=>cleanCode(p.friend_code)===code);
+        if(!hit)throw new Error(`No player found with invite code ${code}`);
+        if(m.referrals.redeemed)throw new Error('You have already redeemed a friend invite code.');
+        m.referrals.redeemed=true;
+        m.referrals.redeemed_by=hit.display_name;
+        if(!m.friends.includes(hit.player_id))m.friends.push(hit.player_id);
+        saveMock(m);
+        res={ok:true,gems_awarded:25,referrer_name:hit.display_name};
+      }else{
+        throw new Error('Connect online to redeem a friend invite code.');
+      }
+      const g=Math.max(0,parseInt(res&&res.gems_awarded,10)||25);
+      if(g>0&&typeof addGems==='function')addGems(g);
+      Store.set('bag_ref_redeemed','1');
+      state.referral.redeemed=true;
+      state.referral.redeemed_by=(res&&res.referrer_name)||code;
+      state.referral.msg=`Code redeemed! +${g} free Gems added${res&&res.referrer_name?' (added '+res.referrer_name+' as a friend!)':'.'}`;
+      if(typeof platToast==='function')platToast(`+${g} free Gems from friend invite!`);
+      state.referral.busy=false;
+      await loadReferrals(false);
+      if(state.tab==='friends')await loadFriends(state.diff);
+      return{ok:true,gems_awarded:g,referrer_name:state.referral.redeemed_by};
+    }catch(e){
+      state.referral.err=String(e&&e.message||e||'Could not redeem code');
+      return{ok:false,error:state.referral.err};
+    }finally{
+      state.referral.busy=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  // ---------- Live Dev Message Board ----------
+  function markAnnouncementsSeen(){
+    const id=state.announcements.latestId||(state.announcements.items[0]&&state.announcements.items[0].id)||'';
+    if(id)Store.set('bag_ann_seen',String(id));
+    state.announcements.unread=0;
+  }
+
+  async function loadAnnouncements(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return state.announcements.items;
+    }
+    state.announcements.loading=true;
+    state.announcements.err='';
+    try{
+      let items=DEFAULT_ANNOUNCEMENTS.slice();
+      if(configured()){
+        const rows=await rpc('get_dev_announcements',{p_limit:20});
+        if(Array.isArray(rows))items=rows.length?rows:DEFAULT_ANNOUNCEMENTS.slice();
+      }
+      state.announcements.items=items;
+      state.announcements.latestId=items[0]&&items[0].id!=null?String(items[0].id):null;
+      state.announcements.loaded=true;
+      if(state.announcements.open){
+        markAnnouncementsSeen();
+      }else{
+        state.announcements.unread=computeAnnUnread(items);
+      }
+      return items;
+    }catch(e){
+      state.announcements.err=String(e&&e.message||e||'Offline');
+      if(!state.announcements.items.length)state.announcements.items=DEFAULT_ANNOUNCEMENTS.slice();
+      state.announcements.latestId=state.announcements.items[0]&&state.announcements.items[0].id!=null?String(state.announcements.items[0].id):null;
+      state.announcements.unread=state.announcements.open?0:computeAnnUnread(state.announcements.items);
+      return state.announcements.items;
+    }finally{
+      state.announcements.loading=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  function openAnnouncements(){
+    state.announcements.open=true;
+    markAnnouncementsSeen();
+    if(!state.announcements.loaded)loadAnnouncements().catch(()=>{});
+    if(typeof render==='function')render();
+  }
+
+  function closeAnnouncements(){
+    state.announcements.open=false;
+    if(typeof render==='function')render();
+  }
+
+  // ---------- Monthly Top-5 Leaderboard Rewards ----------
+  async function loadMonthlyRewards(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return state.monthly;
+    }
+    state.monthly.loading=true;
+    state.monthly.err='';
+    try{
+      if(configured()){
+        const me=await ensureProfile();
+        const res=await rpc('get_monthly_lb_rewards',{p_player_id:me.player_id});
+        if(res&&typeof res==='object'){
+          state.monthly.current_month=res.current_month||curMonthStartIso();
+          state.monthly.next_payout_at=res.next_payout_at||nextMonthStartIso();
+          state.monthly.pending=Array.isArray(res.pending)?res.pending:[];
+          state.monthly.recent_claimed=Array.isArray(res.recent_claimed)?res.recent_claimed:[];
+          state.monthly.loaded=true;
+        }
+      }else{
+        const m=isMock()?loadMock():{monthly:{pending:[],recent_claimed:[]}};
+        const mm=m.monthly||{pending:[],recent_claimed:[]};
+        state.monthly.current_month=curMonthStartIso();
+        state.monthly.next_payout_at=nextMonthStartIso();
+        state.monthly.pending=Array.isArray(mm.pending)?mm.pending.slice():[];
+        state.monthly.recent_claimed=Array.isArray(mm.recent_claimed)?mm.recent_claimed.slice():[];
+        state.monthly.loaded=true;
+      }
+      return state.monthly;
+    }catch(e){
+      state.monthly.err=String(e&&e.message||e||'Could not load monthly rewards');
+      return state.monthly;
+    }finally{
+      state.monthly.loading=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  async function claimMonthlyRewards(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return{ok:false,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    }
+    if(state.monthly.claiming)return{ok:false,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    state.monthly.claiming=true;
+    state.monthly.err='';
+    state.monthly.msg='';
+    if(typeof render==='function')render();
+    try{
+      let res=null;
+      if(configured()){
+        const me=await ensureProfile();
+        res=await rpc('claim_monthly_lb_rewards',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        const pend=Array.isArray(m.monthly.pending)?m.monthly.pending.slice():[];
+        let g=0,gt=0,p=0,tk=0;
+        for(const it of pend){
+          g+=Math.max(0,parseInt(it&&it.gems,10)||0);
+          gt+=Math.max(0,parseInt(it&&it.gtp,10)||0);
+          p+=Math.max(0,parseInt(it&&it.pp,10)||0);
+          tk+=Math.max(0,parseInt(it&&it.tokens,10)||0);
+        }
+        m.monthly.recent_claimed=[...pend,...(m.monthly.recent_claimed||[])].slice(0,15);
+        m.monthly.pending=[];
+        saveMock(m);
+        res={claimed_count:pend.length,gems:g,gtp:gt,pp:p,tokens:tk,items:pend};
+      }
+      const gemsN=Math.max(0,parseInt(res&&res.gems,10)||0);
+      const gtpN=Math.max(0,parseInt(res&&res.gtp,10)||0);
+      const ppN=Math.max(0,parseInt(res&&res.pp,10)||0);
+      const tokN=Math.max(0,parseInt(res&&res.tokens,10)||0);
+      const cnt=Math.max(0,parseInt(res&&res.claimed_count,10)||0);
+      if(gemsN>0&&typeof addGems==='function')addGems(gemsN);
+      if(gtpN>0&&typeof setGtp==='function'&&typeof gtpBank==='function')setGtp(gtpBank()+gtpN);
+      if(ppN>0&&typeof addPrismPoints==='function')addPrismPoints(ppN);
+      if(tokN>0&&typeof setTokens==='function'&&typeof tokens==='function')setTokens(tokens()+tokN);
+      const parts=[];
+      if(gemsN>0)parts.push(`+${gemsN} Gems`);
+      if(gtpN>0)parts.push(`+${gtpN} GTP`);
+      if(ppN>0)parts.push(`+${ppN} PP`);
+      if(tokN>0)parts.push(`+${tokN} GOAT Token${tokN===1?'':'s'}`);
+      if(parts.length){
+        const msg=`Monthly Top-5 Rewards claimed: ${parts.join(' · ')}!`;
+        state.monthly.msg=msg;
+        if(typeof platToast==='function')platToast(msg);
+      }
+      state.monthly.claiming=false;
+      await loadMonthlyRewards();
+      return{ok:true,claimed_count:cnt,gems:gemsN,gtp:gtpN,pp:ppN,tokens:tokN,items:(res&&res.items)||[]};
+    }catch(e){
+      state.monthly.err=String(e&&e.message||e||'Could not claim monthly rewards');
+      return{ok:false,error:state.monthly.err,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    }finally{
+      state.monthly.claiming=false;
+      if(typeof render==='function')render();
+    }
+  }
+
   function boot(){
     if(wt())return;
-    ensureProfile().catch(()=>{});
+    const okBg=!(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)&&!(typeof REPLAY!=='undefined'&&REPLAY);
+    if(okBg)loadAnnouncements().catch(()=>{});
+    ensureProfile().then(()=>{
+      if(!wt()&&!(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)&&!(typeof REPLAY!=='undefined'&&REPLAY)){
+        loadReferrals(true).catch(()=>{});
+        loadMonthlyRewards().catch(()=>{});
+      }
+    }).catch(()=>{});
   }
 
   return{
-    state,configured,isMock,enabled,rpc,boot,ensureProfile,syncCosmetics,submitCareer,onEndScreen,
+    state,MONTHLY_REWARDS,configured,isMock,enabled,rpc,boot,ensureProfile,syncCosmetics,submitCareer,onEndScreen,
     open,refresh,loadGlobal,loadFriends,searchPlayers,addFriend,respondFriend,removeFriend,
-    loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText
+    loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText,
+    loadReferrals,redeemReferral,claimReferrals,
+    loadAnnouncements,openAnnouncements,closeAnnouncements,markAnnouncementsSeen,
+    loadMonthlyRewards,claimMonthlyRewards
   };
 })();

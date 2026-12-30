@@ -1947,7 +1947,7 @@ html.wt button:is(.mode-back,.diff-goat):active{transform:none}
   button:is(.mode-back,.diff-goat):active{transform:none}
 }
 
-/* ---------- v1.2.0 · Wave 3: Tactical Matchup Scout & Classic 2K SimCast Theater ---------- */
+/* ---------- v1.2.0 · Wave 3: Tactical Matchup Scout & Live View Theater ---------- */
 
 /* Team identity and playstyle fit */
 .rk-id-card{
@@ -2956,3 +2956,189 @@ button.rk-pp:enabled:is(:hover,:focus-visible){
   button.home-chip,button.gtpchip,button.rk-pp{transition:none}
 }
 html.wt button.home-chip,html.wt button.gtpchip,html.wt button.rk-pp{transition:none}
+
+/* ---------- v1.2.0 · Growth & Monetization Wave ---------- */
+.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.share-btn .ic{width:15px;height:15px;flex:none}
+.sh-ov{
+  position:fixed;inset:0;z-index:9920;display:flex;align-items:center;justify-content:center;padding:16px
+}
+.sh-bd{position:absolute;inset:0;background:rgba(5,7,12,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sh-card{
+  position:relative;z-index:1;width:min(100%,420px);max-height:92dvh;overflow:auto;
+  padding:14px;border-radius:18px;border:1px solid rgba(255,204,78,.36);
+  background:var(--panel-face,linear-gradient(160deg,#1f2330,#11141d));
+  box-shadow:0 24px 56px rgba(0,0,0,.68)
+}
+.sh-img-wrap{
+  margin:8px 0 12px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+  background:#090b12;display:flex;justify-content:center
+}
+.sh-img{display:block;max-width:100%;max-height:56dvh;width:auto;height:auto;object-fit:contain}
+.sh-acts{display:grid;gap:8px}
+
+/* Invite Friends / Referral Card */
+.ref-card{
+  border-color:rgba(255,200,74,.32);
+  background:var(--grain),radial-gradient(ellipse at 100% 0,rgba(255,196,64,.14),transparent 58%),
+    linear-gradient(160deg,#1f222d,#11141c 76%)
+}
+.ref-codebar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;padding:10px 12px;border-radius:12px;
+  background:rgba(10,12,18,.82);border:1px solid rgba(255,204,78,.26)
+}
+.ref-code{
+  font:800 1.2rem/1.1 var(--fc,"Barlow Condensed",sans-serif);letter-spacing:.14em;color:var(--gold);
+  font-variant-numeric:tabular-nums
+}
+.ref-prog{font-variant-numeric:tabular-nums}
+.ref-redeem{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ref-row{display:flex;gap:6px;flex-wrap:nowrap;align-items:stretch}
+.ref-row input{
+  flex:1;min-width:0;padding:8px 10px;font-size:.88rem;letter-spacing:.08em;text-transform:uppercase
+}
+.ref-row button{flex:none;white-space:nowrap}
+
+/* Daily Supply Drop, Shortfall Store CTA & New Player Special Strip */
+.supply-card{
+  border-color:rgba(95,214,138,.42);
+  background:var(--grain),radial-gradient(ellipse at 0 0,rgba(95,214,138,.16),transparent 58%),
+    linear-gradient(160deg,#172420,#11151d 76%)
+}
+.shortfall-btn{
+  background:linear-gradient(125deg,rgba(255,180,52,.22),rgba(255,130,28,.12))!important;
+  border:1px solid rgba(255,204,78,.58)!important;color:#ffe6a0!important;box-shadow:none!important
+}
+.gear-special{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  margin-top:14px;padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,196,64,.16),rgba(24,20,16,.92));
+  border:1px solid rgba(255,204,78,.45);color:var(--tx);box-shadow:none
+}
+.gear-special .t{font-weight:800;font-size:.9rem}
+.gear-special small{display:block;color:var(--tx2);font-size:.76rem;margin-top:1px}
+.gear-special .chev{color:var(--gold);font-size:1.2rem;flex:none}
+
+/* Gentle Notification Opt-In Banner & Home Invite Strip */
+.notif-opt-card{
+  margin:0;border-color:rgba(130,192,255,.32);
+  background:linear-gradient(155deg,#182030,#111520 75%)
+}
+.home-invite-strip{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,196,64,.14),rgba(19,22,30,.94));
+  border:1px solid rgba(255,204,78,.34);color:var(--tx);box-shadow:none
+}
+.home-invite-strip .t{font-weight:800;font-size:.88rem}
+.home-invite-strip small{display:block;color:var(--tx2);font-size:.74rem;margin-top:1px}
+.home-invite-strip .chev{color:var(--gold);font-size:1.2rem;flex:none}
+.arc-dbl-btn{
+  margin:10px 0 4px;
+  background:linear-gradient(120deg,#e9ab46,#ffe3a0 55%,#f5b94e)!important;
+  color:#211400!important;border:1px solid #ffe4a9!important
+}
+@media (max-width:420px){
+  .ref-codebar{flex-wrap:wrap}
+  .ref-row{flex-wrap:wrap}
+  .ref-row button{width:100%}
+}
+
+/* ---------- Live Dev Message Board & Monthly Top-5 Leaderboard Rewards ---------- */
+.ann-banner{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(104,168,255,.13),rgba(20,23,32,.95));
+  border:1px solid rgba(130,192,255,.32);color:var(--tx);box-shadow:none
+}
+.ann-banner:is(:hover,:active,:focus-visible){border-color:rgba(255,204,78,.65)}
+.ann-kicker{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tx2)
+}
+.ann-banner .t{
+  font-weight:800;font-size:.9rem;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.ann-banner .chev{color:var(--gold);font-size:1.2rem;flex:none}
+.ann-dot,.pill.ann-dot{
+  margin:0;padding:1.5px 7px;font-size:.64rem;font-weight:800;letter-spacing:.07em;
+  box-shadow:0 0 10px rgba(255,200,74,.38)
+}
+.ann-ov{
+  position:fixed;inset:0;z-index:9910;display:flex;align-items:center;justify-content:center;padding:14px
+}
+.ann-bd{position:absolute;inset:0;background:rgba(5,7,12,.84);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ann-card{
+  position:relative;z-index:1;width:min(100%,460px);max-height:88dvh;
+  display:flex;flex-direction:column;padding:14px;border-radius:18px;
+  border:1px solid rgba(255,204,78,.36);
+  background:var(--panel-face,linear-gradient(160deg,#1f2330,#11141d));
+  box-shadow:0 24px 56px rgba(0,0,0,.7)
+}
+.ann-hdr{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding-bottom:10px;border-bottom:1px solid var(--line)
+}
+.ann-list{
+  margin-top:10px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+  overscroll-behavior:contain;padding-right:2px
+}
+.ann-item{
+  padding:12px;border-radius:14px;background:rgba(12,14,21,.86);
+  border:1px solid var(--line2);overflow-wrap:anywhere
+}
+.ann-item.is-pinned{
+  border-color:rgba(255,204,78,.42);
+  background:linear-gradient(155deg,rgba(255,196,64,.12),rgba(13,15,22,.94))
+}
+.ann-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.ann-pin,.pill.ann-pin{margin:0;padding:2px 7px;font-size:.66rem;font-weight:800;letter-spacing:.07em}
+.ann-title{margin:0 0 6px;font:800 1.02rem/1.2 var(--fc,system-ui);letter-spacing:.02em;color:#fff6df}
+.ann-body{font-size:.86rem;line-height:1.5;color:var(--tx)}
+.ann-author{margin-top:8px;font-size:.74rem;font-weight:700;color:var(--tx3)}
+
+/* Monthly Top-5 Leaderboard Claim & Prize Table */
+.mlb-claim{
+  border-color:rgba(255,208,92,.58);
+  background:var(--grain),radial-gradient(ellipse at 50% 0,rgba(255,200,74,.22),transparent 64%),
+    linear-gradient(160deg,#261f13,#12141c 76%);
+  box-shadow:0 12px 28px rgba(0,0,0,.4)
+}
+.mlb-claim-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.mlb-claim-item{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 10px;border-radius:10px;background:rgba(10,12,18,.78);
+  border:1px solid rgba(255,204,78,.24);font-variant-numeric:tabular-nums
+}
+.mlb-card{
+  border-color:rgba(255,200,74,.28);
+  background:var(--grain),radial-gradient(ellipse at 100% 0,rgba(255,196,64,.12),transparent 58%),
+    linear-gradient(160deg,#1d202b,#11141c 76%)
+}
+.mlb-table{display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.mlb-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;border-radius:10px;background:rgba(11,13,19,.8);
+  border:1px solid rgba(255,255,255,.07);font-size:.82rem
+}
+.mlb-row.mine{
+  border-color:rgba(255,204,78,.62);
+  background:linear-gradient(120deg,rgba(255,196,64,.2),rgba(17,19,27,.92));
+  box-shadow:inset 0 1px rgba(255,244,200,.2)
+}
+.mlb-rank{
+  display:inline-flex;align-items:center;white-space:nowrap;
+  font:800 .86rem/1 var(--fc,system-ui);color:var(--tx)
+}
+.mlb-row.mine .mlb-rank{color:var(--gold)}
+.mlb-prizes{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  font-weight:700;font-size:.8rem
+}
+.mlb-prizes > span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+@media (max-width:380px){
+  .mlb-prizes{gap:7px;font-size:.76rem}
+  .ann-card{padding:12px}
+}

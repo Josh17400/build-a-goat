@@ -191,14 +191,15 @@ function simRankedGame(matchId,gameNum,teamA,teamB,aIsHome,deltaOverride,skipEve
 }
 
 function resolveTeamForSeries(squad,chem){
+  const chemDefault=typeof CHEM_START==='number'?CHEM_START:50;
   if(squad&&squad.players){
     if(chem==null||chem===squad.chemistry)return squad;
-    const c=clamp(Math.round(+chem||0),-10,10);
-    const nextBonus=typeof chemistryBonus==='function'?chemistryBonus(c):0.03*c;
+    const c=clamp(Math.round(+chem),0,100);
+    const nextBonus=typeof chemistryBonus==='function'?chemistryBonus(c):+(0.006*(c-chemDefault)).toFixed(4);
     const prevBonus=squad.chemPower||0;
     return{...squad,chemistry:c,chemPower:nextBonus,power:+(squad.power-prevBonus+nextBonus).toFixed(4),C:+(squad.power-prevBonus+nextBonus).toFixed(4)};
   }
-  return rateRankedSquad(squad,{chemistry:chem||0});
+  return rateRankedSquad(squad,{chemistry:chem!=null?chem:chemDefault});
 }
 
 function simRankedSeries(matchId,squadA,squadB,opts){

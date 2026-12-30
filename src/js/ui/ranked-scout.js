@@ -6,19 +6,20 @@ function rkStyleMeta(styleId){
 }
 
 function rkChemTone(val){
-  const v=Math.round(+val||0);
-  if(v>=4)return'pos';
-  if(v<=-4)return'neg';
+  const v=Math.round(val==null?50:+val);
+  if(v>=65)return'pos';
+  if(v<=35)return'neg';
   return'neu';
 }
 
 function rankedChemMeterHTML(chemObj){
-  const c=chemObj||(typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable',streak:0,bonus:0});
-  const val=clamp(Math.round(+c.value||0),-10,10);
+  const c=chemObj||(typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable',streak:0,bonus:0});
+  const raw=c.value==null?50:+c.value;
+  const val=clamp(Math.round(Number.isFinite(raw)?raw:50),0,100);
   const lbl=c.label||(typeof chemStateLabel==='function'?chemStateLabel(val):'Stable');
   const tone=rkChemTone(val);
-  const pct=Math.round(((val+10)/20)*100);
-  const bonus=c.bonus!=null?c.bonus:(typeof chemistryBonus==='function'?chemistryBonus(val):+(0.03*val).toFixed(2));
+  const pct=val;
+  const bonus=c.bonus!=null?c.bonus:(typeof chemistryBonus==='function'?chemistryBonus(val):+(0.006*(val-50)).toFixed(2));
   const bStr=(bonus>=0?'+':'')+Number(bonus).toFixed(2);
   const st=c.streak|0;
   const streakPill=st>=2?`<span class="pill gold" style="margin:0;font-size:.72rem">🔥 ${st}W Streak</span>`
@@ -26,7 +27,7 @@ function rankedChemMeterHTML(chemObj){
 
   return`<div class="rk-chem-meter">
     <div class="rk-chem-head">
-      <span>Locker-Room Chemistry · <b class="rk-chem-state ${tone}">${esc(lbl)} (${val>=0?'+':''}${val})</b></span>
+      <span>Locker-Room Chemistry · <b class="rk-chem-state ${tone}">${esc(lbl)} (${val}/100)</b></span>
       <span class="row" style="gap:6px;align-items:center">${streakPill}<small class="muted" style="font-variant-numeric:tabular-nums">Edge ${bStr}</small></span>
     </div>
     <div class="rk-chem-bar">
@@ -34,7 +35,7 @@ function rankedChemMeterHTML(chemObj){
       <span class="rk-chem-mid"></span>
     </div>
     <div class="row" style="justify-content:space-between;font-size:.66rem;margin-top:3px;color:var(--tx3)">
-      <span>In Crisis (-10)</span><span>Stable (0)</span><span>Unstoppable (+10)</span>
+      <span>In Crisis (0)</span><span>Stable (50)</span><span>Unstoppable (100)</span>
     </div>
   </div>`;
 }
@@ -126,8 +127,12 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   const edgeCls=ms.favor==='A'?'good':ms.favor==='B'?'bad':'neu';
   const edgeBadge=ms.favor==='A'?'▲ TACTICAL EDGE':ms.favor==='B'?'▼ TACTICAL DISADVANTAGE':'◆ NEUTRAL MATCHUP';
 
-  const cA=myChem||{value:0,label:'Stable'};
-  const cB=oppChem||{value:clamp(parseInt(opp.chemistry,10)||0,-10,10),label:typeof chemStateLabel==='function'?chemStateLabel(opp.chemistry||0):'Stable'};
+  const rawCA=myChem&&myChem.value!=null?+myChem.value:50;
+  const valCA=clamp(Math.round(Number.isFinite(rawCA)?rawCA:50),0,100);
+  const cA={value:valCA,label:(myChem&&myChem.label)||(typeof chemStateLabel==='function'?chemStateLabel(valCA):'Stable')};
+  const rawCB=oppChem&&oppChem.value!=null?+oppChem.value:(opp.chemistry!=null?+opp.chemistry:50);
+  const valCB=clamp(Math.round(Number.isFinite(rawCB)?rawCB:50),0,100);
+  const cB={value:valCB,label:(oppChem&&oppChem.label)||(typeof chemStateLabel==='function'?chemStateLabel(valCB):'Stable')};
   const isExh=!!opp.isExhibition||!(typeof hasFullStarting5==='function'&&hasFullStarting5());
   const isRev=!!opp.isRevenge;
   const mode=isRev?'revenge':isExh?'exhibition':'rated';
@@ -141,7 +146,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div class="row" style="gap:4px;margin-top:4px">
           ${myRated?`<span class="pill gold" style="margin:0">${Math.round(myRated.O||85)} OVR</span>`:''}
           <span class="pill" style="margin:0">${styleIcA}${esc(ms.nameA)}</span>
-          <span class="pill" style="margin:0">${esc(cA.label||'Stable')} (${(cA.value||0)>=0?'+':''}${cA.value||0})</span>
+          <span class="pill" style="margin:0">${esc(cA.label)} (${cA.value})</span>
         </div>
       </div>
       <div class="rk-scout-mid">VS</div>
@@ -151,7 +156,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div class="row" style="gap:4px;margin-top:4px;justify-content:flex-end">
           ${oppRated?`<span class="pill gold" style="margin:0">${Math.round(oppRated.O||85)} OVR</span>`:''}
           <span class="pill" style="margin:0">${styleIcB}${esc(ms.nameB)}</span>
-          <span class="pill" style="margin:0">${esc(cB.label||'Stable')} (${(cB.value||0)>=0?'+':''}${cB.value||0})</span>
+          <span class="pill" style="margin:0">${esc(cB.label)} (${cB.value})</span>
         </div>
       </div>
     </div>
@@ -173,7 +178,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
       ${rkScoutCatRow('Perimeter',myRated.D,oppRated.D)}
       ${rkScoutCatRow('Rebounding',myRated.B,oppRated.B)}
       ${rkScoutCatRow('Clutch',myRated.Q,oppRated.Q)}
-      ${rkScoutCatRow('Chemistry',50+(cA.value||0)*4.5,50+(cB.value||0)*4.5)}
+      ${rkScoutCatRow('Chemistry',cA.value,cB.value)}
     </div>`:''}
   </div>
 

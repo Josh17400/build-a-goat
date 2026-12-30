@@ -16,8 +16,41 @@ function testFlightSandboxCard(){
   </div>
   <button class="ghost sm" style="margin-top:10px;width:100%;color:#ff6b6b;border-color:rgba(255,107,107,.45)" onclick="clearTestFlightSeed()">${icon('refresh','ici')} Clear Sandbox Ranked &amp; Cosmetics</button></div>`;
 }
+function notifToggleSetting(enable){
+  try{
+    if(typeof Plat==='undefined'||!Plat.notif)return;
+    if(enable){
+      const p=typeof Plat.notif.enable==='function'?Plat.notif.enable():null;
+      if(p&&typeof p.then==='function')p.then(()=>render());
+      else render();
+    }else{
+      if(typeof Plat.notif.disable==='function')Plat.notif.disable();
+      render();
+    }
+  }catch{render();}
+}
+function notifSettingsCard(){
+  let show=false,pref='ask';
+  try{
+    if(typeof Plat!=='undefined'&&Plat.notif){
+      const avail=typeof Plat.notif.available==='function'&&Plat.notif.available();
+      const dev=typeof Plat.dev==='function'&&Plat.dev();
+      show=!!(avail||dev);
+      if(show&&typeof Plat.notif.pref==='function')pref=Plat.notif.pref()||'ask';
+    }
+  }catch{show=false;}
+  if(!show)return'';
+  const isOn=pref==='on';
+  const bell=typeof bellIconSVG==='function'?bellIconSVG():icon('calendar');
+  return`<div class="card"><div class="sh">${bell} <span class="grow">Daily Streak Reminders</span><b class="${isOn?'good':'muted'}">${isOn?'On':'Off'}</b></div>
+  <div class="sub">Get a gentle daily nudge when your 7-Day Streak chest and Ranked Match Tickets reset. Zero spam — at most once per day.</div>
+  <div class="seg sm" style="margin-top:8px">
+    <button type="button" class="${isOn?'on':''}" onclick="notifToggleSetting(true)">On</button>
+    <button type="button" class="${!isOn?'on':''}" onclick="notifToggleSetting(false)">Off</button>
+  </div></div>`;
+}
 function settingsCard(){const u=UI(),ach=Object.keys(achHave()).length,hof=hallList().length;
-  return`${diffCard()}<div class="card"><div class="sh">${icon('medal')} <span class="grow">Your progress</span></div>
+  return`${diffCard()}${notifSettingsCard()}<div class="card"><div class="sh">${icon('medal')} <span class="grow">Your progress</span></div>
   <div class="sub">Saved on this device: <b>${gtpBank()} GTP</b> · <b>${ach}</b> achievements · <b>${hof}</b> career${hof===1?'':'s'} in your Hall of Builds.</div>
   ${u.resetDone?'<div class="ev good" style="margin-top:10px">Progress reset. Fresh start.</div>':''}
   ${!resetOn()?'':u.confirmReset?`<div class="ev bad" style="margin-top:10px">This erases your GTP, gems (including bought gems), equipment, perks, achievements, Badge Book, Hall of Builds${hasRun()?', daily results and your saved run':' and daily results'}. It can’t be undone.</div>

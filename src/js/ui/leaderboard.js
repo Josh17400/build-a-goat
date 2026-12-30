@@ -82,11 +82,14 @@ function lbSetupNotice(){
 function lbGlobalTab(){
   const st=LB.state,d=st.diff,data=st.global[d],meId=st.profile&&st.profile.player_id;
   if(!LB.enabled())return lbSetupNotice();
-  if(st.loading&&!data)return`<div class="card"><div class="sub" style="text-align:center;padding:18px 0">Loading Global Leaderboard…</div></div>`;
   const rows=(data&&data.entries)||[];
   const meRow=data&&data.me;
   const inTop=meRow&&rows.some(r=>r.player_id===meRow.player_id);
-  return`<div class="card">
+  const myRank=(meRow&&meRow.rank)||((rows.find(r=>meId&&r.player_id===meId)||{}).rank)||null;
+  const monthlyTop=(typeof monthlyClaimBannerHTML==='function'?monthlyClaimBannerHTML():'')
+    +(typeof monthlyRewardsCardHTML==='function'?monthlyRewardsCardHTML(d,myRank):'');
+  if(st.loading&&!data)return`${monthlyTop}<div class="card"><div class="sub" style="text-align:center;padding:18px 0">Loading Global Leaderboard…</div></div>`;
+  return`${monthlyTop}<div class="card">
     <div class="sh">🏆 <span class="grow">Global Top · ${lbDiffLabel(d)}</span><b>${data&&data.total?data.total.toLocaleString()+' players':''}</b></div>
     <div class="sub">Best All-Time GOAT Score per player on <b>${lbDiffLabel(d)}</b>. Rookie and Daily runs are excluded.</div>
     ${rows.length
@@ -144,7 +147,7 @@ function lbFriendsTab(){
         :`<div class="sub">You haven’t added any friends yet. Share your Friend Code above or search for friends to start competing!</div>${rows.length?`<div class="lblist" style="margin-top:8px">${rows.map(r=>lbRowHTML(r,meId)).join('')}</div>`:''}`}
   </div>`;
 
-  return searchCard+reqCard+boardCard;
+  return(typeof referralCardHTML==='function'?referralCardHTML('friends'):'')+searchCard+reqCard+boardCard;
 }
 
 function lbPrivateTab(){

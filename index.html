@@ -1964,7 +1964,7 @@ html.wt button:is(.mode-back,.diff-goat):active{transform:none}
   button:is(.mode-back,.diff-goat):active{transform:none}
 }
 
-/* ---------- v1.2.0 · Wave 3: Tactical Matchup Scout & Classic 2K SimCast Theater ---------- */
+/* ---------- v1.2.0 · Wave 3: Tactical Matchup Scout & Live View Theater ---------- */
 
 /* Team identity and playstyle fit */
 .rk-id-card{
@@ -2973,6 +2973,192 @@ button.rk-pp:enabled:is(:hover,:focus-visible){
   button.home-chip,button.gtpchip,button.rk-pp{transition:none}
 }
 html.wt button.home-chip,html.wt button.gtpchip,html.wt button.rk-pp{transition:none}
+
+/* ---------- v1.2.0 · Growth & Monetization Wave ---------- */
+.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.share-btn .ic{width:15px;height:15px;flex:none}
+.sh-ov{
+  position:fixed;inset:0;z-index:9920;display:flex;align-items:center;justify-content:center;padding:16px
+}
+.sh-bd{position:absolute;inset:0;background:rgba(5,7,12,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sh-card{
+  position:relative;z-index:1;width:min(100%,420px);max-height:92dvh;overflow:auto;
+  padding:14px;border-radius:18px;border:1px solid rgba(255,204,78,.36);
+  background:var(--panel-face,linear-gradient(160deg,#1f2330,#11141d));
+  box-shadow:0 24px 56px rgba(0,0,0,.68)
+}
+.sh-img-wrap{
+  margin:8px 0 12px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+  background:#090b12;display:flex;justify-content:center
+}
+.sh-img{display:block;max-width:100%;max-height:56dvh;width:auto;height:auto;object-fit:contain}
+.sh-acts{display:grid;gap:8px}
+
+/* Invite Friends / Referral Card */
+.ref-card{
+  border-color:rgba(255,200,74,.32);
+  background:var(--grain),radial-gradient(ellipse at 100% 0,rgba(255,196,64,.14),transparent 58%),
+    linear-gradient(160deg,#1f222d,#11141c 76%)
+}
+.ref-codebar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;padding:10px 12px;border-radius:12px;
+  background:rgba(10,12,18,.82);border:1px solid rgba(255,204,78,.26)
+}
+.ref-code{
+  font:800 1.2rem/1.1 var(--fc,"Barlow Condensed",sans-serif);letter-spacing:.14em;color:var(--gold);
+  font-variant-numeric:tabular-nums
+}
+.ref-prog{font-variant-numeric:tabular-nums}
+.ref-redeem{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ref-row{display:flex;gap:6px;flex-wrap:nowrap;align-items:stretch}
+.ref-row input{
+  flex:1;min-width:0;padding:8px 10px;font-size:.88rem;letter-spacing:.08em;text-transform:uppercase
+}
+.ref-row button{flex:none;white-space:nowrap}
+
+/* Daily Supply Drop, Shortfall Store CTA & New Player Special Strip */
+.supply-card{
+  border-color:rgba(95,214,138,.42);
+  background:var(--grain),radial-gradient(ellipse at 0 0,rgba(95,214,138,.16),transparent 58%),
+    linear-gradient(160deg,#172420,#11151d 76%)
+}
+.shortfall-btn{
+  background:linear-gradient(125deg,rgba(255,180,52,.22),rgba(255,130,28,.12))!important;
+  border:1px solid rgba(255,204,78,.58)!important;color:#ffe6a0!important;box-shadow:none!important
+}
+.gear-special{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  margin-top:14px;padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,196,64,.16),rgba(24,20,16,.92));
+  border:1px solid rgba(255,204,78,.45);color:var(--tx);box-shadow:none
+}
+.gear-special .t{font-weight:800;font-size:.9rem}
+.gear-special small{display:block;color:var(--tx2);font-size:.76rem;margin-top:1px}
+.gear-special .chev{color:var(--gold);font-size:1.2rem;flex:none}
+
+/* Gentle Notification Opt-In Banner & Home Invite Strip */
+.notif-opt-card{
+  margin:0;border-color:rgba(130,192,255,.32);
+  background:linear-gradient(155deg,#182030,#111520 75%)
+}
+.home-invite-strip{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,196,64,.14),rgba(19,22,30,.94));
+  border:1px solid rgba(255,204,78,.34);color:var(--tx);box-shadow:none
+}
+.home-invite-strip .t{font-weight:800;font-size:.88rem}
+.home-invite-strip small{display:block;color:var(--tx2);font-size:.74rem;margin-top:1px}
+.home-invite-strip .chev{color:var(--gold);font-size:1.2rem;flex:none}
+.arc-dbl-btn{
+  margin:10px 0 4px;
+  background:linear-gradient(120deg,#e9ab46,#ffe3a0 55%,#f5b94e)!important;
+  color:#211400!important;border:1px solid #ffe4a9!important
+}
+@media (max-width:420px){
+  .ref-codebar{flex-wrap:wrap}
+  .ref-row{flex-wrap:wrap}
+  .ref-row button{width:100%}
+}
+
+/* ---------- Live Dev Message Board & Monthly Top-5 Leaderboard Rewards ---------- */
+.ann-banner{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:10px 12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(104,168,255,.13),rgba(20,23,32,.95));
+  border:1px solid rgba(130,192,255,.32);color:var(--tx);box-shadow:none
+}
+.ann-banner:is(:hover,:active,:focus-visible){border-color:rgba(255,204,78,.65)}
+.ann-kicker{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tx2)
+}
+.ann-banner .t{
+  font-weight:800;font-size:.9rem;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.ann-banner .chev{color:var(--gold);font-size:1.2rem;flex:none}
+.ann-dot,.pill.ann-dot{
+  margin:0;padding:1.5px 7px;font-size:.64rem;font-weight:800;letter-spacing:.07em;
+  box-shadow:0 0 10px rgba(255,200,74,.38)
+}
+.ann-ov{
+  position:fixed;inset:0;z-index:9910;display:flex;align-items:center;justify-content:center;padding:14px
+}
+.ann-bd{position:absolute;inset:0;background:rgba(5,7,12,.84);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ann-card{
+  position:relative;z-index:1;width:min(100%,460px);max-height:88dvh;
+  display:flex;flex-direction:column;padding:14px;border-radius:18px;
+  border:1px solid rgba(255,204,78,.36);
+  background:var(--panel-face,linear-gradient(160deg,#1f2330,#11141d));
+  box-shadow:0 24px 56px rgba(0,0,0,.7)
+}
+.ann-hdr{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding-bottom:10px;border-bottom:1px solid var(--line)
+}
+.ann-list{
+  margin-top:10px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+  overscroll-behavior:contain;padding-right:2px
+}
+.ann-item{
+  padding:12px;border-radius:14px;background:rgba(12,14,21,.86);
+  border:1px solid var(--line2);overflow-wrap:anywhere
+}
+.ann-item.is-pinned{
+  border-color:rgba(255,204,78,.42);
+  background:linear-gradient(155deg,rgba(255,196,64,.12),rgba(13,15,22,.94))
+}
+.ann-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.ann-pin,.pill.ann-pin{margin:0;padding:2px 7px;font-size:.66rem;font-weight:800;letter-spacing:.07em}
+.ann-title{margin:0 0 6px;font:800 1.02rem/1.2 var(--fc,system-ui);letter-spacing:.02em;color:#fff6df}
+.ann-body{font-size:.86rem;line-height:1.5;color:var(--tx)}
+.ann-author{margin-top:8px;font-size:.74rem;font-weight:700;color:var(--tx3)}
+
+/* Monthly Top-5 Leaderboard Claim & Prize Table */
+.mlb-claim{
+  border-color:rgba(255,208,92,.58);
+  background:var(--grain),radial-gradient(ellipse at 50% 0,rgba(255,200,74,.22),transparent 64%),
+    linear-gradient(160deg,#261f13,#12141c 76%);
+  box-shadow:0 12px 28px rgba(0,0,0,.4)
+}
+.mlb-claim-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.mlb-claim-item{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 10px;border-radius:10px;background:rgba(10,12,18,.78);
+  border:1px solid rgba(255,204,78,.24);font-variant-numeric:tabular-nums
+}
+.mlb-card{
+  border-color:rgba(255,200,74,.28);
+  background:var(--grain),radial-gradient(ellipse at 100% 0,rgba(255,196,64,.12),transparent 58%),
+    linear-gradient(160deg,#1d202b,#11141c 76%)
+}
+.mlb-table{display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.mlb-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;border-radius:10px;background:rgba(11,13,19,.8);
+  border:1px solid rgba(255,255,255,.07);font-size:.82rem
+}
+.mlb-row.mine{
+  border-color:rgba(255,204,78,.62);
+  background:linear-gradient(120deg,rgba(255,196,64,.2),rgba(17,19,27,.92));
+  box-shadow:inset 0 1px rgba(255,244,200,.2)
+}
+.mlb-rank{
+  display:inline-flex;align-items:center;white-space:nowrap;
+  font:800 .86rem/1 var(--fc,system-ui);color:var(--tx)
+}
+.mlb-row.mine .mlb-rank{color:var(--gold)}
+.mlb-prizes{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  font-weight:700;font-size:.8rem
+}
+.mlb-prizes > span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+@media (max-width:380px){
+  .mlb-prizes{gap:7px;font-size:.76rem}
+  .ann-card{padding:12px}
+}
 </style>
 </head>
 <body>
@@ -3177,7 +3363,7 @@ const COSMETIC_BY_ID=Object.fromEntries(COSMETICS.map(c=>[c.id,c]));
 const DIFFS={rookie:{name:'🟢 Rookie',budget:225,mult:0,lg:-8,nbaPts:.4,d:'Want a relaxed, less challenging career? Play Rookie: 225 skill points, start around 55 OVR, and great careers are common. You will not earn GTP, gems or achievements.'},
   pro:{name:'🟡 Pro',budget:205,mult:1,lg:3,nbaPts:.45,d:'The real challenge: 205 skill points, start around 50 OVR. Most careers end as role players and THE GOAT is rare. Earns GTP, gems and achievements.'},
   hof:{name:'🔴 Hall of Fame',budget:120,mult:1.5,lg:3,nbaPts:.77,d:'A brutal climb: 120 skill points, start around 45 OVR. Many players never stick in the league and THE GOAT is a legend-level feat. Earns 1.5× GTP, gems and achievements.'},
-  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Brutal competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, GTP perks enabled (equipment boosts off). Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
+  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Brutal competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, GTP perks & Equipment active in career (Equipment does not count on 5v5 Ranked cards). Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
 const diff=()=>DIFFS[S.diff]||DIFFS.pro;
 Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+25*((S&&S.perks&&S.perks.pts)||0)});
 const gtpBank=()=>Math.max(0,parseInt(Store.get('bag_gtp')||'0',10)||0);
@@ -4698,18 +4884,27 @@ const RANK_CARDS_MAX=60;
 
 function capturePeakCandidate(yr,age,gp,o){
   if(!S||!S.attrs)return null;
-  const rawO=o!=null?o:ovr();
   const games=gp!=null?gp:(S.cur&&S.cur.gp!=null?S.cur.gp:82);
   const seasonYr=yr!=null?yr:(S.nba?S.nba.length+1:1);
   const seasonAge=age!=null?age:S.age;
-  const ar=roleArch();
+  const ga=S.diff==='goat'&&S.gearApplied&&typeof S.gearApplied==='object'&&Object.keys(S.gearApplied).length?S.gearApplied:null;
   const attrs={};
-  for(const k of SUBKEYS)attrs[k]=S.attrs[k];
+  for(const k of SUBKEYS)attrs[k]=ga?Math.max(MIN_A,S.attrs[k]-(ga[k]||0)):S.attrs[k];
+  let rawO,ar;
+  if(ga){
+    const origAttrs=S.attrs;
+    S.attrs=attrs;
+    try{rawO=ovr();ar=roleArch();}
+    finally{S.attrs=origAttrs;}
+  }else{
+    rawO=o!=null?o:ovr();
+    ar=roleArch();
+  }
   const bdg={};
   for(const k in S.bdg||{})if(S.bdg[k]>0)bdg[k]=S.bdg[k];
   const traits={};
   for(const [k] of TRAITS)traits[k]=(S.traits&&S.traits[k]!=null)?S.traits[k]:3;
-  return{
+  const out={
     year:seasonYr,
     age:seasonAge,
     gp:games,
@@ -4725,6 +4920,8 @@ function capturePeakCandidate(yr,age,gp,o){
     bdg,
     traits
   };
+  if(ga)out.gearStripped=true;
+  return out;
 }
 
 function isBetterPeak(cand,cur){
@@ -4750,7 +4947,7 @@ function buildHofCardSnapshot(c,sc,tier){
   const t=tier||tierOf(score,car)[0];
   const pk=S.rankPeak&&S.rankPeak.gp>0?S.rankPeak:(car.gp>0?capturePeakCandidate(S.nba.length||1,S.age,S.nba.length?S.nba[S.nba.length-1].gp:car.gp,ovr()):null);
   if(!pk)return null;
-  const clean=isGoat?true:(!Object.values(S.perks||{}).some(Boolean)&&!Object.values(gear()).some(Boolean));
+  const clean=!Object.values(S.perks||{}).some(Boolean)&&!Object.values(S.gearApplied||gear()).some(Boolean);
   const attrs={};
   for(const k of SUBKEYS)attrs[k]=pk.attrs[k];
   const bdg={};
@@ -4803,6 +5000,7 @@ function buildHofCardSnapshot(c,sc,tier){
     },
     look
   };
+  if(pk.gearStripped){snap.gearStripped=true;snap.peak.gearStripped=true;}
   if(isGoat){snap.legacyHof=false;snap.runUid=typeof runUidOf==='function'?runUidOf(S):null;}
   return snap;
 }
@@ -12124,13 +12322,13 @@ function classifyTeamStyle(ratedPlayers){
 // Covers all 7 Engine v2 playstyles: showtime, space, grind, motion, towers, iso, hybrid.
 const RANKED_BOTS=(()=>{
   const BANDS=[
-    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:-2},
-    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:-1},
-    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:0},
-    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:1},
-    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:2},
-    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:3},
-    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:5}
+    {key:'r',label:'Rookie Walk-Ons',  targetOvr:60,mmr:820, delta:-26,bdgCap:0,parallel:0,chem:42},
+    {key:'g',label:'G-League Grinders',targetOvr:66,mmr:870, delta:-20,bdgCap:1,parallel:0,chem:46},
+    {key:'p',label:'Bench Mob',        targetOvr:72,mmr:920, delta:-15,bdgCap:1,parallel:0,chem:50},
+    {key:'s',label:'Play-In Hustlers', targetOvr:78,mmr:980, delta:-10,bdgCap:2,parallel:0,chem:55},
+    {key:'c',label:'Contender',        targetOvr:84,mmr:1050,delta:-4, bdgCap:3,parallel:0,chem:60},
+    {key:'a',label:'All-Star',         targetOvr:89,mmr:1120,delta:0,  bdgCap:4,parallel:1,chem:68},
+    {key:'l',label:'Legend',           targetOvr:94,mmr:1200,delta:4,  bdgCap:4,parallel:2,chem:78}
   ];
   const ARCH_BASE={
     floor:  {close:76,mid:82,three:82,ft:84,fade:66,layup:82,dunk:62,post:52,hook:48,pass:94,handle:93,perD:78,intD:54,stl:80,blk:44,lat:82,oreb:46,dreb:62,speed:86,vert:74,str:66,stam:88,iq:93,cons:82,offb:88},
@@ -12627,8 +12825,8 @@ const setGems=n=>Store.set('bag_gems',n),addGems=n=>setGems(gems()+n);
 const gear=()=>Store.obj('bag_gear');
 function upgradeGear(k){const g=gear(),lv=g[k]||0;if(lv>=3||gems()<GEAR_COST[lv])return false;if(!setGems(gems()-GEAR_COST[lv]))return false;g[k]=lv+1;Store.setJson('bag_gear',g);return true;}
 const gearNames=ks=>ks.length>2?ks.slice(0,-1).join(', ')+' & '+ks[ks.length-1]:ks.join(' & ');
-function gearNote(){if(S.daily||S.diff==='goat')return null;const g=gear(),on=GEAR.filter(x=>g[x[0]]).map(x=>`${x[1]} +${GEAR_BOOST[g[x[0]]]} ${gearNames(x[4].map(k=>SKN[k]))}`);return on.length?{ok:true,n:1,text:`🎽 Your equipment is on: ${on.join(' · ')}`}:null;}
-function wearGear(){if(S.daily||S.diff==='goat')return;const g=gear();for(const[k,,,,ks]of GEAR)for(const a of ks)S.attrs[a]=Math.min(99,S.attrs[a]+GEAR_BOOST[g[k]||0]);}
+function gearNote(){if(S.daily)return null;const g=gear(),on=GEAR.filter(x=>g[x[0]]).map(x=>`${x[1]} +${GEAR_BOOST[g[x[0]]]} ${gearNames(x[4].map(k=>SKN[k]))}`);if(!on.length)return null;const tail=S.diff==='goat'?' (active in career; not counted on 5v5 Ranked cards)':'';return{ok:true,n:1,text:`🎽 Your equipment is on: ${on.join(' · ')}${tail}`};}
+function wearGear(){if(S.gearApplied)delete S.gearApplied;if(S.daily)return;const g=gear(),applied={};for(const[k,,,,ks]of GEAR){const boost=GEAR_BOOST[g[k]||0];if(!boost)continue;for(const a of ks){const before=S.attrs[a];const after=Math.min(99,before+boost);const actual=after-before;S.attrs[a]=after;if(actual>0)applied[a]=(applied[a]||0)+actual;}}if(Object.keys(applied).length)S.gearApplied=applied;}
 // ---------- GOAT Tokens: rare earned currency that substitutes for voluntary rewarded ads ----------
 // Wallet cap 5, rolling 7-day earn cap 2, shared weekly skill cap 1/week (weekly/arcade/ranked).
 // Overflow converts to +10 gems. Pure rules over Store (never touches DOM/UI/Plat).
@@ -12842,7 +13040,31 @@ function applyDoubleDaily(day){
 }
 // ---------- Dual-choice bonus placement rules & daily non-recap ad cap ----------
 const AD_DAY_KEY='bag_ad_day';
-const AD_DAILY_CAP=4;
+const AD_DAILY_CAP=6;
+const SUPPLY_DAY_KEY='bag_supply_day';
+const ARC_DBL_DAY_KEY='bag_arc_dbl_day';
+
+function canClaimSupplyDrop(day){
+  const d=String(day||todayKey()).slice(0,10);
+  return Store.get(SUPPLY_DAY_KEY)!==d;
+}
+
+function markSupplyDropClaimed(day){
+  const d=String(day||todayKey()).slice(0,10);
+  Store.set(SUPPLY_DAY_KEY,d);
+  return d;
+}
+
+function canDoubleArcade(day){
+  const d=String(day||todayKey()).slice(0,10);
+  return Store.get(ARC_DBL_DAY_KEY)!==d;
+}
+
+function markArcadeDoubled(day){
+  const d=String(day||todayKey()).slice(0,10);
+  Store.set(ARC_DBL_DAY_KEY,d);
+  return d;
+}
 
 function adDayState(day){
   const d=String(day||todayKey()).slice(0,10);
@@ -12877,6 +13099,8 @@ function recordAdCompletion(placement,day){
 
 function canUseBonus(placement,day){
   if(placement==='daily_double')return canDoubleDaily(day);
+  if(placement==='arcade_double')return canDoubleArcade(day)&&typeof arcadeDoublePending==='function'&&!!arcadeDoublePending();
+  if(placement==='shop_supply_drop')return canClaimSupplyDrop(day);
   if(!S)return false;
   if(placement==='career_double')return S.stage==='end'&&!S.dbl&&!S.daily&&S.diff!=='rookie'&&(S.gemsRun||0)>0;
   if(placement==='era_spin')return S.stage==='build'&&!S.daily&&(S.spins||0)<=0&&!S.bonusSpinUsed;
@@ -14218,41 +14442,56 @@ function combineFinish(results,scored,day){
 }
 // ---------- Ranked Starting 5 Engine v2: Dynamic Locker-Room Chemistry ----------
 // Pure rules over Store (`bag_rank_squad` & `bag_rank_season`). Pure logic only.
-const CHEM_MIN=-10;
-const CHEM_MAX=10;
+const CHEM_MIN=0;
+const CHEM_MAX=100;
+const CHEM_START=50;
 
 function chemStateLabel(val){
-  const v=Math.round(+val||0);
-  if(v>=8)return'Unstoppable';
-  if(v>=4)return'Clicking';
-  if(v>=-3)return'Stable';
-  if(v>=-7)return'Frustrated';
+  const v=Math.round(val==null?CHEM_START:+val);
+  if(v>=85)return'Unstoppable';
+  if(v>=65)return'Clicking';
+  if(v>=36)return'Stable';
+  if(v>=16)return'Frustrated';
   return'In Crisis';
 }
 
 function chemistryBonus(val){
-  const v=clamp(Math.round(+val||0),CHEM_MIN,CHEM_MAX);
-  return+(0.03*v).toFixed(4);
+  const v=clamp(Math.round(val==null?CHEM_START:+val),CHEM_MIN,CHEM_MAX);
+  return+(0.006*(v-CHEM_START)).toFixed(4);
 }
 
 function squadChemistry(day){
   const wk=utcWeekKey(day);
   const sqRaw=Store.obj(RANK_SQUAD_KEY);
   const seaRaw=Store.obj(RANK_SEASON_KEY);
-  let value=seaRaw.chem!=null?clamp(parseInt(seaRaw.chem,10)||0,CHEM_MIN,CHEM_MAX)
-    :sqRaw.chem!=null?clamp(parseInt(sqRaw.chem,10)||0,CHEM_MIN,CHEM_MAX):0;
+  const hasStored=seaRaw.chem!=null||sqRaw.chem!=null;
+  const isV2=seaRaw.chemScale===2||sqRaw.chemScale===2;
+  let value=CHEM_START;
+  let migrated=false;
+  if(hasStored){
+    const rawNum=parseInt(seaRaw.chem!=null?seaRaw.chem:sqRaw.chem,10);
+    if(!isV2&&isFinite(rawNum)&&rawNum>=-10&&rawNum<=10){
+      value=clamp(Math.round(CHEM_START+rawNum*5),CHEM_MIN,CHEM_MAX);
+      migrated=true;
+    }else{
+      value=clamp(isFinite(rawNum)?rawNum:CHEM_START,CHEM_MIN,CHEM_MAX);
+    }
+  }
   let streak=seaRaw.chemStreak!=null?(parseInt(seaRaw.chemStreak,10)||0)
     :sqRaw.chemStreak!=null?(parseInt(sqRaw.chemStreak,10)||0):0;
   let history=Array.isArray(seaRaw.chemHistory)?seaRaw.chemHistory.slice(-24):[];
   let recoveries=Math.max(0,parseInt(seaRaw.chemRecoveries,10)||0);
   const prevWeek=seaRaw.chemWeek||seaRaw.week||null;
 
-  // Weekly UTC season boundary: soft-reset chemistry halfway toward 0 and clear signed momentum streak
-  if(prevWeek&&prevWeek!==wk&&value!==0){
-    value=value>0?Math.floor(value*0.5):Math.ceil(value*0.5);
+  // Weekly UTC season boundary: gently pull chemistry 25% toward 50 and clear signed momentum streak
+  if(prevWeek&&prevWeek!==wk&&value!==CHEM_START){
+    value=clamp(Math.round(CHEM_START+(value-CHEM_START)*0.75),CHEM_MIN,CHEM_MAX);
     streak=0;
-    Store.setJson(RANK_SEASON_KEY,{...seaRaw,chem:value,chemStreak:0,chemWeek:wk,chemHistory:history,chemRecoveries:recoveries});
-    if(Array.isArray(sqRaw.ids))Store.setJson(RANK_SQUAD_KEY,{...sqRaw,chem:value,chemStreak:0});
+    Store.setJson(RANK_SEASON_KEY,{...seaRaw,chem:value,chemScale:2,chemStreak:0,chemWeek:wk,chemHistory:history,chemRecoveries:recoveries});
+    if(Array.isArray(sqRaw.ids))Store.setJson(RANK_SQUAD_KEY,{...sqRaw,chem:value,chemScale:2,chemStreak:0});
+  }else if(migrated){
+    Store.setJson(RANK_SEASON_KEY,{...seaRaw,chem:value,chemScale:2,chemStreak:streak,chemWeek:prevWeek||wk,chemHistory:history,chemRecoveries:recoveries});
+    if(Array.isArray(sqRaw.ids))Store.setJson(RANK_SQUAD_KEY,{...sqRaw,chem:value,chemScale:2,chemStreak:streak});
   }
 
   return{
@@ -14266,15 +14505,17 @@ function squadChemistry(day){
   };
 }
 
-function chemStepOne(curChem,curStreak,won){
+function chemStepOne(curChem,curStreak,won,dominant){
+  const cur=clamp(Math.round(curChem==null?CHEM_START:+curChem),CHEM_MIN,CHEM_MAX);
   const w=!!won;
   const nextStreak=w?(curStreak>0?curStreak+1:1):(curStreak<0?curStreak-1:-1);
-  const dir=w?1:-1;
   const len=Math.abs(nextStreak);
-  let delta=dir*(1+Math.min(3,len));
-  if(w&&curChem<0)delta+=3;
-  const nextChem=clamp(curChem+delta,CHEM_MIN,CHEM_MAX);
-  return{chem:nextChem,streak:nextStreak,delta:nextChem-curChem,recovered:curChem<0&&nextChem>=0};
+  let mag=len>=3?3:len===2?2:1;
+  if(dominant)mag=Math.min(3,mag+1);
+  if(w&&cur<CHEM_START)mag=Math.min(3,mag+1);
+  const delta=(w?1:-1)*clamp(mag,1,3);
+  const nextChem=clamp(cur+delta,CHEM_MIN,CHEM_MAX);
+  return{chem:nextChem,streak:nextStreak,delta:nextChem-cur,recovered:cur<CHEM_START&&nextChem>=CHEM_START};
 }
 
 function applySeriesChemistry(won,gameResults,matchId,opts){
@@ -14291,30 +14532,27 @@ function applySeriesChemistry(won,gameResults,matchId,opts){
     return{ok:true,duplicate:true,before:before.value,after:before.value,delta:0,streak:before.streak,label:before.label,bonus:before.bonus};
   }
 
-  const outcomes=[];
+  let wA=0,wB=0;
   if(Array.isArray(gameResults)&&gameResults.length){
     for(const g of gameResults){
-      if(typeof g==='boolean')outcomes.push(g);
-      else if(typeof g==='number')outcomes.push(g>0);
+      let isWin=null;
+      if(typeof g==='boolean')isWin=g;
+      else if(typeof g==='number')isWin=g>0;
       else if(g&&typeof g==='object'){
-        if(g.won!=null)outcomes.push(!!g.won);
-        else if(g.winner!=null)outcomes.push(g.winner===0);
+        if(g.won!=null)isWin=!!g.won;
+        else if(g.winner!=null)isWin=g.winner===0;
       }
+      if(isWin===true)wA++;
+      else if(isWin===false)wB++;
     }
   }
-  if(!outcomes.length)outcomes.push(!!won);
-
-  let chem=before.value;
-  let streak=before.streak;
-  let recoveries=before.recoveries;
-  const steps=[];
-  for(const o of outcomes){
-    const st=chemStepOne(chem,streak,o);
-    chem=st.chem;
-    streak=st.streak;
-    if(st.recovered)recoveries++;
-    steps.push(st);
-  }
+  const w=!!won;
+  const dominant=(w&&wB<=1&&wA>=4)||(!w&&wA<=1&&wB>=4);
+  const st=chemStepOne(before.value,before.streak,w,dominant);
+  const chem=st.chem;
+  const streak=st.streak;
+  const recoveries=before.recoveries+(st.recovered?1:0);
+  const steps=[st];
 
   const wk=before.week;
   const history=before.history.concat([{matchId:mid||null,won:!!won,before:before.value,after:chem,delta:chem-before.value,week:wk}]).slice(-24);
@@ -14326,6 +14564,7 @@ function applySeriesChemistry(won,gameResults,matchId,opts){
     ...seaRaw,
     week:seaRaw.week||wk,
     chem,
+    chemScale:2,
     chemStreak:streak,
     chemWeek:wk,
     chemHistory:history,
@@ -14338,6 +14577,7 @@ function applySeriesChemistry(won,gameResults,matchId,opts){
   Store.setJson(RANK_SQUAD_KEY,{
     ...sqRaw,
     chem,
+    chemScale:2,
     chemStreak:streak,
     chemLineup:lineupSig
   });
@@ -14816,7 +15056,9 @@ function rankedTopAvg(vals,n,w){
 function rateRankedSquad(cards5,opts){
   if(!Array.isArray(cards5)||cards5.length!==5)throw new Error('rateRankedSquad requires 5 cards');
   opts=opts||{};
-  const chemistry=clamp(Math.round(+(opts.chemistry!=null?opts.chemistry:opts.chem)||0),-10,10);
+  const chemDefault=typeof CHEM_START==='number'?CHEM_START:50;
+  const rawChem=opts.chemistry!=null?opts.chemistry:opts.chem;
+  const chemistry=clamp(Math.round(rawChem!=null?+rawChem:chemDefault),0,100);
   const players=cards5.map((c,i)=>{
     const r=rateRankedPlayer(c);
     const sf=slotFit(r,i);
@@ -14839,7 +15081,7 @@ function rateRankedSquad(cards5,opts){
     :{style:'hybrid',name:'Balanced Hybrid',short:'Hybrid',matchCount:0,majorityBonus:0,misfitCount:0,misfits:[],styleFit:0};
 
   const holes=[S_,P_,D_,R_,B_].reduce((s,x)=>s+Math.max(0,O-19-x),0);
-  const chemPower=typeof chemistryBonus==='function'?chemistryBonus(chemistry):+(0.03*chemistry).toFixed(4);
+  const chemPower=typeof chemistryBonus==='function'?chemistryBonus(chemistry):+(0.006*(chemistry-chemDefault)).toFixed(4);
   const power=+(teamStyle.styleFit-.85*X-.20*Math.min(30,holes)+chemPower).toFixed(4);
 
   const holeCut=Math.max(60,O-19);
@@ -15088,14 +15330,15 @@ function simRankedGame(matchId,gameNum,teamA,teamB,aIsHome,deltaOverride,skipEve
 }
 
 function resolveTeamForSeries(squad,chem){
+  const chemDefault=typeof CHEM_START==='number'?CHEM_START:50;
   if(squad&&squad.players){
     if(chem==null||chem===squad.chemistry)return squad;
-    const c=clamp(Math.round(+chem||0),-10,10);
-    const nextBonus=typeof chemistryBonus==='function'?chemistryBonus(c):0.03*c;
+    const c=clamp(Math.round(+chem),0,100);
+    const nextBonus=typeof chemistryBonus==='function'?chemistryBonus(c):+(0.006*(c-chemDefault)).toFixed(4);
     const prevBonus=squad.chemPower||0;
     return{...squad,chemistry:c,chemPower:nextBonus,power:+(squad.power-prevBonus+nextBonus).toFixed(4),C:+(squad.power-prevBonus+nextBonus).toFixed(4)};
   }
-  return rateRankedSquad(squad,{chemistry:chem||0});
+  return rateRankedSquad(squad,{chemistry:chem!=null?chem:chemDefault});
 }
 
 function simRankedSeries(matchId,squadA,squadB,opts){
@@ -15355,12 +15598,12 @@ function introHTML(){const i=UI().intro,[ic,t,d]=INTRO[i],last=i===INTRO.length-
 const introSeen=()=>!!Store.get('bag_intro'),markIntroSeen=()=>Store.set('bag_intro','1');
 const WHATS_NEW_V='1.2.0';
 const WHATS_NEW_ITEMS=[
-  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with lower starting OVR, monster golden-age superstars, GTP perks enabled (equipment off), and 3× GTP & Gems — retire 5 GOAT builds to unlock Ranked Starting 5!'],
-  ['bulb','Team Playstyles, Synergy & 12 Tactical Counters','All 25 skills matter, majority playstyle synergy boosts cohesive rosters & flags misfits, real-basketball Rock-Paper-Scissors matchup counters, and Win/Loss Locker-Room Chemistry!'],
+  ['goat','New GOAT Difficulty','Brutal 1-in-1,000 challenge with Equipment & GTP perks active in career (5v5 Ranked cards stay pure), the Lucky trait, and 3× Gems & GTP — retire 5 GOAT builds to unlock Ranked Starting 5!'],
+  ['prism','10-Tier Collector Cards & Over-99 Overclock','Custom player autographs, stitched jersey patch relics, parallel upgrades pushing cards to 100–104 OVR, 3D Collector Lightbox, and 1-tap Share Card PNGs!'],
+  ['court','Half-Court Starting 5, 4-Slot Loadouts & 0–100 Chemistry','3-over-2 broadcast half-court, 7 Team Playstyles & 12 Tactical Counters, 49 AI squads, 4 saved Loadouts, and earned 0–100 Locker-Room Chemistry!'],
   ['tv','Live View Broadcast & Realistic Blowouts','Watch Ranked games in Live View at 1× / 2× / 4× speed with ticking quarter clock, Basketball Game Flow tracker, Play-by-Play, and live-updating 10-player Box Score!'],
-  ['home','Unleashed Gaming Splash & Home Hub','Brand-new 4-pillar Home Screen (Build a GOAT, Ranked Starting 5, Basketball Arcade, Settings) with clean standalone mode navigation!'],
-  ['prism','Double-Tap Collector Cards & Parallel Reveal','Double-tap any card to enlarge in a 3D-tilting Collector Lightbox, plus a 70-shard Parallel Evolution Reveal!'],
-  ['bolt','2.5D Draft Combine Overhaul','Brand-new 2.5D broadcast Combine arena with articulated players, double-team reads, and court SFX!']];
+  ['trophy','Monthly Top-5 Leaderboard Rewards & Dev Message Board','Finish Top 5 each month across Pro, Hall of Fame & GOAT Global Leaderboards for recurring Gems, GTP, PP & GOAT Tokens, plus live updates on the Dev Message Board!'],
+  ['users','Invite Friends, Daily Supply Drop & Home Hub','Invite Friends (+50 Gems & +50 PP per friend), daily free Gem Shop Supply Drop, Unleashed Gaming splash, 4-pillar Home Hub, and upgraded 2.5D Draft Combine & Shootout with 2× daily bonus!']];
 const whatsNewSeen=()=>Store.get('bag_whatsnew')===WHATS_NEW_V;
 const markWhatsNewSeen=()=>Store.set('bag_whatsnew',WHATS_NEW_V);
 function closeWhatsNew(openLb){markWhatsNewSeen();UI().whatsNew=false;if(openLb){openMenu('lb');if(typeof LB!=='undefined')LB.open('global');return;}render();scrollTo(0,0);}
@@ -15520,6 +15763,14 @@ const ARCADE_UI = (() => {
       .filter(([,amount]) => amount > 0)
       .map(([name,amount,label]) => `<span>${glyph(name)} +${number(amount)} ${label}</span>`).join('');
     const left = status[mode].left;
+    const dblRec = globalThis._arcLastReward && globalThis._arcLastReward.mode === mode ? globalThis._arcLastReward : null;
+    const canDbl = !!(dblRec && !dblRec.doubled && typeof bonusAvailable === 'function' && bonusAvailable('arcade_double'));
+    const dblVia = typeof bonusViaLabel === 'function' ? bonusViaLabel('arcade_double') : 'Token or Ad';
+    const dblBlock = dblRec && dblRec.doubled
+      ? `<div class="ev good" style="margin:8px 0;justify-content:center">${glyph('check')} <b>Arcade Rewards Doubled!</b></div>`
+      : canDbl
+        ? `<button type="button" class="wide arc-dbl-btn" onclick="openBonusSheet('arcade_double')">${glyph('sparkle')} Double Arcade Rewards (${dblVia}) · 1×/day</button>`
+        : '';
     return `<section class="card arc-summary">
       <div class="arc-banner">
         <div class="sh">${glyph('trophy')} ${r.practice ? 'Practice' : r.ok ? 'Scored run' : 'Daily limit'} · Final</div>
@@ -15529,6 +15780,7 @@ const ARCADE_UI = (() => {
       </div>
       <div class="arc-records">${stats.map(([label,value]) => `<div><b>${number(value)}</b>${label}</div>`).join('')}</div>
       ${rewards ? `<div class="arc-badges">${rewards}</div>` : `<div class="arc-note">${r.practice ? 'Practice only. No tries used or rewards earned.' : !r.ok ? 'Daily limit reached. This run was unscored.' : 'No new rewards this run.'}</div>`}
+      ${dblBlock}
       <p class="arc-note">${number(left)} scored ${left === 1 ? 'try' : 'tries'} left today · All-Time Best ${number(status[mode].best)}</p>
       ${actions(mode,left,true)}
       <button type="button" class="ghost arc-back" onclick="stopArcadeGame();render()">Back to Arcade Hub</button>
@@ -15617,6 +15869,11 @@ const ARCADE_UI = (() => {
     const prior = arcadeStatus()[g.mode].best || 0;
     const result = g.shoot ? shootoutFinish(g.results,g.scored) : combineFinish(g.results,g.scored);
     const best = g.scored && result.ok && result.score > prior;
+    const totGems = (result.gems || 0) + (result.overflowGems || 0);
+    const totGtp = result.gtp || 0;
+    globalThis._arcLastReward = (g.scored && result.ok && (totGems > 0 || totGtp > 0))
+      ? { mode: g.mode, gems: totGems, gtp: totGtp, doubled: false }
+      : null;
     recap = {mode:g.mode,result,best};
     state = 'summary';
     playSfx('buzzer');
@@ -17351,6 +17608,26 @@ const ARCADE_UI = (() => {
 function arcadeHTML() { return ARCADE_UI.html(); }
 function startArcadeGame(mode, scored) { ARCADE_UI.start(mode, scored); }
 function stopArcadeGame() { ARCADE_UI.stop(); }
+function arcadeDoublePending() {
+  const r = globalThis._arcLastReward;
+  return r && !r.doubled && ((r.gems || 0) > 0 || (r.gtp || 0) > 0) ? r : null;
+}
+function applyArcadeDouble() {
+  const r = arcadeDoublePending();
+  if (!r) return false;
+  if ((r.gems || 0) > 0 && typeof addGems === 'function') addGems(r.gems);
+  if ((r.gtp || 0) > 0 && typeof setGtp === 'function' && typeof gtpBank === 'function') setGtp(gtpBank() + r.gtp);
+  r.doubled = true;
+  if (typeof markArcadeDoubled === 'function') markArcadeDoubled();
+  if (typeof platToast === 'function') {
+    const parts = [];
+    if (r.gems > 0) parts.push(`+${r.gems} Gem${r.gems === 1 ? '' : 's'}`);
+    if (r.gtp > 0) parts.push(`+${r.gtp} GTP`);
+    platToast(`Arcade rewards doubled! ${parts.join(' & ')}`);
+  }
+  if (typeof render === 'function') render();
+  return true;
+}
 // ---------- Classic 2K SimCast Playback Engine (SimCast) ----------
 // Drives live broadcast scoreboard, ticking decisecond clock, lead/run momentum graph,
 // live Play-by-Play feed, and 100%-reconciled live 10-player Box Score over canonical simEvents.
@@ -18033,19 +18310,20 @@ function rkStyleMeta(styleId){
 }
 
 function rkChemTone(val){
-  const v=Math.round(+val||0);
-  if(v>=4)return'pos';
-  if(v<=-4)return'neg';
+  const v=Math.round(val==null?50:+val);
+  if(v>=65)return'pos';
+  if(v<=35)return'neg';
   return'neu';
 }
 
 function rankedChemMeterHTML(chemObj){
-  const c=chemObj||(typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable',streak:0,bonus:0});
-  const val=clamp(Math.round(+c.value||0),-10,10);
+  const c=chemObj||(typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable',streak:0,bonus:0});
+  const raw=c.value==null?50:+c.value;
+  const val=clamp(Math.round(Number.isFinite(raw)?raw:50),0,100);
   const lbl=c.label||(typeof chemStateLabel==='function'?chemStateLabel(val):'Stable');
   const tone=rkChemTone(val);
-  const pct=Math.round(((val+10)/20)*100);
-  const bonus=c.bonus!=null?c.bonus:(typeof chemistryBonus==='function'?chemistryBonus(val):+(0.03*val).toFixed(2));
+  const pct=val;
+  const bonus=c.bonus!=null?c.bonus:(typeof chemistryBonus==='function'?chemistryBonus(val):+(0.006*(val-50)).toFixed(2));
   const bStr=(bonus>=0?'+':'')+Number(bonus).toFixed(2);
   const st=c.streak|0;
   const streakPill=st>=2?`<span class="pill gold" style="margin:0;font-size:.72rem">🔥 ${st}W Streak</span>`
@@ -18053,7 +18331,7 @@ function rankedChemMeterHTML(chemObj){
 
   return`<div class="rk-chem-meter">
     <div class="rk-chem-head">
-      <span>Locker-Room Chemistry · <b class="rk-chem-state ${tone}">${esc(lbl)} (${val>=0?'+':''}${val})</b></span>
+      <span>Locker-Room Chemistry · <b class="rk-chem-state ${tone}">${esc(lbl)} (${val}/100)</b></span>
       <span class="row" style="gap:6px;align-items:center">${streakPill}<small class="muted" style="font-variant-numeric:tabular-nums">Edge ${bStr}</small></span>
     </div>
     <div class="rk-chem-bar">
@@ -18061,7 +18339,7 @@ function rankedChemMeterHTML(chemObj){
       <span class="rk-chem-mid"></span>
     </div>
     <div class="row" style="justify-content:space-between;font-size:.66rem;margin-top:3px;color:var(--tx3)">
-      <span>In Crisis (-10)</span><span>Stable (0)</span><span>Unstoppable (+10)</span>
+      <span>In Crisis (0)</span><span>Stable (50)</span><span>Unstoppable (100)</span>
     </div>
   </div>`;
 }
@@ -18153,8 +18431,12 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
   const edgeCls=ms.favor==='A'?'good':ms.favor==='B'?'bad':'neu';
   const edgeBadge=ms.favor==='A'?'▲ TACTICAL EDGE':ms.favor==='B'?'▼ TACTICAL DISADVANTAGE':'◆ NEUTRAL MATCHUP';
 
-  const cA=myChem||{value:0,label:'Stable'};
-  const cB=oppChem||{value:clamp(parseInt(opp.chemistry,10)||0,-10,10),label:typeof chemStateLabel==='function'?chemStateLabel(opp.chemistry||0):'Stable'};
+  const rawCA=myChem&&myChem.value!=null?+myChem.value:50;
+  const valCA=clamp(Math.round(Number.isFinite(rawCA)?rawCA:50),0,100);
+  const cA={value:valCA,label:(myChem&&myChem.label)||(typeof chemStateLabel==='function'?chemStateLabel(valCA):'Stable')};
+  const rawCB=oppChem&&oppChem.value!=null?+oppChem.value:(opp.chemistry!=null?+opp.chemistry:50);
+  const valCB=clamp(Math.round(Number.isFinite(rawCB)?rawCB:50),0,100);
+  const cB={value:valCB,label:(oppChem&&oppChem.label)||(typeof chemStateLabel==='function'?chemStateLabel(valCB):'Stable')};
   const isExh=!!opp.isExhibition||!(typeof hasFullStarting5==='function'&&hasFullStarting5());
   const isRev=!!opp.isRevenge;
   const mode=isRev?'revenge':isExh?'exhibition':'rated';
@@ -18168,7 +18450,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div class="row" style="gap:4px;margin-top:4px">
           ${myRated?`<span class="pill gold" style="margin:0">${Math.round(myRated.O||85)} OVR</span>`:''}
           <span class="pill" style="margin:0">${styleIcA}${esc(ms.nameA)}</span>
-          <span class="pill" style="margin:0">${esc(cA.label||'Stable')} (${(cA.value||0)>=0?'+':''}${cA.value||0})</span>
+          <span class="pill" style="margin:0">${esc(cA.label)} (${cA.value})</span>
         </div>
       </div>
       <div class="rk-scout-mid">VS</div>
@@ -18178,7 +18460,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
         <div class="row" style="gap:4px;margin-top:4px;justify-content:flex-end">
           ${oppRated?`<span class="pill gold" style="margin:0">${Math.round(oppRated.O||85)} OVR</span>`:''}
           <span class="pill" style="margin:0">${styleIcB}${esc(ms.nameB)}</span>
-          <span class="pill" style="margin:0">${esc(cB.label||'Stable')} (${(cB.value||0)>=0?'+':''}${cB.value||0})</span>
+          <span class="pill" style="margin:0">${esc(cB.label)} (${cB.value})</span>
         </div>
       </div>
     </div>
@@ -18200,7 +18482,7 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
       ${rkScoutCatRow('Perimeter',myRated.D,oppRated.D)}
       ${rkScoutCatRow('Rebounding',myRated.B,oppRated.B)}
       ${rkScoutCatRow('Clutch',myRated.Q,oppRated.Q)}
-      ${rkScoutCatRow('Chemistry',50+(cA.value||0)*4.5,50+(cB.value||0)*4.5)}
+      ${rkScoutCatRow('Chemistry',cA.value,cB.value)}
     </div>`:''}
   </div>
 
@@ -18234,6 +18516,8 @@ function rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,oppObj){
 // ---------- Live View Broadcast Theater ----------
 // Live ticking scoreboard, quarter clock, lead/run momentum graph, variable speed controls,
 // Crunch Time Auto-1x, live Play-by-Play feed, live-updating 10-player Box Score & Series summary.
+
+let _lastRvRankedWinKey=null;
 
 function scPbpBadge(ev){
   if(!ev)return'';
@@ -18339,6 +18623,10 @@ function rankedTheaterHTML(){
   const mode=m.mode||'rated';
   const isExh=mode==='exhibition';
   const wonSeries=mb.winner===0;
+  if(seriesDone&&wonSeries&&mode==='rated'&&!REPLAY&&!globalThis.__io&&typeof rvTry==='function'){
+    const winKey=String(m.id||m.seed||`${oppName}|${mb.winsA}-${mb.winsB}|${m.elo?m.elo.nextMmr:''}`);
+    if(winKey!==_lastRvRankedWinKey){_lastRvRankedWinKey=winKey;rvTry('ranked_win');}
+  }
 
   const myPal=m.mySquad&&m.mySquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.mySquad[0].peak?.team):{primary:'#ff8a1f'};
   const oppPal=m.oppSquad&&m.oppSquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.oppSquad[0].peak?.team):{primary:'#6aa8ff'};
@@ -18440,7 +18728,7 @@ function rankedTheaterHTML(){
       ${isExh?`<span class="pill">🏀 Exhibition Practice · 0 Energy / 0 MMR / 0 Chemistry</span>`
         :`${eloDelta!=null?`<span class="pill ${eloDelta>=0?'gold':'bad'}">${eloDelta>=0?'+':''}${eloDelta} MMR${nextMmr!=null?' → '+nextMmr:''}</span>`:''}
           ${ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP${ppObj&&ppObj.firstWinBonus?` (incl. +${ppObj.firstWinBonus} First Win)`:''}</span>`:''}
-          ${chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Locker Room: ${chemRes.delta>=0?'+':''}${chemRes.delta} → ${esc(chemRes.label)} (${chemRes.after>=0?'+':''}${chemRes.after})${chemRes.before<0&&chemRes.after>=0?' · 🔥 Slump Broken!':''}</span>`:''}
+          ${chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Locker Room: ${chemRes.before} → ${chemRes.after}/100 (${chemRes.delta>=0?'+':''}${chemRes.delta}) · ${esc(chemRes.label)}${chemRes.before<50&&chemRes.after>=50?' · 🔥 Slump Broken!':''}</span>`:''}
           ${wonSeries&&!m.isAi?`<span class="pill" style="color:var(--green)">✅ +1 Ranked Win on all 5 cards</span>`:''}`}
     </div>`:''}
   </div>`;
@@ -18523,7 +18811,7 @@ function rankedTheaterHTML(){
         ${mb.mvp?`<span class="pill gold">🏅 MVP: ${esc(mb.mvp.name)} (${f1(mb.mvp.ppg)}/${f1(mb.mvp.rpg)}/${f1(mb.mvp.apg)})</span>`:''}
         ${!isExh&&eloDelta!=null?`<span class="pill ${eloDelta>=0?'gold':'bad'}">${eloDelta>=0?'+':''}${eloDelta} MMR</span>`:''}
         ${!isExh&&ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP</span>`:''}
-        ${!isExh&&chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Chem ${chemRes.delta>=0?'+':''}${chemRes.delta} → ${esc(chemRes.label)}</span>`:''}
+        ${!isExh&&chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Chem ${chemRes.before} → ${chemRes.after}/100 (${chemRes.delta>=0?'+':''}${chemRes.delta}) · ${esc(chemRes.label)}</span>`:''}
       </div>`:''}
       ${!isExh&&ppTotal>0?(m.ppDoubled
         ?`<div class="ev good" style="margin:10px 0;justify-content:center">${icon('check','ici')} <b>Prism Points Doubled! (+${ppTotal*2} PP total)</b></div>`
@@ -18648,6 +18936,18 @@ function rkTipOffSeries(mode,revengeRow){
     const p=RANKED.startSeries(mode,revengeRow);
     if(p&&typeof p.then==='function')p.then(r=>{if(r&&r.ok&&typeof scStart==='function')scStart();});
   }
+}
+
+function rkVaultUpgrade(cardId){
+  const listBefore=typeof rankCardList==='function'?rankCardList():[];
+  const before=listBefore.find(c=>c&&c.id===cardId);
+  const beforeTier=before?clamp(before.parallel|0,0,9):0;
+  const res=typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal(cardId):(typeof rkUpgradeCard==='function'?rkUpgradeCard(cardId):null);
+  const listAfter=typeof rankCardList==='function'?rankCardList():[];
+  const after=listAfter.find(c=>c&&c.id===cardId);
+  const afterTier=after?clamp(after.parallel|0,0,9):beforeTier;
+  if(afterTier>beforeTier&&afterTier>=3&&typeof rvTry==='function'&&!REPLAY&&!globalThis.__io)rvTry('parallel');
+  return res;
 }
 
 function rkArmMelt(cardId){
@@ -19013,7 +19313,7 @@ function rkSquadTabHTML(st){
   const byId=new Map(goatCards.map(c=>[c.id,c]));
   const slotCards=[0,1,2,3,4].map(i=>activeIds[i]?byId.get(activeIds[i])||null:null);
   const full=slotCards.every(Boolean);
-  const chemObj=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable',streak:0,bonus:0};
+  const chemObj=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable',streak:0,bonus:0};
   const rated=full&&typeof rateRankedSquad==='function'?rateRankedSquad(slotCards,{chemistry:chemObj.value}):null;
   const en=typeof rankedEnergyInfo==='function'?rankedEnergyInfo():{totalAvailable:5};
   const pickerSlot=UI().rkPickerSlot!=null?UI().rkPickerSlot:st.slotPickIdx;
@@ -19030,6 +19330,7 @@ function rkSquadTabHTML(st){
       <div class="sh" style="margin:0">${icon('court')} <span>All-Time Starting 5</span></div>
       <div class="row" style="gap:6px">
         ${!full&&goatCards.length>=5?`<button class="sm" onclick="rkAutoFill5()">✨ Auto-Fill Best 5</button>`:''}
+        ${full&&typeof shareStartingFive==='function'?`<button class="ghost sm share-btn" onclick="shareStartingFive()">${typeof shareIconSVG==='function'?shareIconSVG():''} Share 5</button>`:''}
         ${full?`<button class="ghost sm" onclick="rkAutoFit()">✨ Auto-Fit</button>`:''}
       </div>
     </div>
@@ -19073,7 +19374,8 @@ function rkPrismPressHTML(st){
   st=st||{};
   const info=typeof prismPressInfo==='function'?prismPressInfo():{unlocked:false,converted:0,cap:300,remaining:300,bundles:[]};
   const g=typeof gems==='function'?gems():0;
-  let canBuyGems=false;try{canBuyGems=typeof storeOn==='function'&&storeOn()&&UI().menu!=='gems';}catch{}
+  let hasStore=false,canBuyGems=false;
+  try{hasStore=typeof storeOn==='function'&&storeOn();canBuyGems=hasStore&&UI().menu!=='gems';}catch{}
   return`<div class="card rk-press">
     <div class="sh">${icon('prism')} <span class="grow">Prism Press · Gems → PP</span>${info.unlocked?`<b class="gold">${info.converted}/${info.cap} PP this week</b>`:`<span class="pill bad">🔒 Locked</span>`}</div>
     ${!info.unlocked
@@ -19083,11 +19385,15 @@ function rkPrismPressHTML(st){
         ${st.pressMsg?`<div class="ev good" style="margin-bottom:8px">${esc(st.pressMsg)}</div>`:''}
         <div class="rk-press-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
           ${(info.bundles||[]).map((b,i)=>{
-            const cant=g<b.gems||b.pp>info.remaining;
+            const overCap=b.pp>info.remaining;
+            const shortGems=g<b.gems;
+            const shortfall=b.gems-g;
             return`<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">
               <b>${esc(b.name)}</b>
               <div class="gold" style="font-weight:800;font-size:1.05rem">${icon('prism','ici')}+${b.pp} PP</div>
-              <button class="sm wide" onclick="rkPressGems(${i})" ${cant?'disabled':''}>${icon('gem','ici')}${b.gems} Gems</button>
+              ${shortGems&&!overCap&&hasStore
+                ?`<button class="sm wide shortfall-btn" onclick="${canBuyGems?"openMenu('gems')":'scrollTo(0,0)'}">${icon('gem','ici')}Need ${shortfall} Gems</button>`
+                :`<button class="sm wide" onclick="rkPressGems(${i})" ${shortGems||overCap?'disabled':''}>${icon('gem','ici')}${b.gems} Gems</button>`}
             </div>`;
           }).join('')}
         </div>`}
@@ -19133,7 +19439,7 @@ function rkVaultTabHTML(st){
             <b class="gold">${wins} W</b>
           </div>
           ${next?`${next.winGate>0?`<div class="sub" style="font-size:.76rem;color:${winOk?'var(--green)':'var(--gold)'}">${winOk?'✅':'🔒'} Win Gate: ${wins}/${next.winGate} human Ranked wins</div>`:''}
-            <button class="sm wide" onclick="typeof rkUpgradeCardWithReveal==='function'?rkUpgradeCardWithReveal('${esc(c.id)}'):rkUpgradeCard('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)}${ovrJump} · ${icon('prism','ici')}${next.cost} PP</button>`
+            <button class="sm wide" onclick="rkVaultUpgrade('${esc(c.id)}')" ${!winOk||!ppOk?'disabled':''}>⬆ ${esc(next.name)}${ovrJump} · ${icon('prism','ici')}${next.cost} PP</button>`
             :`<div class="pill gold" style="justify-content:center;width:100%;margin:0">👑 MAX 1-of-1 GOAT 10 SLAB</div>`}
           ${inSq
             ?`<div class="note" style="text-align:center;margin:0;font-size:.74rem">In active Starting 5 (swap out to melt)</div>`
@@ -19294,8 +19600,10 @@ function rkMatchTabHTML(st){
   const opp=st.opponent;
   const oppCards=Array.isArray(opp.squad)?opp.squad:(Array.isArray(opp.cards)?opp.cards:[]);
   const myCards=full?rankedSquadCards():(Array.isArray(st.exhibitionMySquad)&&st.exhibitionMySquad.length===5?st.exhibitionMySquad:allCards.slice(0,5));
-  const myChem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
-  const oppChem={value:clamp(parseInt(opp.chemistry,10)||0,-10,10),label:typeof chemStateLabel==='function'?chemStateLabel(opp.chemistry||0):'Stable'};
+  const myChem=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable'};
+  const rawOppChem=opp.chemistry!=null&&Number.isFinite(+opp.chemistry)?+opp.chemistry:50;
+  const oppChemVal=clamp(Math.round(rawOppChem),0,100);
+  const oppChem={value:oppChemVal,label:typeof chemStateLabel==='function'?chemStateLabel(oppChemVal):'Stable'};
   const myRated=myCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(myCards,{chemistry:myChem.value}):null;
   const oppRated=oppCards.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(oppCards,{chemistry:oppChem.value}):null;
   if(typeof rankedMatchupScoutHTML==='function')return rankedMatchupScoutHTML(myRated,oppRated,myChem,oppChem,opp);
@@ -20047,7 +20355,7 @@ function homeRankedPillarHTML(){
 
   const season=typeof rankedSeasonInfo==='function'?rankedSeasonInfo():{mmr:1000,wins:0,losses:0,division:{name:'Bronze'}};
   const sqCards=typeof rankedSquadCards==='function'?rankedSquadCards():[];
-  const chem=typeof squadChemistry==='function'?squadChemistry():{value:0,label:'Stable'};
+  const chem=typeof squadChemistry==='function'?squadChemistry():{value:50,label:'Stable'};
   const styleInfo=sqCards.length===5&&typeof rateRankedSquad==='function'&&typeof classifyTeamStyle==='function'
     ?classifyTeamStyle(rateRankedSquad(sqCards).players):null;
   const showBanner=!prog.celebrated;
@@ -20075,7 +20383,7 @@ function homeRankedPillarHTML(){
     <div class="home-ranked-meta">
       <span class="pill">Record <b>${season.wins||0}-${season.losses||0}</b></span>
       ${styleInfo&&styleInfo.name?`<span class="pill gold">${styleIc} ${esc(styleInfo.name)}</span>`:''}
-      <span class="pill">Locker Room: <b>${esc(chem.label||'Stable')}</b></span>
+      <span class="pill">Locker Room: <b>${esc(chem.label||'Stable')} (${clamp(Math.round(chem.value!=null?+chem.value:50),0,100)})</b></span>
       <span class="pill">${elig.length} GOAT Card${elig.length===1?'':'s'}</span>
       ${defAlert.total>0?`<span class="pill bad" style="margin:0">${icon('shield','ici')} ${defAlert.losses?`${defAlert.losses} Defense Loss${defAlert.losses===1?'':'es'} · Revenge`:`${defAlert.total} New Defense${defAlert.total===1?'':'s'}`}</span>`:''}
     </div>
@@ -20116,6 +20424,8 @@ function homeHTML(){
     </header>
 
     ${homeDailyStripHTML()}
+    ${typeof notifOptInCardHTML==='function'?notifOptInCardHTML():''}
+    ${typeof monthlyClaimBannerHTML==='function'?monthlyClaimBannerHTML():''}
 
     <section class="home-hero" aria-label="Build a GOAT Career Mode">
       ${heroBg?`<div class="home-hero-art">${heroBg}</div>`:''}
@@ -20158,6 +20468,17 @@ function homeHTML(){
       </button>
     </div>
 
+    <button type="button" class="home-invite-strip" onclick="typeof lbOpen==='function'?lbOpen('friends'):enterMode('${gemDest}')">
+      <span class="bub">${icon('users')}</span>
+      <div class="grow">
+        <div class="t">Invite Friends · <span class="gold">+50 Gems &amp; +50 PP</span></div>
+        <small>Friends get +25 free Gems when they enter your code</small>
+      </div>
+      <span class="chev">›</span>
+    </button>
+
+    ${typeof devBoardBannerHTML==='function'?devBoardBannerHTML():''}
+
     <nav class="home-dock" aria-label="Utility Navigation">
       <div class="home-dock-in">
         <button class="home-dock-btn" onclick="enterMode('lb')">${icon('globe')}<span>Leaders</span></button>
@@ -20190,6 +20511,7 @@ function homeHTML(){
     close:'M6 6l12 12M18 6 6 18',
     prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
     flip:'M4 8a9 9 0 0 1 16 0l1 2m0-5v5h-5M20 16a9 9 0 0 1-16 0l-1-2m0 5v-5h5',
+    share:'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13',
     upgrade:'M5 12 12 5l7 7M5 19l7-7 7 7',
     lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
     prism:'M2 9l5-5h10l5 5-10 12zM2 9h20M10 4 7 9l5 12 5-12-3-5'
@@ -20237,9 +20559,10 @@ function homeHTML(){
 .clb-finish span{white-space:nowrap}
 .clb-play{border-block:1px solid var(--clb-line)}
 .clb-affinities{gap:4px 12px}
-.clb-actions .clb-flip{background:linear-gradient(#2d2e39,#21232d);color:#fff6e8;border:1px solid var(--clb-line);box-shadow:inset 0 1px #fff1}
+.clb-actions .clb-top-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.clb-actions .clb-flip,.clb-actions .clb-share{background:linear-gradient(#2d2e39,#21232d);color:#fff6e8;border:1px solid var(--clb-line);box-shadow:inset 0 1px #fff1}
 .clb-actions .clb-upgrade:enabled{background:linear-gradient(115deg,#e9ab46,#ffe3a0 55%,#f5b94e);color:#211400;border:1px solid #ffe4a9;box-shadow:inset 0 1px #fff7,0 5px 22px #f5ae371c}
-.clb-ov .clb-actions :is(.clb-flip,.clb-upgrade){padding-block:4px;font-size:16px;height:48px}
+.clb-ov .clb-actions :is(.clb-flip,.clb-share,.clb-upgrade){padding-block:4px;font-size:16px;height:48px}
 .clb-actions .clb-pair{grid-template-columns:2fr 3fr}
 .clb-ov .clb-actions .clb-pair button{padding-inline:5px}
 @media(hover:hover){.clb-ov button:enabled:hover{border-color:#ffda88;filter:brightness(1.12)}}
@@ -20343,7 +20666,10 @@ function homeHTML(){
         <div class="clb-info">
           ${metaHTML(card,info)}
           <div class="clb-actions">
-            <button type="button" class="clb-flip" aria-controls="clb-hero-card" aria-pressed="${flipped}" onclick="lightboxFlip()">${glyph('flip')}<span>${flipLabel()}</span></button>
+            <div class="clb-top-acts">
+              <button type="button" class="clb-flip" aria-controls="clb-hero-card" aria-pressed="${flipped}" onclick="lightboxFlip()">${glyph('flip')}<span>${flipLabel()}</span></button>
+              <button type="button" class="clb-share" onclick="shareTradingCard('${esc(card.id)}')">${glyph('share')}<span>Share Card</span></button>
+            </div>
             ${readOnly?'<div class="clb-readonly">Opponent Scout Card · Read-Only</div>':ownedActions(card,info)}
           </div>
         </div>
@@ -20491,6 +20817,10 @@ function homeHTML(){
   function lightboxUpgrade(){
     if(!editable())return;
     const {card}=CLB,oldSnap=JSON.parse(JSON.stringify(card));
+    if(typeof rkVaultUpgrade==='function'){
+      closeCardLightboxModal();
+      return rkVaultUpgrade(card.id);
+    }
     if(typeof rkUpgradeCardWithReveal==='function'){
       closeCardLightboxModal();
       return rkUpgradeCardWithReveal(card.id);
@@ -20500,6 +20830,7 @@ function homeHTML(){
     // The press is presentation only. A skipped reveal must never affect the purchase.
     const res=upgradeCardParallel(card.id);
     if(!res.ok)return notice(res.error||'Could not upgrade card.');
+    if(tierOf(res.card)>=3&&typeof rvTry==='function'&&!globalThis.__io&&!(typeof REPLAY!=='undefined'&&REPLAY))rvTry('parallel');
     const view=CLB;
     view.card=view.list[view.index]=res.card;
     view.flipped=view.confirmMelt=false;
@@ -20555,8 +20886,915 @@ function homeHTML(){
   Object.assign(globalThis,{cardLightboxHTML,openCardLightboxModal,closeCardLightboxModal,
     lightboxFlip,lightboxStep,lightboxUpgrade,lightboxSlot,lightboxSalvage,triggerParallelReveal,syncCardLightbox});
 })();
+// ---------- 1-Tap Card & Starting 5 PNG Sharing, Invite Friends & Opt-In Reminders UI ----------
+;(() => {
+  let _shareModal = null;
+  let _shareBusy = false;
+
+  const SHARE_SVG = '<svg class="ic ici" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
+  const BELL_SVG = '<svg class="ic ici" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+
+  function shareIconSVG() { return SHARE_SVG; }
+  function bellIconSVG() { return BELL_SVG; }
+
+  function getCardById(cardId) {
+    if (!cardId) return null;
+    if (typeof cardId === 'object') return cardId;
+    const idStr = String(cardId);
+    if (typeof rankCardList === 'function') {
+      const hit = rankCardList().find(c => c && String(c.id) === idStr);
+      if (hit) return hit;
+    }
+    if (typeof rankedSquadCards === 'function') {
+      const hit = rankedSquadCards().find(c => c && String(c.id) === idStr);
+      if (hit) return hit;
+    }
+    if (typeof CARD_RENDER !== 'undefined' && typeof CARD_RENDER.lookup === 'function') {
+      const rec = CARD_RENDER.lookup(idStr);
+      if (rec && rec.card) return rec.card;
+    }
+    return null;
+  }
+
+  function safeInviteCode() {
+    try {
+      const p = typeof LB !== 'undefined' && LB.state && LB.state.profile;
+      return p && p.friend_code ? String(p.friend_code).trim().toUpperCase() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function safeReferralState() {
+    const def = { loaded: false, busy: false, invited_count: 0, rewarded_count: 0, reward_cap: 10, unclaimed_count: 0, redeemed: false, redeemed_by: null, err: '', msg: '' };
+    try {
+      if (typeof LB !== 'undefined' && LB.state && LB.state.referral) {
+        return { ...def, ...LB.state.referral };
+      }
+      if (typeof Store !== 'undefined' && Store.get('bag_ref_redeemed') === '1') {
+        def.redeemed = true;
+      }
+    } catch {}
+    return def;
+  }
+
+  function safeToast(msg) {
+    try {
+      if (typeof platToast === 'function') { platToast(msg); return; }
+    } catch {}
+  }
+
+  function safeCopy(text, label) {
+    try {
+      if (typeof LB !== 'undefined' && typeof LB.copyText === 'function') {
+        LB.copyText(text, label || 'Copied!');
+        return;
+      }
+    } catch {}
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => safeToast(label || 'Copied!')).catch(() => safeToast(text));
+        return;
+      }
+    } catch {}
+    safeToast(label || text);
+  }
+
+  function cardMeta(card) {
+    const pk = (card && card.peak) || {};
+    const tier = clamp((card && card.parallel) | 0, 0, 9);
+    const par = (typeof CARD_PARALLELS !== 'undefined' && CARD_PARALLELS[tier]) || { name: 'Base Prism' };
+    const ovr = typeof cardDisplayedOvr === 'function' ? cardDisplayedOvr(card) : (pk.ovrDisplay || 85);
+    const name = (card && card.name) || 'GOAT Legend';
+    return { pk, tier, tierName: par.name || 'Base Prism', ovr, name };
+  }
+
+  function loadSvgImage(svgMarkup, width, height) {
+    return new Promise(resolve => {
+      if (typeof Image === 'undefined') { resolve(null); return; }
+      let xml = String(svgMarkup || '').trim();
+      if (!xml.startsWith('<svg')) { resolve(null); return; }
+      if (!/\bxmlns=/.test(xml)) xml = xml.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      if (!/\bxmlns:xlink=/.test(xml)) xml = xml.replace('<svg', '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+      // Ensure explicit pixel width/height so WebKit/Safari rasterizes SVGs cleanly onto canvas.
+      xml = xml.replace(/<svg\b([^>]*)>/, (_, attrs) => {
+        let a = attrs.replace(/\s+(?:width|height)=["'][^"']*["']/g, '');
+        return `<svg${a} width="${Math.round(width)}" height="${Math.round(height)}">`;
+      });
+
+      let settled = false;
+      const done = img => { if (!settled) { settled = true; resolve(img); } };
+      const timer = setTimeout(() => done(null), 2600);
+
+      const tryDataUri = () => {
+        try {
+          const img2 = new Image();
+          img2.onload = () => { clearTimeout(timer); done(img2); };
+          img2.onerror = () => { clearTimeout(timer); done(null); };
+          img2.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+        } catch {
+          clearTimeout(timer);
+          done(null);
+        }
+      };
+
+      try {
+        if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            clearTimeout(timer);
+            try { URL.revokeObjectURL(url); } catch {}
+            done(img);
+          };
+          img.onerror = () => {
+            try { URL.revokeObjectURL(url); } catch {}
+            tryDataUri();
+          };
+          img.src = url;
+          return;
+        }
+      } catch {}
+      tryDataUri();
+    });
+  }
+
+  function extractCardFrontSvgs(card) {
+    let html = '';
+    try {
+      if (typeof renderTradingCardSVG === 'function') {
+        html = renderTradingCardSVG(card, { size: 'lg', detailed: true });
+      } else if (typeof renderTradingCard === 'function') {
+        html = renderTradingCard(card, { compact: false, flippable: false, inLightbox: true, showFlipBtn: false, showInspectBtn: false });
+      }
+    } catch {}
+    if (!html) return null;
+    if (typeof document !== 'undefined') {
+      try {
+        const box = document.createElement('div');
+        box.innerHTML = html;
+        const front = box.querySelector('.tc-front') || box;
+        const svgs = Array.from(front.querySelectorAll('svg'));
+        if (svgs.length) {
+          const slab = svgs.find(s => s.classList.contains('tc-case'));
+          const crown = svgs.find(s => s.classList.contains('tc-crown'));
+          const face = svgs.find(s => !s.classList.contains('tc-case') && !s.classList.contains('tc-crown')) || svgs[0];
+          return {
+            isSlab: !!slab,
+            caseXml: slab ? slab.outerHTML : '',
+            faceXml: face ? face.outerHTML : '',
+            crownXml: crown ? crown.outerHTML : ''
+          };
+        }
+      } catch {}
+    }
+    const matches = html.match(/<svg[\s\S]*?<\/svg>/g);
+    if (!matches || !matches.length) return null;
+    return { isSlab: false, caseXml: '', faceXml: matches[0], crownXml: '' };
+  }
+
+  function drawFallbackCard(ctx, card, x, y, w, h) {
+    const { pk, tier, tierName, ovr, name } = cardMeta(card);
+    const pal = typeof teamPaletteOf === 'function' ? teamPaletteOf(pk.team) : { primary: '#ff8a1f', secondary: '#ffc84a' };
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 20);
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, '#222636');
+    grad.addColorStop(0.5, '#131620');
+    grad.addColorStop(1, '#1f1812');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = tier >= 7 ? '#ffda78' : (pal.primary || '#ffc84a');
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffc84a';
+    ctx.font = `900 ${Math.round(w * 0.16)}px "Bebas Neue","Arial Black",sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(String(ovr), x + w * 0.08, y + h * 0.06);
+
+    ctx.fillStyle = '#dce3f0';
+    ctx.font = `700 ${Math.round(w * 0.06)}px "Barlow Condensed",Arial,sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(pk.pos || 'SF'), x + w * 0.92, y + h * 0.08);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(w * 0.095)}px "Barlow Condensed","Arial Black",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(name.slice(0, 22).toUpperCase(), x + w / 2, y + h * 0.56);
+
+    ctx.fillStyle = '#ffd573';
+    ctx.font = `700 ${Math.round(w * 0.055)}px system-ui,sans-serif`;
+    ctx.fillText(tierName.toUpperCase(), x + w / 2, y + h * 0.68);
+
+    const stats = `${f1(pk.ppg || 0)} PPG · ${f1(pk.rpg || 0)} RPG · ${f1(pk.apg || 0)} APG`;
+    ctx.fillStyle = '#b9c2d4';
+    ctx.font = `600 ${Math.round(w * 0.05)}px system-ui,sans-serif`;
+    ctx.fillText(stats, x + w / 2, y + h * 0.8);
+    ctx.restore();
+  }
+
+  async function drawCardOnCanvas(ctx, card, x, y, w, h) {
+    const parts = extractCardFrontSvgs(card);
+    if (!parts || !parts.faceXml) {
+      drawFallbackCard(ctx, card, x, y, w, h);
+      return;
+    }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.62)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 14;
+
+    if (parts.isSlab && parts.caseXml) {
+      const [caseImg, faceImg, crownImg] = await Promise.all([
+        loadSvgImage(parts.caseXml, w * 2, h * 2),
+        loadSvgImage(parts.faceXml, w * 2, h * 2),
+        parts.crownXml ? loadSvgImage(parts.crownXml, w, h * 0.3) : Promise.resolve(null)
+      ]);
+      if (caseImg && faceImg) {
+        ctx.drawImage(caseImg, x, y, w, h);
+        ctx.shadowColor = 'transparent';
+        ctx.drawImage(faceImg, x + w * (10 / 266), y + h * (66 / 428), w * (246 / 266), h * (352 / 428));
+        if (crownImg) {
+          const cw = w * 0.44;
+          const ch = cw * (39 / 116);
+          ctx.drawImage(crownImg, x + (w - cw) / 2, y - ch * 0.22, cw, ch);
+        }
+        ctx.restore();
+        return;
+      }
+    } else {
+      const faceImg = await loadSvgImage(parts.faceXml, w * 2, h * 2);
+      if (faceImg) {
+        ctx.drawImage(faceImg, x, y, w, h);
+        ctx.restore();
+        return;
+      }
+    }
+    ctx.restore();
+    drawFallbackCard(ctx, card, x, y, w, h);
+  }
+
+  function drawStudioBackdrop(ctx, W, H, accent) {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#181c28');
+    bg.addColorStop(0.42, '#0f121b');
+    bg.addColorStop(1, '#080a10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const spot = ctx.createRadialGradient(W * 0.5, H * 0.22, 20, W * 0.5, H * 0.28, W * 0.72);
+    spot.addColorStop(0, accent || 'rgba(255, 196, 74, 0.22)');
+    spot.addColorStop(0.55, 'rgba(255, 138, 31, 0.06)');
+    spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle broadcast arena border frame
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 208, 96, 0.24)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(22, 22, W - 44, H - 44, 24);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStudioFooter(ctx, W, H, code) {
+    const barH = code ? 104 : 76;
+    const barY = H - barH - 22;
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, barY, 0, barY + barH);
+    grad.addColorStop(0, 'rgba(18, 21, 31, 0.92)');
+    grad.addColorStop(1, 'rgba(10, 12, 18, 0.96)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(38, barY, W - 76, barH, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 204, 78, 0.34)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe6a3';
+    ctx.font = `800 ${Math.round(W * 0.032)}px "Barlow Condensed","Arial Black",system-ui,sans-serif`;
+    ctx.fillText('BUILD A GOAT  ·  iOS APP STORE', W / 2, barY + (code ? 34 : barH / 2));
+
+    if (code) {
+      ctx.fillStyle = '#ffb838';
+      ctx.font = `800 ${Math.round(W * 0.028)}px system-ui,sans-serif`;
+      ctx.fillText(`INVITE CODE: ${code}  ·  +25 FREE GEMS`, W / 2, barY + 72);
+    }
+    ctx.restore();
+  }
+
+  function drawPill(ctx, cx, cy, text, bg, border, fg, fontSize) {
+    ctx.save();
+    ctx.font = `800 ${fontSize}px "Barlow Condensed",system-ui,sans-serif`;
+    const tw = ctx.measureText(text).width;
+    const pw = tw + fontSize * 1.4;
+    const ph = fontSize * 1.85;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 1);
+    ctx.restore();
+    return pw;
+  }
+
+  async function dispatchShare(dataUrl, opts) {
+    const base64 = dataUrl && dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+    const code = safeInviteCode();
+    let res = { shared: false, fallback: true };
+    try {
+      if (typeof Plat !== 'undefined' && typeof Plat.share === 'function') {
+        res = await Plat.share({
+          imageBase64: base64 || undefined,
+          title: opts.title,
+          text: opts.text
+        }) || { shared: false, fallback: true };
+      }
+    } catch {
+      res = { shared: false, fallback: true };
+    }
+    if (res && res.fallback) {
+      openShareModal({
+        dataUrl,
+        filename: opts.filename || 'build-a-goat.png',
+        title: opts.title || 'Share Image',
+        text: opts.text || '',
+        code
+      });
+    } else if (res && res.shared) {
+      safeToast('Shared!');
+    }
+    return res;
+  }
+
+  async function shareTradingCard(cardOrId) {
+    if (_shareBusy) return;
+    const card = getCardById(cardOrId);
+    if (!card) { safeToast('Card not found.'); return; }
+    if (typeof document === 'undefined') return;
+    _shareBusy = true;
+    try {
+      const { tier, tierName, ovr, name } = cardMeta(card);
+      const code = safeInviteCode();
+      const W = 720, H = 1040;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      drawStudioBackdrop(ctx, W, H, tier >= 7 ? 'rgba(255, 206, 84, 0.28)' : 'rgba(255, 146, 48, 0.2)');
+
+      // Top kicker
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffd97d';
+      ctx.font = '800 22px "Barlow Condensed",system-ui,sans-serif';
+      ctx.fillText(`COLLECTOR CARD  ·  ${ovr} OVR  ·  ${tierName.toUpperCase()}`, W / 2, 62);
+      ctx.restore();
+
+      const isSlab = tier === 9;
+      const cardH = isSlab ? 768 : 756;
+      const cardW = isSlab ? Math.round(cardH * (266 / 428)) : Math.round(cardH * (252 / 364));
+      const cx = Math.round((W - cardW) / 2);
+      const cy = Math.round(98 + (768 - cardH) / 2);
+      await drawCardOnCanvas(ctx, card, cx, cy, cardW, cardH);
+
+      drawStudioFooter(ctx, W, H, code);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'goat-card';
+      const text = `Check out my ${ovr} OVR ${tierName} ${name} card in Build a GOAT!${code ? ` Use my invite code ${code} for +25 free Gems` : ''} 🏀🔥`;
+      await dispatchShare(dataUrl, {
+        title: `${name} (${ovr} OVR)`,
+        text,
+        filename: `${slug}-${ovr}ovr.png`
+      });
+    } finally {
+      _shareBusy = false;
+    }
+  }
+
+  async function shareStartingFive() {
+    if (_shareBusy) return;
+    if (typeof document === 'undefined') return;
+    const sqCards = typeof rankedSquadCards === 'function' ? rankedSquadCards() : [];
+    if (!sqCards || sqCards.length < 5) {
+      safeToast('Fill all 5 Starting 5 slots to share your lineup!');
+      return;
+    }
+    _shareBusy = true;
+    try {
+      const code = safeInviteCode();
+      const chem = typeof squadChemistry === 'function' ? squadChemistry() : { value: 50, label: 'Stable' };
+      const chemVal = clamp(Math.round(chem.value != null ? +chem.value : 50), 0, 100);
+      const rated = typeof rateRankedSquad === 'function' ? rateRankedSquad(sqCards, { chemistry: chemVal }) : null;
+      const teamOvr = Math.round((rated && rated.O) || 85);
+      const styleId = (rated && rated.style) || 'hybrid';
+      const styleName = (rated && rated.styleInfo && rated.styleInfo.name) ||
+        (typeof rkStyleMeta === 'function' ? rkStyleMeta(styleId).name : 'Balanced Hybrid');
+
+      const W = 1080, H = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      drawStudioBackdrop(ctx, W, H, 'rgba(255, 194, 68, 0.24)');
+
+      // Subtle half-court line geometry behind the 3-over-2 formation
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 208, 120, 0.12)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(W / 2, 230, 420, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 150, 220, 300, 330, 8);
+      ctx.stroke();
+      ctx.restore();
+
+      // Header title & pills
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff5dc';
+      ctx.font = '900 56px "Bebas Neue","Arial Black",system-ui,sans-serif';
+      ctx.fillText('MY ALL-TIME STARTING 5', W / 2, 86);
+      ctx.restore();
+
+      const pillY = 148;
+      drawPill(ctx, W * 0.22, pillY, `${teamOvr} TEAM OVR`, 'rgba(255,196,74,0.2)', 'rgba(255,210,100,0.65)', '#ffe8a8', 24);
+      drawPill(ctx, W * 0.52, pillY, styleName.toUpperCase(), 'rgba(38,54,84,0.65)', 'rgba(140,196,255,0.5)', '#d8ecff', 24);
+      drawPill(ctx, W * 0.82, pillY, `CHEM ${chemVal}/100`, chemVal >= 65 ? 'rgba(45,168,102,0.25)' : 'rgba(255,255,255,0.1)', chemVal >= 65 ? 'rgba(95,214,138,0.6)' : 'rgba(255,255,255,0.28)', chemVal >= 65 ? '#9bf7be' : '#e0e6f2', 24);
+
+      // 3-over-2 formation: SF (2), C (4), PF (3) on row 1; PG (0), SG (1) on row 2
+      const topRow = [{ idx: 2, sl: 'SF' }, { idx: 4, sl: 'C' }, { idx: 3, sl: 'PF' }];
+      const botRow = [{ idx: 0, sl: 'PG' }, { idx: 1, sl: 'SG' }];
+      const drawFormationCard = async (item, cx, topY, boxW, boxH) => {
+        const card = sqCards[item.idx];
+        const isSlab = clamp((card && card.parallel) | 0, 0, 9) === 9;
+        const h = boxH;
+        const w = isSlab ? Math.round(h * (266 / 428)) : Math.round(h * (252 / 364));
+        const x = Math.round(cx - w / 2);
+        await drawCardOnCanvas(ctx, card, x, topY, w, h);
+        drawPill(ctx, cx, topY + h + 22, item.sl, 'rgba(14,17,26,0.92)', 'rgba(255,204,78,0.55)', '#ffe399', 20);
+      };
+
+      const row1Y = 208, cardBoxH = 426;
+      await Promise.all([
+        drawFormationCard(topRow[0], W * 0.21, row1Y, 300, cardBoxH),
+        drawFormationCard(topRow[1], W * 0.50, row1Y, 300, cardBoxH),
+        drawFormationCard(topRow[2], W * 0.79, row1Y, 300, cardBoxH)
+      ]);
+
+      const row2Y = 708;
+      await Promise.all([
+        drawFormationCard(botRow[0], W * 0.34, row2Y, 300, cardBoxH),
+        drawFormationCard(botRow[1], W * 0.66, row2Y, 300, cardBoxH)
+      ]);
+
+      drawStudioFooter(ctx, W, H, code);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const text = `Check out my ${teamOvr} OVR ${styleName} All-Time Starting 5 (${chemVal}/100 Chem) in Build a GOAT!${code ? ` Use my invite code ${code} for +25 free Gems` : ''} 🏀🔥`;
+      await dispatchShare(dataUrl, {
+        title: `My ${teamOvr} OVR All-Time Starting 5`,
+        text,
+        filename: `build-a-goat-starting-5-${teamOvr}ovr.png`
+      });
+    } finally {
+      _shareBusy = false;
+    }
+  }
+
+  function openShareModal(opts) {
+    _shareModal = opts || null;
+    if (typeof render === 'function') render();
+  }
+
+  function closeShareModal() {
+    if (!_shareModal) return;
+    _shareModal = null;
+    if (typeof render === 'function') render();
+  }
+
+  function downloadSharePng() {
+    if (!_shareModal || !_shareModal.dataUrl || typeof document === 'undefined') return;
+    const a = document.createElement('a');
+    a.href = _shareModal.dataUrl;
+    a.download = _shareModal.filename || 'build-a-goat.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    safeToast('Image downloaded!');
+  }
+
+  function copyShareCode() {
+    if (!_shareModal) return;
+    if (_shareModal.code) safeCopy(_shareModal.code, `Invite code ${_shareModal.code} copied!`);
+    else if (_shareModal.text) safeCopy(_shareModal.text, 'Caption copied!');
+  }
+
+  function shareModalHTML() {
+    if (!_shareModal) return '';
+    const m = _shareModal;
+    return `<div class="sh-ov" role="dialog" aria-modal="true" aria-label="${esc(m.title || 'Share Preview')}">
+      <div class="sh-bd" onclick="closeShareModal()"></div>
+      <div class="sh-card">
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+          <div class="sh" style="margin:0">${SHARE_SVG} <span>${esc(m.title || 'Share Preview')}</span></div>
+          <button type="button" class="ghost sm" aria-label="Close share preview" onclick="closeShareModal()">${icon('x')}</button>
+        </div>
+        ${m.dataUrl ? `<div class="sh-img-wrap"><img class="sh-img" src="${m.dataUrl}" alt="${esc(m.title || 'Shared card')}"></div>` : ''}
+        <div class="sh-acts">
+          <button type="button" class="wide" onclick="downloadSharePng()">Download PNG</button>
+          ${m.code ? `<button type="button" class="ghost wide" onclick="copyShareCode()">Copy Invite Code (${esc(m.code)})</button>` : `<button type="button" class="ghost wide" onclick="copyShareCode()">Copy Caption</button>`}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ---------- Invite Friends Card & Actions ----------
+  function refShareInvite() {
+    const code = safeInviteCode();
+    const text = code
+      ? `Build your basketball legend in Build a GOAT! Enter my invite code ${code} in Friends or Gem Shop for +25 free Gems 🏀🔥`
+      : 'Build your basketball legend in Build a GOAT on the iOS App Store! 🏀🔥';
+    try {
+      if (typeof Plat !== 'undefined' && typeof Plat.share === 'function') {
+        Plat.share({ title: 'Join me on Build a GOAT!', text }).then(r => {
+          if (r && r.fallback) safeCopy(text, code ? `Invite message & code ${code} copied!` : 'Invite copied!');
+          else if (r && r.shared) safeToast('Invite shared!');
+        }).catch(() => safeCopy(text, 'Invite copied!'));
+        return;
+      }
+    } catch {}
+    safeCopy(text, code ? `Invite message & code ${code} copied!` : 'Invite copied!');
+  }
+
+  function refCopyCode() {
+    const code = safeInviteCode();
+    if (!code) { safeToast('Open online Leaderboards first to get your code.'); return; }
+    safeCopy(code, `Invite code ${code} copied!`);
+  }
+
+  function refRedeemSubmit(ctx) {
+    const id = 'refCodeIn-' + (ctx || 'shop');
+    const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
+    const val = el ? String(el.value || '').trim().toUpperCase() : '';
+    if (!val) { safeToast('Enter a 6-character friend code.'); return; }
+    try {
+      if (typeof LB !== 'undefined' && typeof LB.redeemReferral === 'function') {
+        LB.redeemReferral(val);
+        return;
+      }
+    } catch {}
+    safeToast('Online referrals unavailable right now.');
+  }
+
+  function refClaimNow() {
+    try {
+      if (typeof LB !== 'undefined' && typeof LB.claimReferrals === 'function') {
+        LB.claimReferrals();
+        return;
+      }
+    } catch {}
+  }
+
+  function referralCardHTML(ctx) {
+    const tag = ctx || 'shop';
+    const ref = safeReferralState();
+    const code = safeInviteCode();
+    const rewarded = Math.max(0, ref.rewarded_count | 0);
+    const cap = Math.max(1, ref.reward_cap | 0);
+    const unclaimed = Math.max(0, ref.unclaimed_count | 0);
+    const busy = !!ref.busy;
+    let lbReady = false;
+    try { lbReady = typeof LB !== 'undefined' && typeof LB.enabled === 'function' && LB.enabled(); } catch {}
+
+    return `<div class="card ref-card">
+      <div class="sh">${icon('users')} <span class="grow">Invite Friends · Earn +50 Gems &amp; +50 PP</span><span class="pill gold ref-prog" style="margin:0">${rewarded}/${cap}</span></div>
+      <div class="sub">Each friend who enters your code gets <b>+25 free Gems</b> and you earn <b>+50 Gems &amp; +50 PP</b> (up to ${cap} friends)!</div>
+      <div class="ref-codebar">
+        <div class="grow" style="min-width:0">
+          <small class="muted" style="display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em">Your Invite Code</small>
+          <b class="ref-code">${code ? esc(code) : (lbReady ? 'Loading…' : 'Connect Online')}</b>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:nowrap">
+          <button type="button" class="sm share-btn" onclick="refShareInvite()">${SHARE_SVG} Share Invite</button>
+          ${code ? `<button type="button" class="ghost sm" onclick="refCopyCode()">Copy</button>` : ''}
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;font-size:.78rem">
+        <span class="muted"><b>${rewarded} / ${cap}</b> friends rewarded${ref.invited_count > rewarded ? ` · ${ref.invited_count} invited` : ''}</span>
+        ${unclaimed > 0 ? `<button type="button" class="sm" onclick="refClaimNow()" ${busy ? 'disabled' : ''}>Claim +${unclaimed * 50} Gems &amp; +${unclaimed * 50} PP</button>` : ''}
+      </div>
+      ${ref.redeemed
+        ? `<div class="ev good" style="margin-top:8px;font-size:.8rem">${icon('check', 'ici')} <span>Friend invite bonus claimed (+25 Gems).</span></div>`
+        : `<div class="ref-redeem">
+            <label class="muted" for="refCodeIn-${esc(tag)}" style="display:block;font-size:.74rem;margin-bottom:5px">Have a friend’s code?</label>
+            <div class="ref-row">
+              <input id="refCodeIn-${esc(tag)}" type="text" maxlength="12" placeholder="Enter 6-char code" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key==='Enter')refRedeemSubmit('${esc(tag)}')">
+              <button type="button" class="sm" onclick="refRedeemSubmit('${esc(tag)}')" ${busy ? 'disabled' : ''}>${busy ? '…' : 'Redeem (+25 Gems)'}</button>
+            </div>
+          </div>`}
+      ${ref.err ? `<div class="ev bad" style="margin-top:8px;font-size:.8rem">${esc(ref.err)}</div>` : ''}
+      ${ref.msg ? `<div class="ev good" style="margin-top:8px;font-size:.8rem">${esc(ref.msg)}</div>` : ''}
+    </div>`;
+  }
+
+  // ---------- Gentle Notification Opt-In Banner ----------
+  function notifPromptEnable() {
+    try {
+      if (typeof Plat !== 'undefined' && Plat.notif && typeof Plat.notif.enable === 'function') {
+        const p = Plat.notif.enable();
+        if (p && typeof p.then === 'function') p.then(() => { if (typeof render === 'function') render(); });
+        else if (typeof render === 'function') render();
+      }
+    } catch {}
+  }
+
+  function notifPromptDismiss() {
+    try {
+      if (typeof Plat !== 'undefined' && Plat.notif && typeof Plat.notif.dismiss === 'function') {
+        Plat.notif.dismiss();
+      }
+    } catch {}
+    if (typeof render === 'function') render();
+  }
+
+  function notifOptInCardHTML() {
+    let show = false;
+    try {
+      show = typeof Plat !== 'undefined' && Plat.notif && typeof Plat.notif.shouldPrompt === 'function' && !!Plat.notif.shouldPrompt();
+    } catch {
+      show = false;
+    }
+    if (!show) return '';
+    return `<div class="card notif-opt-card" role="region" aria-label="Daily reminder opt-in">
+      <div class="sh" style="margin-bottom:4px">${BELL_SVG} <span class="grow">Daily Streak Reminders</span></div>
+      <div class="sub" style="margin:0 0 10px">Don’t break your 7-Day Streak — want a gentle daily reminder when your chest &amp; Ranked Tickets reset?</div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <button type="button" class="sm grow" onclick="notifPromptEnable()">Enable Reminders</button>
+        <button type="button" class="ghost sm" onclick="notifPromptDismiss()">Not Now</button>
+      </div>
+    </div>`;
+  }
+
+  // ---------- Live Dev Message Board & Monthly Top-5 Leaderboard Rewards ----------
+  const FALLBACK_MONTHLY_REWARDS = {
+    pro: [
+      { r: '1st', gems: 25, gtp: 25, pp: 0, tokens: 0 },
+      { r: '2nd', gems: 18, gtp: 20, pp: 0, tokens: 0 },
+      { r: '3rd', gems: 15, gtp: 15, pp: 0, tokens: 0 },
+      { r: '4th–5th', gems: 10, gtp: 10, pp: 0, tokens: 0 }
+    ],
+    hof: [
+      { r: '1st', gems: 50, gtp: 50, pp: 25, tokens: 0 },
+      { r: '2nd', gems: 35, gtp: 35, pp: 20, tokens: 0 },
+      { r: '3rd', gems: 25, gtp: 25, pp: 15, tokens: 0 },
+      { r: '4th–5th', gems: 18, gtp: 18, pp: 10, tokens: 0 }
+    ],
+    goat: [
+      { r: '1st', gems: 100, gtp: 100, pp: 75, tokens: 1 },
+      { r: '2nd', gems: 75, gtp: 75, pp: 55, tokens: 1 },
+      { r: '3rd', gems: 60, gtp: 60, pp: 45, tokens: 0 },
+      { r: '4th–5th', gems: 45, gtp: 45, pp: 30, tokens: 0 }
+    ]
+  };
+
+  function safeAnnouncementsState() {
+    try {
+      if (typeof LB !== 'undefined' && LB.state && LB.state.announcements) return LB.state.announcements;
+    } catch {}
+    return null;
+  }
+
+  function safeMonthlyState() {
+    try {
+      if (typeof LB !== 'undefined' && LB.state && LB.state.monthly) return LB.state.monthly;
+    } catch {}
+    return null;
+  }
+
+  function formatAnnDate(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+      return '';
+    }
+  }
+
+  function formatResetCountdown(nextIso) {
+    let targetMs = 0;
+    if (nextIso) {
+      const t = Date.parse(nextIso);
+      if (!isNaN(t)) targetMs = t;
+    }
+    if (!targetMs) {
+      const now = new Date();
+      targetMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0);
+    }
+    const diffMs = Math.max(0, targetMs - Date.now());
+    const totalHours = Math.floor(diffMs / 3600000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    if (days <= 0 && hours <= 0) return 'Resets soon';
+    return `Resets in ${days}d ${hours}h`;
+  }
+
+  function monthlyDiffLabel(d) {
+    const k = String(d || 'pro').toLowerCase();
+    return k === 'goat' ? 'GOAT' : k === 'hof' ? 'Hall of Fame' : 'Pro';
+  }
+
+  function devBoardBannerHTML() {
+    if (globalThis.__io || (typeof REPLAY !== 'undefined' && REPLAY)) return '';
+    const ann = safeAnnouncementsState();
+    if (!ann) return '';
+    const items = Array.isArray(ann.items) ? ann.items : [];
+    const lead = items.find(a => a && a.pinned) || items[0];
+    if (!lead) return '';
+    const unread = Math.max(0, ann.unread | 0);
+    return `<button type="button" class="ann-banner" onclick="try{if(typeof LB!=='undefined'&&typeof LB.openAnnouncements==='function')LB.openAnnouncements();}catch{}">
+      <span class="bub">${icon('megaphone')}</span>
+      <div class="grow" style="min-width:0">
+        <div class="ann-kicker">
+          <span>Dev Message Board · Unleashed Gaming</span>
+          ${unread > 0 ? `<span class="pill gold ann-dot">${unread > 1 ? `NEW · ${unread}` : 'NEW'}</span>` : ''}
+        </div>
+        <div class="t">${esc(lead.title || 'Latest Updates')}</div>
+      </div>
+      <span class="chev">›</span>
+    </button>`;
+  }
+
+  function devBoardModalHTML() {
+    const ann = safeAnnouncementsState();
+    if (!ann || !ann.open) return '';
+    const items = Array.isArray(ann.items) ? ann.items : [];
+    return `<div class="ann-ov" role="dialog" aria-modal="true" aria-label="Dev Message Board">
+      <div class="ann-bd" onclick="try{if(typeof LB!=='undefined'&&typeof LB.closeAnnouncements==='function')LB.closeAnnouncements();}catch{}"></div>
+      <div class="ann-card">
+        <div class="ann-hdr">
+          <div class="grow" style="min-width:0">
+            <div class="sh" style="margin:0">${icon('megaphone')} <span>DEV MESSAGE BOARD</span></div>
+            <div class="sub" style="margin:2px 0 0;font-size:.78rem">Live updates from Unleashed Gaming</div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:nowrap">
+            <button type="button" class="ghost sm" onclick="try{if(typeof LB!=='undefined'&&typeof LB.loadAnnouncements==='function')LB.loadAnnouncements();}catch{}" ${ann.loading ? 'disabled' : ''}>${ann.loading ? '…' : 'Refresh'}</button>
+            <button type="button" class="ghost sm" aria-label="Close Dev Message Board" onclick="try{if(typeof LB!=='undefined'&&typeof LB.closeAnnouncements==='function')LB.closeAnnouncements();}catch{}">${icon('x')}</button>
+          </div>
+        </div>
+        ${ann.err ? `<div class="ev bad" style="margin:8px 0">${esc(ann.err)}</div>` : ''}
+        <div class="ann-list">
+          ${ann.loading && !items.length
+            ? `<div class="sub" style="text-align:center;padding:24px 0">Loading announcements…</div>`
+            : items.length
+              ? items.map(a => {
+                  const dateStr = formatAnnDate(a.created_at || a.published_at);
+                  const bodyHtml = esc(String(a.body || '')).replace(/\r?\n/g, '<br>');
+                  return `<article class="ann-item${a.pinned ? ' is-pinned' : ''}">
+                    <div class="ann-meta">
+                      ${a.pinned ? '<span class="pill gold ann-pin">PINNED</span>' : ''}
+                      ${a.tag ? `<span class="pill" style="margin:0;font-size:.68rem">${esc(a.tag)}</span>` : ''}
+                      ${dateStr ? `<span class="muted" style="margin-left:auto;font-size:.72rem">${esc(dateStr)}</span>` : ''}
+                    </div>
+                    <h3 class="ann-title">${esc(a.title || 'Update')}</h3>
+                    <div class="ann-body">${bodyHtml}</div>
+                    <div class="ann-author">— ${esc(a.author || 'Unleashed Gaming')}</div>
+                  </article>`;
+                }).join('')
+              : `<div class="sub" style="text-align:center;padding:20px 0">No announcements right now. Check back soon!</div>`}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function monthlyClaimBannerHTML() {
+    const m = safeMonthlyState();
+    if (!m) return '';
+    const pending = Array.isArray(m.pending) ? m.pending : [];
+    if (!pending.length && !m.msg) return '';
+    if (!pending.length && m.msg) {
+      return `<div class="card mlb-claim">
+        <div class="ev good" style="margin:0">${icon('trophy', 'ici')} <span><b>${esc(m.msg)}</b></span></div>
+      </div>`;
+    }
+    let totGems = 0, totGtp = 0, totPp = 0, totTok = 0;
+    const rowsHtml = pending.map(p => {
+      const rank = p.rank | 0;
+      const diffLbl = monthlyDiffLabel(p.difficulty || p.diff);
+      const g = p.gems | 0, gtp = p.gtp | 0, pp = p.pp | 0, tok = (p.tokens != null ? p.tokens : p.goat_tokens) | 0;
+      totGems += g; totGtp += gtp; totPp += pp; totTok += tok;
+      const parts = [];
+      if (g > 0) parts.push(`+${g} Gems`);
+      if (gtp > 0) parts.push(`+${gtp} GTP`);
+      if (pp > 0) parts.push(`+${pp} PP`);
+      if (tok > 0) parts.push(`+${tok} Token${tok === 1 ? '' : 's'}`);
+      return `<div class="mlb-claim-item">
+        <span class="pill gold" style="margin:0">#${rank || '?'} ${esc(diffLbl)}</span>
+        <span class="grow" style="font-size:.82rem;font-weight:700">${esc(parts.join(' · '))}</span>
+      </div>`;
+    }).join('');
+    const totals = [];
+    if (totGems > 0) totals.push(`+${totGems} Gems`);
+    if (totGtp > 0) totals.push(`+${totGtp} GTP`);
+    if (totPp > 0) totals.push(`+${totPp} PP`);
+    if (totTok > 0) totals.push(`+${totTok} GOAT Token${totTok === 1 ? '' : 's'}`);
+    return `<div class="card mlb-claim">
+      <div class="sh">${icon('trophy')} <span class="grow">Monthly Top-5 Rewards Ready!</span><span class="pill gold" style="margin:0">${pending.length} prize${pending.length === 1 ? '' : 's'}</span></div>
+      <div class="mlb-claim-list">${rowsHtml}</div>
+      ${totals.length ? `<div class="sub" style="margin:6px 0 10px">Total payout: <b class="gold">${esc(totals.join(' · '))}</b></div>` : ''}
+      ${m.err ? `<div class="ev bad" style="margin:0 0 8px;font-size:.8rem">${esc(m.err)}</div>` : ''}
+      <button type="button" class="wide" onclick="try{if(typeof LB!=='undefined'&&typeof LB.claimMonthlyRewards==='function')LB.claimMonthlyRewards();}catch{}" ${m.claiming ? 'disabled' : ''}>${m.claiming ? 'Claiming…' : 'Claim Monthly Rewards'}</button>
+    </div>`;
+  }
+
+  function monthlyRewardsCardHTML(diff, myRank) {
+    const key = String(diff || 'pro').toLowerCase();
+    const diffLbl = monthlyDiffLabel(key);
+    let table = null;
+    try {
+      if (typeof LB !== 'undefined' && LB.MONTHLY_REWARDS && Array.isArray(LB.MONTHLY_REWARDS[key])) {
+        table = LB.MONTHLY_REWARDS[key];
+      }
+    } catch {}
+    if (!table) table = FALLBACK_MONTHLY_REWARDS[key] || FALLBACK_MONTHLY_REWARDS.pro;
+    const m = safeMonthlyState();
+    const resetLabel = formatResetCountdown(m && m.next_payout_at);
+    const rk = myRank != null && Number.isFinite(+myRank) ? (+myRank | 0) : 0;
+    const inZone = rk >= 1 && rk <= 5;
+    const activeRowIdx = rk === 1 ? 0 : rk === 2 ? 1 : rk === 3 ? 2 : (rk === 4 || rk === 5) ? 3 : -1;
+
+    return `<div class="card mlb-card">
+      <div class="sh">${icon('trophy')} <span class="grow">Monthly Top-5 Rewards · ${esc(diffLbl)}</span><span class="pill" style="margin:0;font-size:.7rem">${esc(resetLabel)}</span></div>
+      <div class="${inZone ? 'ev gold' : 'sub'}" style="${inZone ? 'margin:6px 0 10px;font-weight:700;font-size:.82rem' : 'margin:4px 0 10px;font-size:.8rem'}">
+        ${inZone
+          ? `🔥 Currently #${rk} — in the Monthly Prize Zone!`
+          : 'Finish Top 5 at month-end to earn monthly payouts — higher difficulties pay bigger rewards!'}
+      </div>
+      <div class="mlb-table">
+        ${table.map((row, idx) => {
+          const isMine = idx === activeRowIdx;
+          const chips = [];
+          if (row.gems > 0) chips.push(`<span>${icon('gem', 'ici')}+${row.gems}</span>`);
+          if (row.gtp > 0) chips.push(`<span>${icon('gtp', 'ici')}+${row.gtp}</span>`);
+          if (row.pp > 0) chips.push(`<span>${icon('prism', 'ici')}+${row.pp} PP</span>`);
+          if (row.tokens > 0) chips.push(`<span class="gold">${icon('token', 'ici')}+${row.tokens} Token</span>`);
+          return `<div class="mlb-row${isMine ? ' mine' : ''}">
+            <b class="mlb-rank">${esc(row.r)}${isMine ? ' <span class="pill gold" style="margin:0 0 0 4px;font-size:.62rem">YOU</span>' : ''}</b>
+            <div class="mlb-prizes">${chips.join('')}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  Object.assign(globalThis, {
+    getCardById,
+    shareIconSVG,
+    bellIconSVG,
+    shareTradingCard,
+    shareStartingFive,
+    openShareModal,
+    closeShareModal,
+    downloadSharePng,
+    copyShareCode,
+    shareModalHTML,
+    refShareInvite,
+    refCopyCode,
+    refRedeemSubmit,
+    refClaimNow,
+    referralCardHTML,
+    notifPromptEnable,
+    notifPromptDismiss,
+    notifOptInCardHTML,
+    devBoardBannerHTML,
+    devBoardModalHTML,
+    monthlyClaimBannerHTML,
+    monthlyRewardsCardHTML
+  });
+})();
 // ---------- the side menu and its pages ----------
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S.ui)return;const u=S.ui;if(typeof closeCardLightboxModal==='function'&&typeof document!=='undefined'&&document.querySelector('.clb-ov')){closeCardLightboxModal();return;}if(u.bonusSheet&&typeof closeBonusSheet==='function')closeBonusSheet();else if(u.menu==='open')closeMenu();else if(u.menu)openMenu(null);else if(u.intro!=null)endIntro();else if(u.whatsNew)closeWhatsNew(false);else if(u.prof)closeProfile();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S.ui)return;const u=S.ui;try{if(typeof LB!=='undefined'&&LB.state&&LB.state.announcements&&LB.state.announcements.open){LB.closeAnnouncements();return;}}catch{}if(typeof closeShareModal==='function'&&typeof document!=='undefined'&&document.querySelector('.sh-ov')){closeShareModal();return;}if(typeof closeCardLightboxModal==='function'&&typeof document!=='undefined'&&document.querySelector('.clb-ov')){closeCardLightboxModal();return;}if(u.bonusSheet&&typeof closeBonusSheet==='function')closeBonusSheet();else if(u.menu==='open')closeMenu();else if(u.menu)openMenu(null);else if(u.intro!=null)endIntro();else if(u.whatsNew)closeWhatsNew(false);else if(u.prof)closeProfile();});
 const MENU=[['daily','gift','Daily Rewards','7-day streak & GOAT Tokens'],['ranked','trophy','All-Time Starting 5','5-man GOAT squad & Ranked Series'],['weekly','target','Weekly Challenge','Rotating rules, leaderboard & trophies'],['arcade','ball','Basketball Arcade','3-Point Shootout & Draft Combine'],['cosmetics','crown','Prestige Wardrobe','30 milestone-only frames, gear & titles'],['settings','sliders','Settings','Difficulty, sound and reset'],['gtp','gtp','GTP Store','Perks for your next player'],['gear','shirt','Equipment','Permanent gear for every player'],['hof','🏛️','Hall of Builds','Your best careers'],['lb','globe','Leaderboards','Global, friends & private leagues'],['ach','trophy','Achievements','What you have unlocked'],['bbook','medal','Badge Book','Every badge you have earned']];
 // the Gem Shop item exists only while the store is on (iOS app with RevenueCat, or ?dev=1); see PLATFORM (Plat)
 const MENU_GEMS=['gems','gem','Gem Shop','Buy gems and Remove Ads'];
@@ -20610,7 +21848,7 @@ function menuHTML(){const k=UI().menu,m=k==='abandon'?ABANDON:menuAll().find(x=>
   if(k==='settings')b=settingsCard()+soundCard();
   if(k==='gtp')b=storeTabsHTML('gtp')+gtpCard(true)+gemTradeCard();
   if(k==='gear')b=storeTabsHTML('gear')+gearCard()+(typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
-  if(k==='gems')b=storeTabsHTML('gems')+shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'');
+  if(k==='gems')b=storeTabsHTML('gems')+(typeof dailySupplyDropCard==='function'?dailySupplyDropCard():'')+shopCard()+(typeof prismPressInfo==='function'&&prismPressInfo().unlocked&&typeof rkPrismPressHTML==='function'?rkPrismPressHTML(typeof rkState==='function'?rkState():{}):'')+(typeof referralCardHTML==='function'?referralCardHTML('shop'):'');
   if(k==='hof')b=hofHTML(true)||'<div class="card"><div class="sub">No careers yet. Finish a career and it lands here.</div></div>';
   if(k==='lb')b=lbHTML();
   if(k==='ach')b=achHTML([],true);
@@ -20635,8 +21873,41 @@ function testFlightSandboxCard(){
   </div>
   <button class="ghost sm" style="margin-top:10px;width:100%;color:#ff6b6b;border-color:rgba(255,107,107,.45)" onclick="clearTestFlightSeed()">${icon('refresh','ici')} Clear Sandbox Ranked &amp; Cosmetics</button></div>`;
 }
+function notifToggleSetting(enable){
+  try{
+    if(typeof Plat==='undefined'||!Plat.notif)return;
+    if(enable){
+      const p=typeof Plat.notif.enable==='function'?Plat.notif.enable():null;
+      if(p&&typeof p.then==='function')p.then(()=>render());
+      else render();
+    }else{
+      if(typeof Plat.notif.disable==='function')Plat.notif.disable();
+      render();
+    }
+  }catch{render();}
+}
+function notifSettingsCard(){
+  let show=false,pref='ask';
+  try{
+    if(typeof Plat!=='undefined'&&Plat.notif){
+      const avail=typeof Plat.notif.available==='function'&&Plat.notif.available();
+      const dev=typeof Plat.dev==='function'&&Plat.dev();
+      show=!!(avail||dev);
+      if(show&&typeof Plat.notif.pref==='function')pref=Plat.notif.pref()||'ask';
+    }
+  }catch{show=false;}
+  if(!show)return'';
+  const isOn=pref==='on';
+  const bell=typeof bellIconSVG==='function'?bellIconSVG():icon('calendar');
+  return`<div class="card"><div class="sh">${bell} <span class="grow">Daily Streak Reminders</span><b class="${isOn?'good':'muted'}">${isOn?'On':'Off'}</b></div>
+  <div class="sub">Get a gentle daily nudge when your 7-Day Streak chest and Ranked Match Tickets reset. Zero spam — at most once per day.</div>
+  <div class="seg sm" style="margin-top:8px">
+    <button type="button" class="${isOn?'on':''}" onclick="notifToggleSetting(true)">On</button>
+    <button type="button" class="${!isOn?'on':''}" onclick="notifToggleSetting(false)">Off</button>
+  </div></div>`;
+}
 function settingsCard(){const u=UI(),ach=Object.keys(achHave()).length,hof=hallList().length;
-  return`${diffCard()}<div class="card"><div class="sh">${icon('medal')} <span class="grow">Your progress</span></div>
+  return`${diffCard()}${notifSettingsCard()}<div class="card"><div class="sh">${icon('medal')} <span class="grow">Your progress</span></div>
   <div class="sub">Saved on this device: <b>${gtpBank()} GTP</b> · <b>${ach}</b> achievements · <b>${hof}</b> career${hof===1?'':'s'} in your Hall of Builds.</div>
   ${u.resetDone?'<div class="ev good" style="margin-top:10px">Progress reset. Fresh start.</div>':''}
   ${!resetOn()?'':u.confirmReset?`<div class="ev bad" style="margin-top:10px">This erases your GTP, gems (including bought gems), equipment, perks, achievements, Badge Book, Hall of Builds${hasRun()?', daily results and your saved run':' and daily results'}. It can’t be undone.</div>
@@ -20647,10 +21918,20 @@ const resetOn=()=>globalThis.BAG_ADS!=='live';
 function resetProgress(){if(!resetOn())return;for(const k of[...SAVE_KEYS,...Object.values(SV)])Store.remove(k);R=Math.random;S=newPlayer();S.ui={tab:'setup',open:null,spend:false,menu:'settings',resetDone:true};render();scrollTo(0,0);}
 // ---------- the equipment page ----------
 function gearCard(){const g=gear(),n=gems();
-  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">Equipment</span><b class="gold">${n} gems</b></div><div class="sub">Gear is permanent: every future player wears it (not the Daily Build). Earn gems at the end of every career on Pro and Hall of Fame.</div>
+  let canStore=false,showSpecial=false,specialPrice='$9.99';
+  try{
+    canStore=typeof storeOn==='function'&&storeOn();
+    const hasStarter=typeof starterOwned==='function'&&starterOwned();
+    showSpecial=canStore&&!hasStarter&&hallList().length>=1;
+    if(showSpecial&&typeof Plat!=='undefined'&&typeof SHOP_STARTER!=='undefined'&&typeof Plat.price==='function'){
+      specialPrice=Plat.price(SHOP_STARTER.sku,SHOP_STARTER.usd);
+    }
+  }catch{}
+  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">Equipment</span><b class="gold">${n} gems</b></div><div class="sub">Gear is permanent: every future player wears it across Pro, Hall of Fame &amp; GOAT careers (not Daily Build or 5v5 Ranked cards). Earn gems at the end of every career.</div>
   ${GEAR.map(([k,l,ic,d,ks])=>{const lv=g[k]||0,c=GEAR_COST[lv];return`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon(ic)}</span><div class="grow"><b>${l}</b>${lv?` <span class="gold">${GEAR_LV[lv-1]}</span>`:''}<div class="sub">${d} · ${gearNames(ks.map(sname))} ${lv?`+${GEAR_BOOST[lv]}`:`+${GEAR_BOOST[1]}`} each${lv&&lv<3?` · next level +${GEAR_BOOST[lv+1]}`:''}</div></div>
-    ${lv>=3?'<b class="gold">Maxed</b>':`<button class="sm" aria-label="Buy ${l}" onclick="buyGear('${k}')" ${n<c?'disabled':''}>${c} gems</button>`}</div>`;}).join('')}
-  ${storeOn()?`<button class="ghost sm" style="margin-top:14px;width:100%" onclick="openMenu('gems')">${icon('gem')} Get more gems</button>`:''}</div>`;}
+    ${lv>=3?'<b class="gold">Maxed</b>':n<c&&canStore?`<button class="sm shortfall-btn" aria-label="Need ${c-n} more gems for ${l}" onclick="openMenu('gems')">Need ${c-n} more</button>`:`<button class="sm" aria-label="Buy ${l}" onclick="buyGear('${k}')" ${n<c?'disabled':''}>${c} gems</button>`}</div>`;}).join('')}
+  ${showSpecial?`<button type="button" class="gear-special" onclick="openMenu('gems')"><span class="bub">${icon('gift')}</span><div class="grow"><div class="t">New Player Special · <span class="gold">${esc(specialPrice)}</span></div><small>150 Gems · 100 GTP · Remove Ads — one-time bundle</small></div><span class="chev">›</span></button>`:''}
+  ${canStore?`<button class="ghost sm" style="margin-top:12px;width:100%" onclick="openMenu('gems')">${icon('gem')} Get more gems</button>`:''}</div>`;}
 // ---------- legacy on screen: the plaque, the induction, jerseys, the all-time lists ----------
 function inductionHTML(t){const u=UI();
   if(big3(t)){const sp=[['family','Thank your family','"Mom, Dad, this is yours. Every 5 a.m. workout, every long drive to practice. All of it was yours."'],
@@ -20767,11 +22048,14 @@ function lbSetupNotice(){
 function lbGlobalTab(){
   const st=LB.state,d=st.diff,data=st.global[d],meId=st.profile&&st.profile.player_id;
   if(!LB.enabled())return lbSetupNotice();
-  if(st.loading&&!data)return`<div class="card"><div class="sub" style="text-align:center;padding:18px 0">Loading Global Leaderboard…</div></div>`;
   const rows=(data&&data.entries)||[];
   const meRow=data&&data.me;
   const inTop=meRow&&rows.some(r=>r.player_id===meRow.player_id);
-  return`<div class="card">
+  const myRank=(meRow&&meRow.rank)||((rows.find(r=>meId&&r.player_id===meId)||{}).rank)||null;
+  const monthlyTop=(typeof monthlyClaimBannerHTML==='function'?monthlyClaimBannerHTML():'')
+    +(typeof monthlyRewardsCardHTML==='function'?monthlyRewardsCardHTML(d,myRank):'');
+  if(st.loading&&!data)return`${monthlyTop}<div class="card"><div class="sub" style="text-align:center;padding:18px 0">Loading Global Leaderboard…</div></div>`;
+  return`${monthlyTop}<div class="card">
     <div class="sh">🏆 <span class="grow">Global Top · ${lbDiffLabel(d)}</span><b>${data&&data.total?data.total.toLocaleString()+' players':''}</b></div>
     <div class="sub">Best All-Time GOAT Score per player on <b>${lbDiffLabel(d)}</b>. Rookie and Daily runs are excluded.</div>
     ${rows.length
@@ -20829,7 +22113,7 @@ function lbFriendsTab(){
         :`<div class="sub">You haven’t added any friends yet. Share your Friend Code above or search for friends to start competing!</div>${rows.length?`<div class="lblist" style="margin-top:8px">${rows.map(r=>lbRowHTML(r,meId)).join('')}</div>`:''}`}
   </div>`;
 
-  return searchCard+reqCard+boardCard;
+  return(typeof referralCardHTML==='function'?referralCardHTML('friends'):'')+searchCard+reqCard+boardCard;
 }
 
 function lbPrivateTab(){
@@ -22104,7 +23388,7 @@ function iconize(root){leagueize(root);if(typeof EMOJI_ICON==='undefined')return
 const pips=n=>`<span class="pip">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
 const starsHTML=n=>`<span class="stars" role="img" aria-label="${n} of 5 stars">${[0,1,2,3,4].map(i=>`<svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" fill="${i<n?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('')}</span>`;
 function dock(inner){return inner?`<div class="dock"><div class="in">${inner}</div></div>`:'';}
-function overlayHTML(){return(UI().bonusSheet&&typeof bonusSheetHTML==='function'?bonusSheetHTML():'')+(typeof cardLightboxHTML==='function'?cardLightboxHTML():'');}
+function overlayHTML(){return(UI().bonusSheet&&typeof bonusSheetHTML==='function'?bonusSheetHTML():'')+(typeof cardLightboxHTML==='function'?cardLightboxHTML():'')+(typeof shareModalHTML==='function'?shareModalHTML():'')+(typeof devBoardModalHTML==='function'?devBoardModalHTML():'');}
 
 // ---------- skills ----------
 // a skill is maxed when another point would not show: 99 on screen, or a dunk held back by size and bounce
@@ -22505,7 +23789,7 @@ function rankedDoublePPAmount(){
     return amt>0?amt:0;
   }catch{return 0;}
 }
-function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;if(p==='ranked_double_pp')return rankedDoublePPAmount()>0;return typeof canUseBonus==='function'?canUseBonus(p):true;}
+function bonusCanUse(p){if(p==='ranked_ticket')return typeof rankedEnergyInfo==='function'&&rankedEnergyInfo().canGrantBonus;if(p==='ranked_double_pp')return rankedDoublePPAmount()>0;if(p==='arcade_double'){const pend=typeof arcadeDoublePending==='function'&&!!arcadeDoublePending();if(!pend)return false;return typeof canDoubleArcade==='function'?canDoubleArcade():(typeof canUseBonus==='function'?canUseBonus(p):true);}return typeof canUseBonus==='function'?canUseBonus(p):true;}
 function bonusAvailable(p){if(!bonusCanUse(p))return false;return bonusTokReady()||bonusAdsReady(p);}
 function bonusViaLabel(p){const t=bonusTokReady(),a=bonusAdsReady(p);return t&&a?'Token or Ad':t?'GOAT Token':'Rewarded Ad';}
 function openBonusSheet(p){if(bonusBusy)return;if(!bonusCanUse(p))return;UI().bonusSheet=p;render();}
@@ -22560,6 +23844,15 @@ function bonusMeta(p){
     return{title:'Double Ranked Prism Points',sub:'Double the Prism Points you earned from this Rated Starting 5 series (works on wins and losses).',
       rows:[['Prism Points',`+${amt} PP`,`+${amt*2} PP`]]};
   }
+  if(p==='arcade_double'){
+    const r=typeof arcadeDoublePending==='function'?arcadeDoublePending():null;
+    const g=r?(r.gems||0):0,t=r?(r.gtp||0):0;
+    const rows=[];
+    if(g)rows.push(['Gems',`+${g}`,`+${g*2}`]);
+    if(t)rows.push(['GTP',`+${t}`,`+${t*2}`]);
+    if(!rows.length)rows.push(['Arcade Rewards','1×','2×']);
+    return{title:'Double Arcade Rewards',sub:'Double the Gems and GTP earned from this scored Arcade run (1×/day).',rows};
+  }
   return null;
 }
 function runBonusAction(p,method,run){
@@ -22580,6 +23873,7 @@ function runBonusAction(p,method,run){
     const res=typeof RANKED!=='undefined'&&typeof RANKED.doubleActiveMatchPP==='function'?RANKED.doubleActiveMatchPP():{ok:false};
     return!!(res&&res.ok);
   }
+  if(p==='arcade_double')return typeof applyArcadeDouble==='function'?applyArcadeDouble():false;
   return false;
 }
 async function redeemBonus(method){
@@ -22615,6 +23909,7 @@ function bonusSheetHTML(){
   const hasTok=bonusTokReady(),adsOn=typeof Plat!=='undefined'&&Plat.adsOn(),canAd=bonusAdsReady(p);
   const busy=bonusBusy||(typeof Plat!=='undefined'&&Plat.busy());
   const adCapHit=adsOn&&!canAd&&p!=='career_double'&&p!=='ranked_double_pp';
+  const adCap=typeof AD_DAILY_CAP==='number'?AD_DAILY_CAP:6;
   return`<div class="bsheet" role="dialog" aria-modal="true" aria-label="${esc(m.title)}">
     <div class="bd" onclick="closeBonusSheet()"></div>
     <div class="bcard">
@@ -22628,7 +23923,7 @@ function bonusSheetHTML(){
       <div class="bacts">
         <button class="wide btok" onclick="redeemBonus('token')" ${!hasTok||busy?'disabled':''}>${icon('goat','ici')}Use 1 GOAT Token · Own ${tok}</button>
         ${canAd?`<button class="wide ghost badbtn" onclick="redeemBonus('ad')" ${busy?'disabled':''}>${busy?'Loading ad…':'▶ Watch a Rewarded Ad'}</button>`:''}
-        ${adCapHit?'<div class="note" style="text-align:center;margin:2px 0">Daily voluntary ad limit reached (4/4 today). Use a GOAT Token or check back tomorrow.</div>':''}
+        ${adCapHit?`<div class="note" style="text-align:center;margin:2px 0">Daily voluntary ad limit reached (${adCap}/${adCap} today). Use a GOAT Token or check back tomorrow.</div>`:''}
         ${!hasTok&&!canAd?'<div class="note" style="text-align:center;margin:2px 0">Earn GOAT Tokens from Day 7 Daily Streak chests.</div>':''}
         <button class="ghost wide" onclick="closeBonusSheet()" ${busy?'disabled':''}>No thanks</button>
       </div>
@@ -22783,7 +24078,7 @@ function gtpCard(full){const bank=gtpBank(),cost=perkCost();
   <div class="sub" style="margin-top:6px">${bank?'':'You have no GTP yet. Earn it on Pro, Hall of Fame, or GOAT from great seasons. '}Perks last for one player: they are used up when that career starts.</div>
   ${PERKS_GTP.map(([k,l,d,c,mx])=>{const n=(S.perks&&S.perks[k])||0,spinLocked=k==='spin'&&n&&S.spins<2;return`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><div class="grow"><b>${l}</b>${n?` <span class="gold">×${n}</span>`:''}<div class="sub">${d}${spinLocked?' · already used, so it can’t be refunded':''}</div></div>
     ${n?`<button class="ghost sm" aria-label="Remove ${l}" onclick="buyPerk('${k}',-1)" ${spinLocked?'disabled':''}>−</button>`:''}<button class="sm perkbuy" aria-label="Buy ${l} for ${c} GTP" onclick="buyPerk('${k}',1)" ${n>=mx||bank-cost<c?'disabled':''}>${n>=mx?'Added':c+' GTP'}</button></div>`;}).join('')}</details>`;}
-function diffCard(){const lock=S.stage!=='build',wk=!!S.weekly;return`<div class="card"><div class="sh">${icon('sliders')} <span class="grow">Difficulty</span>${lock||wk?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}${k==='goat'?' diff-goat':''}" onclick="setDiff('${k}')" ${((S.daily||wk)&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div>${S.diff==='goat'?`<div class="ev gold" style="margin:8px 0 4px">${icon('goat','ici')} <span><b>Competitive GOAT Mode:</b> GTP perks are enabled (Equipment boosts are off). Earn <b>3× GTP &amp; Gems</b>, and retire 5 GOAT builds to unlock <b>Ranked Starting 5</b>!</span></div>`:''}<div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(wk?' Weekly Challenges are always played on Pro with no perks.':S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
+function diffCard(){const lock=S.stage!=='build',wk=!!S.weekly;return`<div class="card"><div class="sh">${icon('sliders')} <span class="grow">Difficulty</span>${lock||wk?'<b>Locked for this run</b>':''}</div><div class="seg">${Object.entries(DIFFS).map(([k,v])=>`<button class="${S.diff===k?'on':''}${k==='goat'?' diff-goat':''}" onclick="setDiff('${k}')" ${((S.daily||wk)&&k!=='pro')||(lock&&S.diff!==k)?'disabled':''}>${v.name.replace(/^\S+\s/,'')}</button>`).join('')}</div>${S.diff==='goat'?`<div class="ev gold" style="margin:8px 0 4px">${icon('goat','ici')} <span><b>Competitive GOAT Mode:</b> GTP perks &amp; Equipment boosts help your career climb (Equipment does not count on 5v5 Ranked cards). Earn <b>3× GTP &amp; Gems</b>, and retire 5 GOAT builds to unlock <b>Ranked Starting 5</b>!</span></div>`:''}<div class="note"><b>${diff().name.replace(/^\S+\s/,'')}:</b> ${(lock?diff().d.replace(/^Want a relaxed, less challenging career\? Play Rookie: /,'').replace(/^[^:]*\? /,''):diff().d).replace(S.daily?'Earns GTP, gems and achievements.':'@@@','Earns GTP and achievements.')+(wk?' Weekly Challenges are always played on Pro with no perks.':S.daily?' The Daily Build is always played on Pro and earns no gems.':'')}</div></div>`;}
 const LOOK_GROUPS=[['face','Face',['skin','fs','no','face','fh','bc','mk']],['eyes','Eyes',['ey','ec','br']],['hair','Hair',['hair','hc']],['gear','Gear',['head','arms','jew','guard']],['kit','Uniform',['jer','trim','js']]];
 const SWATCH={skin:()=>SKINS.map(x=>x[1]),hc:()=>HAIRCOL.map(x=>x[1]),bc:()=>[HAIRCOL[(S.look.hc||0)%HAIRCOL.length][1],...HAIRCOL.map(x=>x[1])],jer:()=>JERSEYS.map(x=>x[1]),trim:()=>TRIMS.map(x=>x[1]),ec:()=>EYECOL.map(x=>x[1])};
 // Centre square crops on the feature. Keep the wide crops at their native ratio.
@@ -22863,7 +24158,7 @@ function render(){if(REPLAY)return;syncPos();{const u=UI(),pk=(S.pend?S.pend.tit
 // the creator's preview card shrinks once you scroll into the options, so it never hides the grid
 function miniStage(){const st=typeof document!=='undefined'&&document.querySelector('.lookcard .stage');if(!st)return;const pin=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top||'64')+1;const on=st.classList.contains('mini'),want=on?(pin&&(window.scrollY||0)>60):(pin&&(window.scrollY||0)>120);if(want===on)return;const h0=st.offsetHeight;st.classList.toggle('mini',want);st.style.marginBottom=want?(10+h0-st.offsetHeight)+'px':'';}
 if(typeof addEventListener==='function')addEventListener('scroll',miniStage,{passive:true});
-let wnBooted=false;
+let wnBooted=false,lastRvRetireKey=null;
 function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st)UI().seq=null;
   const atHome=typeof appMode==='function'&&appMode()==='home';
   if((st==='build'||atHome)&&UI().intro==null&&!UI().introSeen&&!document.documentElement.classList.contains('wt')){UI().introSeen=1;if(Store.ok()&&!introSeen())UI().intro=0;}
@@ -22913,7 +24208,7 @@ function drawScreen(){const st=S.stage;let h='';const q=UI().seq;if(q&&q.st!==st
     if(S.nba.length)h+=seasonCard(S.nba[S.nba.length-1]);
     h+=rivalryCard()+allTimeCard()+leagueCard();if(S.nba.length>1)h+=`<details class="card"><summary>📊 Season log · ${S.nba.length} season${S.nba.length===1?'':'s'}</summary>${seasonTable(true)}</details>`;
     h+=dock(dk);}
-  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();if(!globalThis.__io&&!REPLAY&&S.weeklyResult&&!S.weeklyResult.practice&&!S._wkSubmitted&&typeof WEEKLY!=='undefined'&&typeof WEEKLY.submitResult==='function'){S._wkSubmitted=true;WEEKLY.submitResult(S.weeklyResult);}h=endHTML();}
+  else if(st==='end'){if(typeof LB!=='undefined')LB.onEndScreen();if(!globalThis.__io&&!REPLAY&&S.weeklyResult&&!S.weeklyResult.practice&&!S._wkSubmitted&&typeof WEEKLY!=='undefined'&&typeof WEEKLY.submitResult==='function'){S._wkSubmitted=true;WEEKLY.submitResult(S.weeklyResult);}if(!globalThis.__io&&!REPLAY&&typeof rvTry==='function'){const rvKey=`${S.runUid||''}|${S.name||''}|${S.nba?S.nba.length:0}|${S.diff||''}`;if(rvKey!==lastRvRetireKey){const c0=career(),sc0=goatScore(c0),[t0]=tierOf(sc0,c0),r0=(c0.cnt&&c0.cnt.Champion)||0,m0=(c0.cnt&&c0.cnt.MVP)||0;if(t0==='🐐 THE GOAT'||t0==='Hall of Famer'||r0>0||m0>0){lastRvRetireKey=rvKey;rvTry('retire');}}}h=endHTML();}
   if(UI().menu==='open')h+=drawerHTML();
   if(typeof overlayHTML==='function')h+=overlayHTML();
   app.innerHTML=h;iconize(app);if(typeof initCardGestures==='function')try{initCardGestures(app);}catch(e){console.warn(e);}try{fxBefore();sndReact();fxAfter();}catch(e){console.warn(e);}if(!app.contains(document.activeElement))document.body.classList.remove('kb');const d=app.querySelector('.dock');document.documentElement.style.setProperty('--dockH',(d?d.offsetHeight:0)+'px');}
@@ -23021,10 +24316,13 @@ function starting5RecommenderCard(){
   }
   const goatMinted=S.diff==='goat'&&!S.daily&&!S.weekly;
   const hofMinted=S.diff==='hof'&&!S.daily&&!S.weekly;
+  const allVault=typeof rankCardList==='function'?rankCardList():[];
+  const mintedCard=(goatMinted||hofMinted)?(allVault.find(c=>c&&c.name===S.name&&c.diff===S.diff)||allVault[0]||null):null;
+  const shareMintedBtn=mintedCard&&typeof shareTradingCard==='function'?`<button type="button" class="ghost sm share-btn" style="flex:none" onclick="shareTradingCard('${esc(mintedCard.id)}')">${typeof shareIconSVG==='function'?shareIconSVG():''} Share Card</button>`:'';
   return`<div class="card rk-rec">
     <div class="sh">🏆 <span class="grow">Your Starting 5 Needs…</span><b class="gold">${esc(badge)}</b></div>
-    ${goatMinted?`<div class="ev good" style="margin:0 0 8px">🃏 <span><b>Ranked GOAT Card minted!</b> ${esc(S.name)} is now in your Card Vault${S.rankProgressUpdate&&S.rankProgressUpdate.justUnlocked?' · 🎉 Ranked Starting 5 UNLOCKED!':''}.</span></div>`:''}
-    ${hofMinted?`<div class="ev" style="margin:0 0 8px">🏛️ <span><b>Legacy HOF Collectible minted!</b> Retire 5 GOAT-difficulty builds to play Rated Ranked Starting 5.</span></div>`:''}
+    ${goatMinted?`<div class="ev good" style="margin:0 0 8px;align-items:center">🃏 <span class="grow"><b>Ranked GOAT Card minted!</b> ${esc(S.name)} is now in your Card Vault${S.rankProgressUpdate&&S.rankProgressUpdate.justUnlocked?' · 🎉 Ranked Starting 5 UNLOCKED!':''}.</span>${shareMintedBtn}</div>`:''}
+    ${hofMinted?`<div class="ev" style="margin:0 0 8px;align-items:center">🏛️ <span class="grow"><b>Legacy HOF Collectible minted!</b> Retire 5 GOAT-difficulty builds to play Rated Ranked Starting 5.</span>${shareMintedBtn}</div>`:''}
     <div style="font-weight:800;font-size:1.05rem;margin-bottom:3px">Draft ${esc(rec.title)}</div>
     <div class="sub">${detail}</div>
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
@@ -23247,7 +24545,7 @@ function bootSave(){if(!canSave())return;try{const b=Store.json(SV.build);if(b&&
     // drafts saved while skills started at 25 (2026-11-08 to 11-10): lift them to today's start, then hand back any points over the budget
     for(const k of SUBKEYS)if(!(S.attrs[k]>=START_A))S.attrs[k]=START_A;trimToBudget();S.ui=Object.assign({tab:'setup',open:null,spend:false},b.ui||{},{menu:null,replaceOk:0});}}catch{}
   if(hasRun())(S.ui=S.ui||{tab:'setup',open:null,spend:false}).tab='setup';}
-const SAVE_KEYS=['bag_gtp','bag_ach','bag_hof','bag_rank_cards','bag_rank_progress','bag_tokens','bag_token_hist','bag_streak','bag_ad_day','bag_pp','bag_pp_week','bag_rank_squad','bag_rank_energy','bag_rank_season','bag_weekly','bag_trophies','bag_arcade','bag_cosmetics','bag_loadout','bag_milestones','bag_recent','bag_daily','bag_diff','bag_rec','bag_goats','bag_gems','bag_gear','bag_intro','bag_bbook'];
+const SAVE_KEYS=['bag_gtp','bag_ach','bag_hof','bag_rank_cards','bag_rank_progress','bag_tokens','bag_token_hist','bag_streak','bag_ad_day','bag_pp','bag_pp_week','bag_rank_squad','bag_rank_energy','bag_rank_season','bag_weekly','bag_trophies','bag_arcade','bag_cosmetics','bag_loadout','bag_milestones','bag_recent','bag_daily','bag_diff','bag_rec','bag_goats','bag_gems','bag_gear','bag_intro','bag_bbook','bag_review_at','bag_supply_day','bag_arc_dbl_day','bag_notif_pref','bag_ref_redeemed','bag_ann_seen'];
 // ---------- start: a fresh player (or the saved creator build), then the first screen ----------
 // This runs before the platform file below it has loaded: code the first screen reaches must not need Plat.
 S=newPlayer();bootSave();if(typeof initAppRoute==='function')initAppRoute();render();if(typeof bootUnleashedSplash==='function')bootUnleashedSplash();
@@ -23335,7 +24633,7 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     banner(){const s=sh();if(s){if(noAds())s.ads.removeBanner();else s.ads.showBanner();return;}
       if(dev()){document.documentElement.classList.toggle('adsim',!noAds());setBanner(noAds()?0:50);}},
     boot(){if(booted)return booted;const s=sh();if(wt())return booted=Promise.resolve();if(!s){P.banner();return booted=Promise.resolve();}
-      watchStorage();s.app.onState(on=>{if(!on)mirrorNow();else if(booted)syncPurchases();});
+      watchStorage();s.app.onState(on=>{if(!on){mirrorNow();P.notif.refreshSchedule();}else if(booted)syncPurchases();});
       return booted=s.store.hydrate(NKEY).then(j=>{if(!j)return;let o=null;try{o=JSON.parse(j);}catch(e){}if(!o)return;
           for(const k in o)if(MIRROR(k))Store.set(k,o[k]);S=newPlayer();bootSave();render();})
         .catch(()=>{}).then(()=>{
@@ -23361,7 +24659,85 @@ const Plat=(()=>{let busy=false,booted=null,mt=null,lastTxs=null,prodAt=0,prodBu
     gcPlayer:()=>{const s=sh();if(s&&s.gc&&typeof s.gc.player==='function')return s.gc.player().catch(()=>null);return Promise.resolve(null);},
     gcBoard:d=>d==='hof'?PLAT_IDS.gcHof:PLAT_IDS.gcPro,
     gcSubmit:(d,sc)=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve({ok:false});return s.gc.submitScore(b,sc).catch(()=>({ok:false}));},
-    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);}};
+    gcShow:d=>{const s=sh(),b=P.gcBoard(d);if(!s||!s.gc||!b)return Promise.resolve(false);return s.gc.showLeaderboard(b).catch(()=>false);},
+    review(){const s=sh();if(s&&s.review&&typeof s.review.request==='function')return s.review.request().catch(()=>false);return Promise.resolve(false);},
+    async share(opts){opts=opts||{};const s=sh();
+      if(s&&typeof s.share==='function'){return s.share(opts).catch(()=>({shared:false}));}
+      if(typeof navigator!=='undefined'&&typeof navigator.share==='function'){
+        try{
+          if(opts.imageBase64&&typeof File==='function'&&typeof atob==='function'){
+            const raw=String(opts.imageBase64).replace(/^data:image\/[a-z+.-]+;base64,/i,'');
+            const bin=atob(raw),bytes=new Uint8Array(bin.length);
+            for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+            const file=new File([bytes],'build-a-goat.png',{type:'image/png'});
+            if(typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+              await navigator.share({files:[file],title:opts.title||undefined,text:opts.text||undefined});
+              return{shared:true};
+            }
+          }else if(opts.text||opts.url){
+            await navigator.share({title:opts.title||undefined,text:opts.text||undefined,url:opts.url||undefined});
+            return{shared:true};
+          }
+        }catch(e){
+          if(e&&e.name==='AbortError')return{shared:false};
+        }
+      }
+      return{shared:false,fallback:true};
+    },
+    notif:{
+      available(){const s=sh();return!!(s&&s.notif&&s.notif.available());},
+      pref(){return Store.get('bag_notif_pref')||'ask';},
+      shouldPrompt(){
+        if(wt())return false;
+        if(!(P.notif.available()||P.dev()))return false;
+        if(P.notif.pref()!=='ask')return false;
+        const hasCareer=typeof hallList==='function'&&hallList().length>=1;
+        const hasStreak=typeof streakInfo==='function'&&!!streakInfo().claimedToday;
+        return hasCareer||hasStreak;
+      },
+      refreshSchedule(){
+        if(P.notif.pref()!=='on')return Promise.resolve({ok:false});
+        const s=sh();
+        const st=typeof streakInfo==='function'?streakInfo():null;
+        const nextDay=st?((st.cycleDay%7)+1):2;
+        const rk=typeof isRankedUnlocked==='function'&&isRankedUnlocked();
+        const body=rk
+          ?`Day ${nextDay} chest & 5 Ranked Tickets are ready — keep your streak rolling!`
+          :`Your Day ${nextDay} Daily Chest is waiting — keep your 7-Day Streak alive!`;
+        if(s&&s.notif&&typeof s.notif.schedule==='function'){
+          return s.notif.schedule({id:'bag_daily_nudge',title:'Build a GOAT',body,delaySec:22*3600}).catch(()=>({ok:false}));
+        }
+        return Promise.resolve({ok:P.dev(),dev:P.dev()});
+      },
+      async enable(){
+        const s=sh();
+        if(s&&s.notif&&typeof s.notif.request==='function'){
+          const r=await s.notif.request().catch(()=>({granted:false,status:'denied'}));
+          if(r&&r.granted){
+            Store.set('bag_notif_pref','on');
+            await P.notif.refreshSchedule();
+            return{granted:true,status:r.status||'authorized',pref:'on'};
+          }
+          Store.set('bag_notif_pref','off');
+          return{granted:false,status:(r&&r.status)||'denied',pref:'off'};
+        }
+        if(P.dev()){
+          const ok=await sim('Enable daily streak & Ranked reminders?');
+          Store.set('bag_notif_pref',ok?'on':'off');
+          if(ok)await P.notif.refreshSchedule();
+          return{granted:!!ok,status:ok?'authorized':'denied',pref:ok?'on':'off'};
+        }
+        Store.set('bag_notif_pref','off');
+        return{granted:false,status:'unavailable',pref:'off'};
+      },
+      disable(){
+        Store.set('bag_notif_pref','off');
+        const s=sh();
+        if(s&&s.notif&&typeof s.notif.cancel==='function')s.notif.cancel(['bag_daily_nudge']).catch(()=>{});
+        return true;
+      },
+      dismiss(){return P.notif.disable();}
+    }};
   return P;})();
 // hoisted so menu code can ask before Plat's const is initialized (render() runs once before the PLATFORM section loads)
 function storeOn(){try{return Plat.iapOn();}catch(e){return false;}}
@@ -23416,12 +24792,44 @@ function starterCard(b){const s=SHOP_STARTER;if(starterOwned()||!Plat.known(s.sk
 // the gem shop, under Equipment: only in the iOS app (or ?dev=1)
 function shopCard(){if(!Plat.iapOn())return'';const u=UI(),b=Plat.busy()?'disabled':'';
   if(SHOP_SKUS().some(k=>!Plat.known(k)))setTimeout(()=>Plat.loadProducts(),0);const note=Plat.storeNote();
-  return`${starterCard(b)}<div class="card"><div class="sh">${icon('gem')} <span class="grow">Gem shop</span><b class="gold">${gems()} gems</b></div><div class="sub">Gems buy permanent Equipment. 100 gems is one Gold item.</div>
+  return`${starterCard(b)}<div class="card"><div class="sh">${icon('gem')} <span class="grow">Gem shop</span><b class="gold">${gems()} gems</b></div><div class="sub">Gems buy permanent Equipment, GTP swaps, and Prism Press (pushing cards to 100–104 OVR). 100 gems is one Gold item.</div>
   ${SHOP_PACKS.map(p=>`<div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('sparkle')}</span><div class="grow"><b>${p.gems.toLocaleString()} gems</b>${p.tag?` <span class="gold">${p.tag}</span>`:''}</div><button class="sm" aria-label="Buy ${p.gems} gems" onclick="shopBuy('${p.sku}')" ${b}>${Plat.price(p.sku,p.usd)}</button></div>`).join('')}
   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><span class="bub">${icon('ban')}</span><div class="grow"><b>Remove Ads</b><div class="sub">Permanently removes banner ads. Rewarded videos remain completely optional.</div></div>${noAds()?'<b class="gold">Owned</b>':`<button class="sm" aria-label="Buy Remove Ads" onclick="shopBuy('${SHOP_NOADS.sku}')" ${b}>${Plat.price(SHOP_NOADS.sku,SHOP_NOADS.usd)}</button>`}</div>
   ${u.shopMsg?`<div class="ev good" style="margin-top:10px">${esc(u.shopMsg)}</div>`:''}
   <button class="ghost sm" style="margin-top:12px;width:100%" onclick="shopRestore()" ${b}>Restore purchases</button>
   ${note?`<div class="sub" style="margin-top:10px;font-size:.72rem;word-break:break-word">${esc(note)}</div>`:''}</div>`;}
+function dailySupplyDropCard(){
+  if(!Plat.adsOn())return'';
+  const can=typeof canClaimSupplyDrop==='function'?canClaimSupplyDrop():true;
+  const adOk=typeof canWatchBonusAd==='function'?canWatchBonusAd('shop_supply_drop'):true;
+  const busy=Plat.busy()?'disabled':'';
+  return`<div class="card supply-drop"><div class="sh">${icon('gift')} <span class="grow">Daily Supply Drop</span><span class="pill gold">1×/day</span></div><div class="row" style="margin-top:10px;flex-wrap:nowrap"><div class="grow"><b>+5 Gems &amp; +5 GTP</b><div class="sub">Free daily boost for watching one short rewarded ad.</div></div>${can&&adOk?`<button class="sm" onclick="claimDailySupplyDrop()" ${busy}>Watch Ad</button>`:!can?'<span class="pill good">Claimed today</span>':'<span class="sub">Ad cap reached</span>'}</div></div>`;
+}
+function claimDailySupplyDrop(){
+  if(Plat.busy()||!Plat.adsOn())return;
+  if(typeof canClaimSupplyDrop==='function'&&!canClaimSupplyDrop())return;
+  if(typeof canWatchBonusAd==='function'&&!canWatchBonusAd('shop_supply_drop'))return;
+  const go=Plat.ad();
+  render();
+  go.then(ok=>{
+    if(!ok){render();return;}
+    addGems(5);
+    setGtp(gtpBank()+5);
+    if(typeof markSupplyDropClaimed==='function')markSupplyDropClaimed();
+    if(typeof recordAdCompletion==='function')recordAdCompletion('shop_supply_drop');
+    platToast('Daily Supply Drop claimed: +5 Gems & +5 GTP!');
+    render();
+  });
+}
+function rvTry(reason){
+  if(Plat.busy()||globalThis.__witnessApi||globalThis.__io)return false;
+  if((typeof REPLAY!=='undefined'&&REPLAY)||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF))return false;
+  const last=+Store.get('bag_review_at')||0;
+  if(last&&Date.now()-last<45*86400000)return false;
+  Store.set('bag_review_at',String(Date.now()));
+  setTimeout(()=>{Plat.review();},800);
+  return true;
+}
 // end of a career: the gems card, with dual-choice Token or rewarded ad that doubles this career's gems and GTP (never Rookie or Daily Build)
 function applyCareerDouble(method,run){run=run||S;if(!run||run.dbl||run.stage!=='end'||run.daily||run.diff==='rookie'||!run.gemsRun)return false;
   const g=run.gemsRun,t=run.gtpRun||0,lbl=method==='token'?'GOAT Token bonus':'Ad bonus';
@@ -23434,7 +24842,7 @@ function rewardCard(){if(!S.gemsRun)return'';
   const ok=typeof canUseBonus==='function'?canUseBonus('career_double'):(!S.dbl&&!S.daily&&S.diff!=='rookie'&&S.stage==='end');
   const hasTok=typeof canSpendToken==='function'&&canSpendToken(),hasAd=Plat.adsOn()&&(typeof canWatchBonusAd==='function'?canWatchBonusAd('career_double'):true);
   const can=ok&&(hasTok||hasAd),via=hasAd?'Token or Ad':'GOAT Token';
-  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">+${S.gemsRun} gems${S.dbl?' <span class="gold">· doubled</span>':''}</span><b class="gold">${gems()} total</b></div><div class="sub">Spend them on permanent Equipment from the menu. Better careers pay more: ${[['Role Player'],['Solid Starter'],['All-Star'],['Hall of Famer'],['🐐 THE GOAT','THE GOAT']].map(([t,l])=>`${l||t} ${Math.round(GEM_TIER[t]*EARN)}`).join(' · ')}${S.diff==='hof'?' (×1.5 on Hall of Fame)':''}.</div>
+  return`<div class="card"><div class="sh">${icon('sparkle')} <span class="grow">+${S.gemsRun} gems${S.dbl?' <span class="gold">· doubled</span>':''}</span><b class="gold">${gems()} total</b></div><div class="sub">Spend them on permanent Equipment from the menu. Better careers pay more: ${[['Role Player'],['Solid Starter'],['All-Star'],['Hall of Famer'],['🐐 THE GOAT','THE GOAT']].map(([t,l])=>`${l||t} ${Math.round(GEM_TIER[t]*EARN)}`).join(' · ')}${S.diff==='goat'?' (×3 on GOAT)':S.diff==='hof'?' (×1.5 on Hall of Fame)':''}.</div>
   ${can?`<button class="wide" style="margin-top:12px" onclick="openBonusSheet('career_double')" ${Plat.busy()?'disabled':''}>${icon('sparkle','ici')}Double Rewards (${via}) · +${S.gemsRun*2} gems${S.gtpRun?` & +${S.gtpRun*2} GTP`:''}</button>`:''}</div>`;}
 function doubleRewards(){if(S.dbl||Plat.busy()||S.stage!=='end')return;const run=S;const go=Plat.ad();render();
   go.then(ok=>{if(!ok||run.dbl){render();return;}if(typeof recordAdCompletion==='function')recordAdCompletion('career_double');applyCareerDouble('ad',run);});}
@@ -23450,6 +24858,53 @@ Plat.boot();
 //     end-to-end in any browser. Under Witness / REPLAY / SAVE_OFF, LB does nothing.
 const LB=(()=>{
   const MOCK_KEY='bag_lb_mock';
+  const MONTHLY_REWARDS={
+    pro:[
+      {r:'1st',gems:25,gtp:25,pp:0,tokens:0},
+      {r:'2nd',gems:18,gtp:20,pp:0,tokens:0},
+      {r:'3rd',gems:15,gtp:15,pp:0,tokens:0},
+      {r:'4th–5th',gems:10,gtp:10,pp:0,tokens:0}
+    ],
+    hof:[
+      {r:'1st',gems:50,gtp:50,pp:25,tokens:0},
+      {r:'2nd',gems:35,gtp:35,pp:20,tokens:0},
+      {r:'3rd',gems:25,gtp:25,pp:15,tokens:0},
+      {r:'4th–5th',gems:18,gtp:18,pp:10,tokens:0}
+    ],
+    goat:[
+      {r:'1st',gems:100,gtp:100,pp:75,tokens:1},
+      {r:'2nd',gems:75,gtp:75,pp:55,tokens:1},
+      {r:'3rd',gems:60,gtp:60,pp:45,tokens:0},
+      {r:'4th–5th',gems:45,gtp:45,pp:30,tokens:0}
+    ]
+  };
+  const DEFAULT_ANNOUNCEMENTS=[{
+    id:'9e18bdd4-7eef-4678-9ce1-319a76ff7067',
+    tag:'Thank You',
+    title:'Thank You for Playing Build a GOAT!',
+    body:'A huge thank you to everyone who has been playing Build a GOAT — it has been amazing to see! I could not keep pushing out these updates without everyone\'s support, and I hope you all enjoy everything in this new update!',
+    author:'Unleashed Gaming',
+    pinned:true,
+    created_at:'2026-12-30T16:34:36.969309+00:00'
+  }];
+  function computeAnnUnread(items){
+    const list=Array.isArray(items)?items:[];
+    if(!list.length)return 0;
+    const seen=Store.get('bag_ann_seen')||'';
+    if(!seen)return 1;
+    const idx=list.findIndex(a=>a&&String(a.id)===seen);
+    if(idx===0)return 0;
+    if(idx>0)return Math.min(list.length,idx);
+    return list.length;
+  }
+  function curMonthStartIso(){
+    const now=new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1,0,0,0)).toISOString().slice(0,10);
+  }
+  function nextMonthStartIso(){
+    const now=new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1,0,0,0)).toISOString();
+  }
   const state={
     ready:false,loading:false,err:'',notice:'',
     profile:null, // {player_id, display_name, friend_code, source:'gamecenter'|'web'|'mock'}
@@ -23460,7 +24915,26 @@ const LB=(()=>{
     boards:null,
     activeBoard:null, // {id,name,invite_code,owner_id}
     boardRows:null,
-    busyAction:false
+    busyAction:false,
+    referral:{
+      loaded:false,busy:false,
+      invited_count:0,rewarded_count:0,reward_cap:10,unclaimed_count:0,
+      redeemed:Store.get('bag_ref_redeemed')==='1',redeemed_by:null,
+      err:'',msg:''
+    },
+    announcements:{
+      loaded:false,loading:false,
+      items:DEFAULT_ANNOUNCEMENTS.slice(),
+      unread:computeAnnUnread(DEFAULT_ANNOUNCEMENTS),
+      latestId:DEFAULT_ANNOUNCEMENTS[0].id,
+      open:false,err:''
+    },
+    monthly:{
+      loaded:false,loading:false,claiming:false,
+      current_month:curMonthStartIso(),
+      next_payout_at:nextMonthStartIso(),
+      pending:[],recent_claimed:[],msg:'',err:''
+    }
   };
 
   const wt=()=>!!globalThis.__witnessApi||!!globalThis.__io||typeof document!=='undefined'&&document.documentElement.classList.contains('wt');
@@ -23561,6 +25035,8 @@ const LB=(()=>{
     if(!Array.isArray(m.incoming))m.incoming=[{id:'req_demo_1',player_id:'gc_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',avatar_look:SEED_PLAYERS[3].avatar_look,equipped_frame:SEED_PLAYERS[3].equipped_frame,equipped_title:SEED_PLAYERS[3].equipped_title,equipped_cosmetics:SEED_PLAYERS[3].equipped_cosmetics}];
     if(!Array.isArray(m.outgoing))m.outgoing=[];
     if(!Array.isArray(m.boards))m.boards=[{id:'brd_demo_1',name:'Squad GOAT Race',invite_code:'SQUAD1',owner_id:'gc_demo_2',members:['gc_demo_2','gc_demo_5']}];
+    if(!m.referrals||typeof m.referrals!=='object')m.referrals={invited_count:0,rewarded_count:0,reward_cap:10,unclaimed_count:0,redeemed:Store.get('bag_ref_redeemed')==='1',redeemed_by:null};
+    if(!m.monthly||typeof m.monthly!=='object')m.monthly={pending:[],recent_claimed:[]};
     return m;
   }
   function saveMock(m){Store.setJson(MOCK_KEY,m);}
@@ -23985,15 +25461,311 @@ const LB=(()=>{
     setTimeout(()=>submitCareer(),0);
   }
 
+  // ---------- referrals (Invite Friends: +50 Gems & +50 PP referrer, +25 Gems invitee) ----------
+  async function claimReferrals(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return{ok:false,gems_awarded:0,pp_awarded:0};
+    if(state.referral.busy)return{ok:false,gems_awarded:0,pp_awarded:0};
+    state.referral.busy=true;state.referral.err='';
+    try{
+      const me=await ensureProfile();
+      let res=null;
+      if(configured()){
+        res=await rpc('claim_referral_rewards',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        const rf=m.referrals;
+        const cap=rf.reward_cap||10;
+        const canClaim=Math.max(0,Math.min(rf.unclaimed_count||0,cap-(rf.rewarded_count||0)));
+        rf.rewarded_count=(rf.rewarded_count||0)+canClaim;
+        rf.unclaimed_count=0;
+        saveMock(m);
+        res={claimed_count:canClaim,gems_awarded:canClaim*50,pp_awarded:canClaim*50,rewarded_total:rf.rewarded_count,reward_cap:cap};
+      }
+      const g=Math.max(0,parseInt(res&&res.gems_awarded,10)||0);
+      const pp=Math.max(0,parseInt(res&&res.pp_awarded,10)||0);
+      if(g>0&&typeof addGems==='function')addGems(g);
+      if(pp>0&&typeof addPrismPoints==='function')addPrismPoints(pp);
+      if(res){
+        if(res.rewarded_total!=null)state.referral.rewarded_count=parseInt(res.rewarded_total,10)||0;
+        if(res.reward_cap!=null)state.referral.reward_cap=parseInt(res.reward_cap,10)||10;
+        state.referral.unclaimed_count=0;
+      }
+      if(g>0||pp>0){
+        const msg=`Friend invite bonus: +${g} Gems & +${pp} PP!`;
+        state.referral.msg=msg;
+        if(typeof platToast==='function')platToast(msg);
+      }
+      return{ok:true,gems_awarded:g,pp_awarded:pp,claimed_count:parseInt(res&&res.claimed_count,10)||0};
+    }catch(e){
+      state.referral.err=String(e&&e.message||e||'Could not claim referral rewards');
+      return{ok:false,error:state.referral.err,gems_awarded:0,pp_awarded:0};
+    }finally{
+      state.referral.busy=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  async function loadReferrals(autoClaim=true){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return state.referral;
+    if(!enabled())return state.referral;
+    try{
+      const me=await ensureProfile();
+      let res=null;
+      if(configured()){
+        res=await rpc('get_referral_status',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        res={...m.referrals};
+      }
+      if(res&&typeof res==='object'){
+        state.referral.loaded=true;
+        state.referral.invited_count=Math.max(0,parseInt(res.invited_count,10)||0);
+        state.referral.rewarded_count=Math.max(0,parseInt(res.rewarded_count,10)||0);
+        state.referral.reward_cap=Math.max(1,parseInt(res.reward_cap,10)||10);
+        state.referral.unclaimed_count=Math.max(0,parseInt(res.unclaimed_count,10)||0);
+        state.referral.redeemed=!!res.redeemed||Store.get('bag_ref_redeemed')==='1';
+        state.referral.redeemed_by=res.redeemed_by||null;
+        if(state.referral.redeemed)Store.set('bag_ref_redeemed','1');
+      }
+      if(autoClaim&&state.referral.unclaimed_count>0){
+        await claimReferrals();
+      }else if(typeof render==='function'){
+        render();
+      }
+      return state.referral;
+    }catch(e){
+      return state.referral;
+    }
+  }
+
+  async function redeemReferral(code){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY))return{ok:false,error:'Unavailable'};
+    code=cleanCode(code);
+    state.referral.err='';state.referral.msg='';
+    if(code.length<4){
+      state.referral.err='Enter a valid friend invite code.';
+      if(typeof render==='function')render();
+      return{ok:false,error:state.referral.err};
+    }
+    if(state.referral.redeemed||Store.get('bag_ref_redeemed')==='1'){
+      state.referral.redeemed=true;
+      state.referral.err='You have already redeemed a friend invite code.';
+      if(typeof render==='function')render();
+      return{ok:false,error:state.referral.err};
+    }
+    if(state.referral.busy)return{ok:false,error:'Busy'};
+    state.referral.busy=true;
+    if(typeof render==='function')render();
+    try{
+      const me=await ensureProfile();
+      if(me.friend_code&&cleanCode(me.friend_code)===code){
+        throw new Error('You cannot redeem your own invite code.');
+      }
+      let res=null;
+      if(configured()){
+        res=await rpc('redeem_referral_code',{p_player_id:me.player_id,p_code:code});
+        if(!res||!res.ok)throw new Error((res&&res.error)||'Invite code not found');
+      }else if(isMock()){
+        const m=loadMock();
+        const hit=SEED_PLAYERS.find(p=>cleanCode(p.friend_code)===code);
+        if(!hit)throw new Error(`No player found with invite code ${code}`);
+        if(m.referrals.redeemed)throw new Error('You have already redeemed a friend invite code.');
+        m.referrals.redeemed=true;
+        m.referrals.redeemed_by=hit.display_name;
+        if(!m.friends.includes(hit.player_id))m.friends.push(hit.player_id);
+        saveMock(m);
+        res={ok:true,gems_awarded:25,referrer_name:hit.display_name};
+      }else{
+        throw new Error('Connect online to redeem a friend invite code.');
+      }
+      const g=Math.max(0,parseInt(res&&res.gems_awarded,10)||25);
+      if(g>0&&typeof addGems==='function')addGems(g);
+      Store.set('bag_ref_redeemed','1');
+      state.referral.redeemed=true;
+      state.referral.redeemed_by=(res&&res.referrer_name)||code;
+      state.referral.msg=`Code redeemed! +${g} free Gems added${res&&res.referrer_name?' (added '+res.referrer_name+' as a friend!)':'.'}`;
+      if(typeof platToast==='function')platToast(`+${g} free Gems from friend invite!`);
+      state.referral.busy=false;
+      await loadReferrals(false);
+      if(state.tab==='friends')await loadFriends(state.diff);
+      return{ok:true,gems_awarded:g,referrer_name:state.referral.redeemed_by};
+    }catch(e){
+      state.referral.err=String(e&&e.message||e||'Could not redeem code');
+      return{ok:false,error:state.referral.err};
+    }finally{
+      state.referral.busy=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  // ---------- Live Dev Message Board ----------
+  function markAnnouncementsSeen(){
+    const id=state.announcements.latestId||(state.announcements.items[0]&&state.announcements.items[0].id)||'';
+    if(id)Store.set('bag_ann_seen',String(id));
+    state.announcements.unread=0;
+  }
+
+  async function loadAnnouncements(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return state.announcements.items;
+    }
+    state.announcements.loading=true;
+    state.announcements.err='';
+    try{
+      let items=DEFAULT_ANNOUNCEMENTS.slice();
+      if(configured()){
+        const rows=await rpc('get_dev_announcements',{p_limit:20});
+        if(Array.isArray(rows))items=rows.length?rows:DEFAULT_ANNOUNCEMENTS.slice();
+      }
+      state.announcements.items=items;
+      state.announcements.latestId=items[0]&&items[0].id!=null?String(items[0].id):null;
+      state.announcements.loaded=true;
+      if(state.announcements.open){
+        markAnnouncementsSeen();
+      }else{
+        state.announcements.unread=computeAnnUnread(items);
+      }
+      return items;
+    }catch(e){
+      state.announcements.err=String(e&&e.message||e||'Offline');
+      if(!state.announcements.items.length)state.announcements.items=DEFAULT_ANNOUNCEMENTS.slice();
+      state.announcements.latestId=state.announcements.items[0]&&state.announcements.items[0].id!=null?String(state.announcements.items[0].id):null;
+      state.announcements.unread=state.announcements.open?0:computeAnnUnread(state.announcements.items);
+      return state.announcements.items;
+    }finally{
+      state.announcements.loading=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  function openAnnouncements(){
+    state.announcements.open=true;
+    markAnnouncementsSeen();
+    if(!state.announcements.loaded)loadAnnouncements().catch(()=>{});
+    if(typeof render==='function')render();
+  }
+
+  function closeAnnouncements(){
+    state.announcements.open=false;
+    if(typeof render==='function')render();
+  }
+
+  // ---------- Monthly Top-5 Leaderboard Rewards ----------
+  async function loadMonthlyRewards(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return state.monthly;
+    }
+    state.monthly.loading=true;
+    state.monthly.err='';
+    try{
+      if(configured()){
+        const me=await ensureProfile();
+        const res=await rpc('get_monthly_lb_rewards',{p_player_id:me.player_id});
+        if(res&&typeof res==='object'){
+          state.monthly.current_month=res.current_month||curMonthStartIso();
+          state.monthly.next_payout_at=res.next_payout_at||nextMonthStartIso();
+          state.monthly.pending=Array.isArray(res.pending)?res.pending:[];
+          state.monthly.recent_claimed=Array.isArray(res.recent_claimed)?res.recent_claimed:[];
+          state.monthly.loaded=true;
+        }
+      }else{
+        const m=isMock()?loadMock():{monthly:{pending:[],recent_claimed:[]}};
+        const mm=m.monthly||{pending:[],recent_claimed:[]};
+        state.monthly.current_month=curMonthStartIso();
+        state.monthly.next_payout_at=nextMonthStartIso();
+        state.monthly.pending=Array.isArray(mm.pending)?mm.pending.slice():[];
+        state.monthly.recent_claimed=Array.isArray(mm.recent_claimed)?mm.recent_claimed.slice():[];
+        state.monthly.loaded=true;
+      }
+      return state.monthly;
+    }catch(e){
+      state.monthly.err=String(e&&e.message||e||'Could not load monthly rewards');
+      return state.monthly;
+    }finally{
+      state.monthly.loading=false;
+      if(typeof render==='function')render();
+    }
+  }
+
+  async function claimMonthlyRewards(){
+    if(wt()||(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)||(typeof REPLAY!=='undefined'&&REPLAY)){
+      return{ok:false,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    }
+    if(state.monthly.claiming)return{ok:false,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    state.monthly.claiming=true;
+    state.monthly.err='';
+    state.monthly.msg='';
+    if(typeof render==='function')render();
+    try{
+      let res=null;
+      if(configured()){
+        const me=await ensureProfile();
+        res=await rpc('claim_monthly_lb_rewards',{p_player_id:me.player_id});
+      }else if(isMock()){
+        const m=loadMock();
+        const pend=Array.isArray(m.monthly.pending)?m.monthly.pending.slice():[];
+        let g=0,gt=0,p=0,tk=0;
+        for(const it of pend){
+          g+=Math.max(0,parseInt(it&&it.gems,10)||0);
+          gt+=Math.max(0,parseInt(it&&it.gtp,10)||0);
+          p+=Math.max(0,parseInt(it&&it.pp,10)||0);
+          tk+=Math.max(0,parseInt(it&&it.tokens,10)||0);
+        }
+        m.monthly.recent_claimed=[...pend,...(m.monthly.recent_claimed||[])].slice(0,15);
+        m.monthly.pending=[];
+        saveMock(m);
+        res={claimed_count:pend.length,gems:g,gtp:gt,pp:p,tokens:tk,items:pend};
+      }
+      const gemsN=Math.max(0,parseInt(res&&res.gems,10)||0);
+      const gtpN=Math.max(0,parseInt(res&&res.gtp,10)||0);
+      const ppN=Math.max(0,parseInt(res&&res.pp,10)||0);
+      const tokN=Math.max(0,parseInt(res&&res.tokens,10)||0);
+      const cnt=Math.max(0,parseInt(res&&res.claimed_count,10)||0);
+      if(gemsN>0&&typeof addGems==='function')addGems(gemsN);
+      if(gtpN>0&&typeof setGtp==='function'&&typeof gtpBank==='function')setGtp(gtpBank()+gtpN);
+      if(ppN>0&&typeof addPrismPoints==='function')addPrismPoints(ppN);
+      if(tokN>0&&typeof setTokens==='function'&&typeof tokens==='function')setTokens(tokens()+tokN);
+      const parts=[];
+      if(gemsN>0)parts.push(`+${gemsN} Gems`);
+      if(gtpN>0)parts.push(`+${gtpN} GTP`);
+      if(ppN>0)parts.push(`+${ppN} PP`);
+      if(tokN>0)parts.push(`+${tokN} GOAT Token${tokN===1?'':'s'}`);
+      if(parts.length){
+        const msg=`Monthly Top-5 Rewards claimed: ${parts.join(' · ')}!`;
+        state.monthly.msg=msg;
+        if(typeof platToast==='function')platToast(msg);
+      }
+      state.monthly.claiming=false;
+      await loadMonthlyRewards();
+      return{ok:true,claimed_count:cnt,gems:gemsN,gtp:gtpN,pp:ppN,tokens:tokN,items:(res&&res.items)||[]};
+    }catch(e){
+      state.monthly.err=String(e&&e.message||e||'Could not claim monthly rewards');
+      return{ok:false,error:state.monthly.err,claimed_count:0,gems:0,gtp:0,pp:0,tokens:0};
+    }finally{
+      state.monthly.claiming=false;
+      if(typeof render==='function')render();
+    }
+  }
+
   function boot(){
     if(wt())return;
-    ensureProfile().catch(()=>{});
+    const okBg=!(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)&&!(typeof REPLAY!=='undefined'&&REPLAY);
+    if(okBg)loadAnnouncements().catch(()=>{});
+    ensureProfile().then(()=>{
+      if(!wt()&&!(typeof SAVE_OFF!=='undefined'&&SAVE_OFF)&&!(typeof REPLAY!=='undefined'&&REPLAY)){
+        loadReferrals(true).catch(()=>{});
+        loadMonthlyRewards().catch(()=>{});
+      }
+    }).catch(()=>{});
   }
 
   return{
-    state,configured,isMock,enabled,rpc,boot,ensureProfile,syncCosmetics,submitCareer,onEndScreen,
+    state,MONTHLY_REWARDS,configured,isMock,enabled,rpc,boot,ensureProfile,syncCosmetics,submitCareer,onEndScreen,
     open,refresh,loadGlobal,loadFriends,searchPlayers,addFriend,respondFriend,removeFriend,
-    loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText
+    loadBoards,createBoard,joinBoard,openBoard,addFriendToBoard,leaveBoard,setWebName,copyText,
+    loadReferrals,redeemReferral,claimReferrals,
+    loadAnnouncements,openAnnouncements,closeAnnouncements,markAnnouncementsSeen,
+    loadMonthlyRewards,claimMonthlyRewards
   };
 })();
 // ================= RANKED STARTING 5 PLATFORM CLIENT (RANKED) =================
@@ -24107,27 +25879,36 @@ const RANKED=(()=>{
     return r;
   }
 
+  function normChem(v){
+    const def=typeof CHEM_START==='number'?CHEM_START:50;
+    if(v==null||v==='')return def;
+    const n=parseInt(v,10);
+    if(!isFinite(n))return def;
+    if(n<0)return clamp(Math.round(50+n*5),0,100);
+    return clamp(n,0,100);
+  }
+
   // ---------- ?dev=1 / offline mock human rivals & defense log ----------
   function buildSeedRivals(){
     const bots=typeof RANKED_BOTS!=='undefined'&&Array.isArray(RANKED_BOTS)?RANKED_BOTS:[];
     const pickBot=(id,fb)=>bots.find(b=>b.id===id)||bots[fb]||bots[0];
     const specs=[
-      {player_id:'rk_demo_1',display_name:'CoachK23',friend_code:'HOOP23',mmr:1585,peak_mmr:1610,wins:28,losses:6,human_games:34,botId:'bot_clutch_l',fb:17,chemistry:6,style_id:'iso',
+      {player_id:'rk_demo_1',display_name:'CoachK23',friend_code:'HOOP23',mmr:1585,peak_mmr:1610,wins:28,losses:6,human_games:34,botId:'bot_clutch_l',fb:17,chemistry:80,style_id:'iso',
         equipped_frame:'crown',equipped_title:'immortal_title',equipped_cosmetics:['aura','iced'],
         avatar_look:{skin:5,hair:1,hc:0,fh:3,face:0,head:1,arms:0,jew:1,guard:0,jer:0,trim:0,js:0,num:23}},
-      {player_id:'rk_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',mmr:1470,peak_mmr:1495,wins:22,losses:8,human_games:30,botId:'bot_fiveout_l',fb:5,chemistry:4,style_id:'space',
+      {player_id:'rk_demo_2',display_name:'SplashBro99',friend_code:'SPLS99',mmr:1470,peak_mmr:1495,wins:22,losses:8,human_games:30,botId:'bot_fiveout_l',fb:5,chemistry:70,style_id:'space',
         equipped_frame:'obsidian',equipped_title:'untouchable',equipped_cosmetics:['goldband','pendant'],
         avatar_look:{skin:2,hair:3,hc:1,fh:2,face:0,head:0,arms:1,jew:0,guard:0,jer:2,trim:1,js:0,num:30}},
-      {player_id:'rk_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',mmr:1365,peak_mmr:1390,wins:17,losses:9,human_games:26,botId:'bot_towers_l',fb:14,chemistry:2,style_id:'towers',
+      {player_id:'rk_demo_3',display_name:'RimRunner88',friend_code:'DUNK88',mmr:1365,peak_mmr:1390,wins:17,losses:9,human_games:26,botId:'bot_towers_l',fb:14,chemistry:60,style_id:'towers',
         equipped_frame:'prism',equipped_title:'paint_owner',equipped_cosmetics:['visor','captain'],
         avatar_look:{skin:6,hair:6,hc:0,fh:1,face:0,head:0,arms:2,jew:0,guard:0,jer:4,trim:2,js:1,num:34}},
-      {player_id:'rk_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',mmr:1215,peak_mmr:1240,wins:12,losses:8,human_games:20,botId:'bot_orchestra_a',fb:10,chemistry:0,style_id:'motion',
+      {player_id:'rk_demo_4',display_name:'BucketsDaily',friend_code:'BUCK44',mmr:1215,peak_mmr:1240,wins:12,losses:8,human_games:20,botId:'bot_orchestra_a',fb:10,chemistry:50,style_id:'motion',
         equipped_frame:'foil',equipped_title:'clutch',equipped_cosmetics:['patch'],
         avatar_look:{skin:3,hair:2,hc:0,fh:0,face:1,head:0,arms:0,jew:0,guard:0,jer:1,trim:0,js:0,num:7}},
-      {player_id:'rk_demo_5',display_name:'MotorCityGM',friend_code:'WALL90',mmr:1085,peak_mmr:1110,wins:9,losses:7,human_games:16,botId:'bot_motor_a',fb:7,chemistry:-2,style_id:'grind',
+      {player_id:'rk_demo_5',display_name:'MotorCityGM',friend_code:'WALL90',mmr:1085,peak_mmr:1110,wins:9,losses:7,human_games:16,botId:'bot_motor_a',fb:7,chemistry:40,style_id:'grind',
         equipped_frame:'allstar',equipped_title:'floor',equipped_cosmetics:['recspecs'],
         avatar_look:{skin:4,hair:4,hc:0,fh:4,face:0,head:0,arms:0,jew:1,guard:0,jer:3,trim:1,js:0,num:1}},
-      {player_id:'rk_demo_6',display_name:'BlacktopAce',friend_code:'ACE101',mmr:965,peak_mmr:1010,wins:6,losses:8,human_games:14,botId:'bot_asphalt_c',fb:0,chemistry:-4,style_id:'showtime',
+      {player_id:'rk_demo_6',display_name:'BlacktopAce',friend_code:'ACE101',mmr:965,peak_mmr:1010,wins:6,losses:8,human_games:14,botId:'bot_asphalt_c',fb:0,chemistry:30,style_id:'showtime',
         equipped_frame:'varsity',equipped_title:'gym',equipped_cosmetics:['tape'],
         avatar_look:{skin:1,hair:5,hc:2,fh:0,face:0,head:0,arms:1,jew:0,guard:0,jer:5,trim:0,js:0,num:11}}
     ];
@@ -24185,7 +25966,7 @@ const RANKED=(()=>{
     const squad=cloneCards(bot.cards,false);
     const mmr=bot.mmr||1000;
     const styleId=bot.styleKey||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
-    const chem=bot.chem!=null?bot.chem:(bot.band==='l'?5:bot.band==='a'?3:bot.band==='c'?2:0);
+    const chem=bot.chem!=null?normChem(bot.chem):(bot.band==='l'?78:bot.band==='a'?68:bot.band==='c'?60:50);
     return{
       player_id:null,
       bot_id:bot.id,
@@ -24209,7 +25990,7 @@ const RANKED=(()=>{
     const squad=Array.isArray(o.squad)?cloneCards(o.squad,false):[];
     const mmr=Math.max(100,parseInt(o.mmr,10)||1000);
     const styleId=o.style_id||(squad.length===5&&typeof rateRankedSquad==='function'?rateRankedSquad(squad).style:'hybrid');
-    const chemistry=clamp(parseInt(o.chemistry,10)||0,-10,10);
+    const chemistry=normChem(o.chemistry);
     return{
       player_id:o.player_id,
       bot_id:null,
@@ -24320,7 +26101,7 @@ const RANKED=(()=>{
       safeRender();
       return{ok:false,error:state.err};
     }
-    const chemVal=typeof squadChemistry==='function'?squadChemistry().value:0;
+    const chemVal=typeof squadChemistry==='function'?squadChemistry().value:50;
     const rated=typeof rateRankedSquad==='function'?rateRankedSquad(cards,{chemistry:chemVal}):null;
     const styleId=(rated&&rated.style)||'hybrid';
     const engineV=typeof RANKED_ENGINE_V!=='undefined'?RANKED_ENGINE_V:2;
@@ -24529,8 +26310,8 @@ const RANKED=(()=>{
       const me=await safeProfile();
       const salt=Date.now().toString(36)+'_'+Math.floor(Math.random()*1e6).toString(36);
       const matchId='rk_'+seedFrom(`${me.player_id}|${opp.player_id||opp.bot_id||'opp'}|${seasonInfo.week}|${salt}`).toString(36);
-      const chemA=typeof squadChemistry==='function'?squadChemistry().value:0;
-      const chemB=clamp(parseInt(opp.chemistry,10)||0,-10,10);
+      const chemA=typeof squadChemistry==='function'?squadChemistry().value:50;
+      const chemB=normChem(opp.chemistry);
       const series=simRankedSeries(matchId,mySquad,opp.squad,{chemA,chemB});
       const box=buildRankedSeriesBox(matchId,series,mySquad,opp.squad);
       const won=series.winner===0;

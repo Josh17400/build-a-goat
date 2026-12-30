@@ -2,7 +2,7 @@
 const DIFFS={rookie:{name:'🟢 Rookie',budget:225,mult:0,lg:-8,nbaPts:.4,d:'Want a relaxed, less challenging career? Play Rookie: 225 skill points, start around 55 OVR, and great careers are common. You will not earn GTP, gems or achievements.'},
   pro:{name:'🟡 Pro',budget:205,mult:1,lg:3,nbaPts:.45,d:'The real challenge: 205 skill points, start around 50 OVR. Most careers end as role players and THE GOAT is rare. Earns GTP, gems and achievements.'},
   hof:{name:'🔴 Hall of Fame',budget:120,mult:1.5,lg:3,nbaPts:.77,d:'A brutal climb: 120 skill points, start around 45 OVR. Many players never stick in the league and THE GOAT is a legend-level feat. Earns 1.5× GTP, gems and achievements.'},
-  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Brutal competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, GTP perks enabled (equipment boosts off). Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
+  goat:{name:'🐐 GOAT',budget:60,mult:3,lg:5,nbaPts:.54,devF:.8,ceilingCut:2,injuryAdd:.015,aging:1.07,d:'Brutal competitive difficulty: 60 skill points (~40 OVR start), a golden-age league stacked with 95+ superstars, GTP perks & Equipment active in career (Equipment does not count on 5v5 Ranked cards). Earns 3× GTP & gems and mints Ranked Starting 5 cards.'}};
 const diff=()=>DIFFS[S.diff]||DIFFS.pro;
 Object.defineProperty(globalThis,'START_BUDGET',{configurable:true,get:()=>diff().budget+25*((S&&S.perks&&S.perks.pts)||0)});
 const gtpBank=()=>Math.max(0,parseInt(Store.get('bag_gtp')||'0',10)||0);

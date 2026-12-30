@@ -846,6 +846,66 @@
       .then(function () { return true; }, function (e) { log('icloud write failed: ' + errText(e)); return false; });
   }
 
+  // ---------- iOS UserNotifications & Share Sheet (via GameKitPlugin) ----------
+  function notifAvailable() { return !!GameKit; }
+  function notifStatus() {
+    if (!GameKit) return Promise.resolve({ status: 'unavailable' });
+    return Promise.resolve()
+      .then(function () { return GameKit.notifStatus(); })
+      .then(function (r) { return { status: (r && r.status) || 'notDetermined' }; },
+        function (e) { log('notif status failed: ' + errText(e)); return { status: 'unavailable' }; });
+  }
+  function notifRequest() {
+    if (!GameKit) return Promise.resolve({ granted: false, status: 'unavailable' });
+    return ensureAtt()
+      .then(function () { return GameKit.notifRequest(); })
+      .then(function (r) {
+        var granted = !!(r && r.granted);
+        var status = (r && r.status) || (granted ? 'authorized' : 'denied');
+        log('notif permission: ' + status);
+        return { granted: granted, status: status };
+      }, function (e) {
+        log('notif request failed: ' + errText(e));
+        return { granted: false, status: 'denied' };
+      });
+  }
+  function notifSchedule(opts) {
+    if (!GameKit || !opts || typeof opts.id !== 'string' || !opts.id) return Promise.resolve({ ok: false });
+    var delay = Math.max(60, Math.round(+opts.delaySec || 60));
+    return Promise.resolve()
+      .then(function () {
+        return GameKit.notifSchedule({
+          id: opts.id,
+          title: String(opts.title || 'Build a GOAT'),
+          body: String(opts.body || ''),
+          delaySec: delay
+        });
+      })
+      .then(function (r) { return { ok: !!(r && r.ok !== false) }; },
+        function (e) { log('notif schedule failed: ' + errText(e)); return { ok: false }; });
+  }
+  function notifCancel(ids) {
+    if (!GameKit) return Promise.resolve({ ok: false });
+    var arg = Array.isArray(ids) ? { ids: ids } : (typeof ids === 'string' && ids ? { ids: [ids] } : {});
+    return Promise.resolve()
+      .then(function () { return GameKit.notifCancel(arg); })
+      .then(function (r) { return { ok: !!(r && r.ok !== false) }; },
+        function (e) { log('notif cancel failed: ' + errText(e)); return { ok: false }; });
+  }
+  function shareContent(opts) {
+    if (!GameKit || !opts || typeof opts !== 'object') return Promise.resolve({ shared: false });
+    var payload = {};
+    if (typeof opts.text === 'string' && opts.text) payload.text = opts.text;
+    if (typeof opts.title === 'string' && opts.title) payload.title = opts.title;
+    if (typeof opts.url === 'string' && opts.url) payload.url = opts.url;
+    if (typeof opts.imageBase64 === 'string' && opts.imageBase64) payload.imageBase64 = opts.imageBase64;
+    if (!payload.text && !payload.title && !payload.url && !payload.imageBase64) return Promise.resolve({ shared: false });
+    return Promise.resolve()
+      .then(function () { return GameKit.shareContent(payload); })
+      .then(function (r) { return { shared: !!(r && r.shared) }; },
+        function (e) { log('share failed: ' + errText(e)); return { shared: false }; });
+  }
+
   // ---------- configure ----------
   // Called once by the game's Plat.boot() with PLAT_IDS: starts ATT, consent, ad preloads,
   // RevenueCat and Game Center. Repeat calls are ignored.
@@ -921,6 +981,14 @@
       showAchievements: gcShowAchievements
     },
     review: { available: function () { return !!GameKit; }, request: reviewRequest },
+    notif: {
+      available: notifAvailable,
+      status: notifStatus,
+      request: notifRequest,
+      schedule: notifSchedule,
+      cancel: notifCancel
+    },
+    share: shareContent,
     cloud: { available: cloudOn, get: cloudGet, put: cloudPut }
   };
 })();

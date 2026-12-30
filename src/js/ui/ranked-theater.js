@@ -2,6 +2,8 @@
 // Live ticking scoreboard, quarter clock, lead/run momentum graph, variable speed controls,
 // Crunch Time Auto-1x, live Play-by-Play feed, live-updating 10-player Box Score & Series summary.
 
+let _lastRvRankedWinKey=null;
+
 function scPbpBadge(ev){
   if(!ev)return'';
   const tag=ev.badge||(ev.clutch&&ev.made?'CLUTCH':ev.kind==='to'?'TO':ev.points===3?'3PT':ev.kind==='ft'?'FT':ev.made?'2PT':'');
@@ -106,6 +108,10 @@ function rankedTheaterHTML(){
   const mode=m.mode||'rated';
   const isExh=mode==='exhibition';
   const wonSeries=mb.winner===0;
+  if(seriesDone&&wonSeries&&mode==='rated'&&!REPLAY&&!globalThis.__io&&typeof rvTry==='function'){
+    const winKey=String(m.id||m.seed||`${oppName}|${mb.winsA}-${mb.winsB}|${m.elo?m.elo.nextMmr:''}`);
+    if(winKey!==_lastRvRankedWinKey){_lastRvRankedWinKey=winKey;rvTry('ranked_win');}
+  }
 
   const myPal=m.mySquad&&m.mySquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.mySquad[0].peak?.team):{primary:'#ff8a1f'};
   const oppPal=m.oppSquad&&m.oppSquad[0]&&typeof teamPaletteOf==='function'?teamPaletteOf(m.oppSquad[0].peak?.team):{primary:'#6aa8ff'};
@@ -207,7 +213,7 @@ function rankedTheaterHTML(){
       ${isExh?`<span class="pill">🏀 Exhibition Practice · 0 Energy / 0 MMR / 0 Chemistry</span>`
         :`${eloDelta!=null?`<span class="pill ${eloDelta>=0?'gold':'bad'}">${eloDelta>=0?'+':''}${eloDelta} MMR${nextMmr!=null?' → '+nextMmr:''}</span>`:''}
           ${ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP${ppObj&&ppObj.firstWinBonus?` (incl. +${ppObj.firstWinBonus} First Win)`:''}</span>`:''}
-          ${chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Locker Room: ${chemRes.delta>=0?'+':''}${chemRes.delta} → ${esc(chemRes.label)} (${chemRes.after>=0?'+':''}${chemRes.after})${chemRes.before<0&&chemRes.after>=0?' · 🔥 Slump Broken!':''}</span>`:''}
+          ${chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Locker Room: ${chemRes.before} → ${chemRes.after}/100 (${chemRes.delta>=0?'+':''}${chemRes.delta}) · ${esc(chemRes.label)}${chemRes.before<50&&chemRes.after>=50?' · 🔥 Slump Broken!':''}</span>`:''}
           ${wonSeries&&!m.isAi?`<span class="pill" style="color:var(--green)">✅ +1 Ranked Win on all 5 cards</span>`:''}`}
     </div>`:''}
   </div>`;
@@ -290,7 +296,7 @@ function rankedTheaterHTML(){
         ${mb.mvp?`<span class="pill gold">🏅 MVP: ${esc(mb.mvp.name)} (${f1(mb.mvp.ppg)}/${f1(mb.mvp.rpg)}/${f1(mb.mvp.apg)})</span>`:''}
         ${!isExh&&eloDelta!=null?`<span class="pill ${eloDelta>=0?'gold':'bad'}">${eloDelta>=0?'+':''}${eloDelta} MMR</span>`:''}
         ${!isExh&&ppTotal!=null?`<span class="pill gold rk-pp">${icon('prism','ici')}+${ppTotal} PP</span>`:''}
-        ${!isExh&&chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Chem ${chemRes.delta>=0?'+':''}${chemRes.delta} → ${esc(chemRes.label)}</span>`:''}
+        ${!isExh&&chemRes&&!chemRes.skipped?`<span class="sc-chem-delta pill ${chemRes.delta>=0?'gold':'bad'}">Chem ${chemRes.before} → ${chemRes.after}/100 (${chemRes.delta>=0?'+':''}${chemRes.delta}) · ${esc(chemRes.label)}</span>`:''}
       </div>`:''}
       ${!isExh&&ppTotal>0?(m.ppDoubled
         ?`<div class="ev good" style="margin:10px 0;justify-content:center">${icon('check','ici')} <b>Prism Points Doubled! (+${ppTotal*2} PP total)</b></div>`
