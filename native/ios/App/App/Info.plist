@@ -54,6 +54,9 @@
 	<!-- ATT prompt text; native/shell.js asks at launch, before any ad loads. Declined = non-personalized ads. -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Your data will be used to show you more relevant ads. Build a GOAT works the same either way.</string>
+	<!-- Save Image option inside the native iOS Share Sheet for Collector Cards & Starting 5 posters. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save your Build a GOAT collector cards and Starting 5 posters to Photos.</string>
 	<!-- SKAdNetwork: Google's recommended list for AdMob (developers.google.com/admob/ios/quick-start,
 	     fetched 2026-09-27). Refresh it when Google updates the list. -->
 	<key>SKAdNetworkItems</key>
